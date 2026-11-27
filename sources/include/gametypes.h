@@ -80,7 +80,7 @@ typedef struct StarSlot {
     FloatPoint             pos;
 } StarSlot;
 
-/* one explosion in explodData, stride 0x18, 32 entries */
+/* one explosion in explodData, stride 0x18, kMaxExplods entries */
 typedef struct BoomSlot {
     struct SpriteRec      *sprite;
     FloatPoint             pos;

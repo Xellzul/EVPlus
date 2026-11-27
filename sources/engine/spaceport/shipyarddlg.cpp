@@ -227,11 +227,7 @@ void ShipyardDialog::Hit(short item)
                                 shipData->weap[weap].count =
                                     shipClass[shipData->type].weapCount[weap];
                             if (shipClass[shipData->type].weapAmmo[weap] > 0) {
-                                if (weaponStats[weap].ammoType >= 0 && weaponStats[weap].ammoType < kMaxWeapTypes
-                                    && weaponStats[weap].guidance != kGuidanceBay)
-                                    i = weaponStats[weap].ammoType;
-                                else
-                                    i = weap;
+                                i = AmmoWeapon(weap);
                                 if (shipClass[shipData->type].weapAmmo[weap] >
                                     shipData->weap[i].ammo)
                                     shipData->weap[i].ammo =
@@ -898,7 +894,7 @@ static int32_t FreeMassAfterLoadout(short type)
         if (shipClass[type].weapAmmo[i] > 0) {
             for (j = 0; j < kMaxOutfits; j++) {
                 if (outfitSystem[j].modType[0] == OutfMod::Ammo
-                    && i == outfitSystem[j].modVal[0]
+                    && AmmoWeapon(i) == outfitSystem[j].modVal[0]
                     && outfitSystem[j].techLevel < kOutfTechAbsent) {
                     mass = AdjustedItemMass(&outfitSystem[j], &shipClass[type]);
                     mass = shipClass[type].weapAmmo[i] * mass;

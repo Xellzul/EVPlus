@@ -28,7 +28,7 @@ void *gClickDialog;
 void *gClickItem;
 
 /*
- * A list item's data block: the MENU's title, then fixed-width C-string
+ * A list item's data block: the control's title, then fixed-width C-string
  * entries, each with its flag byte at [0x100]. Indices are 1-based.
  */
 #define kListItem 0x80
@@ -189,7 +189,6 @@ void LoadMenuListItem(ControlRecord *rec, int32_t menuID, unsigned char *promptT
     unsigned char name[256];
     short id;
     uint32_t type;
-    unsigned char title[256];
     int32_t slot;
     char *line;
     unsigned char flag;
@@ -206,11 +205,8 @@ void LoadMenuListItem(ControlRecord *rec, int32_t menuID, unsigned char *promptT
     SwapEndianShort((unsigned short *)p);
     SwapEndianShort((unsigned short *)(p + 6));
     SwapEndianLong((uint32_t *)(p + 0xa));
-    title[0] = p[0xe];
-    p += 0xf;
-    memcpy(&title[1], p, title[0]);
-    p += title[0];
-    PStr2CStr(list->title, title);
+    p += 0xf + p[0xe];
+    PStr2CStr(list->title, promptTitle);
     list->count = 0;
     scratch = &entry[1];
     while (*p != 0 && list->count < 256) {

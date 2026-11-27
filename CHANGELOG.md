@@ -43,6 +43,7 @@
 - Plug-in PICT sprites whose mask ID is their own picture load, with white as transparent, as on the Mac
 - Glow and explosion effects are clearer; Preferences: Original Blending option
 - Profiler: Shift + framerate key shows live timings, Ctrl + framerate key writes profile.txt
+- More shots (512), explosions (120) and smoke (120) on screen at once
 
 ## Other fixes
 
@@ -57,3 +58,4 @@
 - Outfitter and shipyard: clicking the grid at a large UI scale no longer crashes
 - Plug-ins: over-long names and texts are cut instead of overflowing, a trade centre without goods no longer freezes the game, PICT sprites with too few frames no longer crash
 - Key settings: `[` and `]` fixed orientation
+- Shipyard: Space subtracts the ammo of weapons that use another weapon's ammo

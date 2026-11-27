@@ -883,7 +883,6 @@ void HandleBoxes(void)
     }
 }
 
-#define kDebrisSlots            0x40
 #define kFullBlend              0x20
 #define kFadeSpan               16.0f
 #define kFadeBase               32.0f
@@ -898,7 +897,7 @@ void HandleSmoke(void)
     short temp;
     short halfY;
 
-    for (i = 0; i < kDebrisSlots; i++) {
+    for (i = 0; i < kMaxDebris; i++) {
         if (smokeData[i].timer >= 0.0f && killSmoke == 0
                 && smokeData[i].sprite != 0) {
             SWSetSpriteVisible(smokeData[i].sprite, 1);

@@ -71,9 +71,14 @@ void InitPaths()
 
 void SetGameRoot(const std::string &root)
 {
+    std::string mac;
+
     paths.root = root;
     paths.data = JoinPath(root, "Nova Files");
     paths.plugins = JoinPath(root, "Nova Plug-Ins");
+    mac = JoinPath(root, "Plug-Ins");
+    if (PlatPathKind(paths.plugins.c_str(), NULL) != kPlatFolder && PlatPathKind(mac.c_str(), NULL) == kPlatFolder)
+        paths.plugins = mac;
 }
 
 std::string JoinPath(const std::string &folder, const char *name)

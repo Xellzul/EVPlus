@@ -350,7 +350,6 @@ void InitEVNova(void)
 
     pluginCount = CountEVPlugins(paths.plugins.c_str(), ".rez", 0);
     OpenDataFiles();
-    pluginCount = CountEVPlugins(paths.plugins.c_str(), ".rez", 0);
     ApplyUIScale();
     ResetScreenRect();
     FadeScreenOut();
@@ -2851,15 +2850,13 @@ void CreateExplosion(FloatPoint pt, short type, short size, Boolean sound)
     }
 }
 
-#define kMaxActiveBooms 32
-
 // FUNCTION: EVNOVA 0x00421500
 // MAC: _SpawnExplod i386 0x0003f5dc ppc 0x000467e8
 void SpawnExplod(FloatPoint pos, short unused, short type, short delay)
 {
     short i;
 
-    for (i = 0; i < kMaxActiveBooms; i++) {
+    for (i = 0; i < kMaxExplods; i++) {
         if (explodData[i].timer < 0.0f) {
             explodData[i].type = type;
             explodData[i].timer = 0;

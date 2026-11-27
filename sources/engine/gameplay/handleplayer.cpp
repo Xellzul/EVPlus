@@ -3256,8 +3256,6 @@ void FirePlayerWeapon(short w)
 #define kWrapTrigger  15000.0f
 #define kWrapStep     25000.0f
 
-#define kMaxSmoke     0x40
-
 // FUNCTION: EVNOVA 0x0045baa0
 // MAC: _WrapPlayerPosition i386 0x00067efa ppc 0x00070490
 void WrapPlayerPosition(void)
@@ -3293,7 +3291,7 @@ void WrapPlayerPosition(void)
         WrapObject(&explodData[i].pos);
     for (i = 0; i < kMaxBoxes; i++)
         WrapObject(&boxData[i].pos);
-    for (i = 0; i < kMaxSmoke; i++)
+    for (i = 0; i < kMaxDebris; i++)
         WrapObject(&smokeData[i].pos);
     for (i = 0; i < kMaxPods; i++)
         WrapObject(&podData[i].pos);

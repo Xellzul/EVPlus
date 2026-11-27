@@ -224,6 +224,16 @@ Boolean PlayerCanUseAmmoType(short weapIndex)
     return 0;
 }
 
+/* the weapon slot whose ammo count `weap' fires from: a fighter bay keeps its own */
+short AmmoWeapon(short weap)
+{
+    short ammo = weaponStats[weap].ammoType;
+
+    if (ammo >= 0 && ammo < kMaxWeapTypes && weaponStats[weap].guidance != kGuidanceBay)
+        return ammo;
+    return weap;
+}
+
 // FUNCTION: EVNOVA 0x004694a0
 // MAC: _CanBuyFighter i386 0x00005a82 ppc 0x00007190
 Boolean CanBuyFighter(short shipType, short outfitIndex, short weapIndex)

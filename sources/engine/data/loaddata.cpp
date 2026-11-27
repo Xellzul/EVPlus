@@ -33,28 +33,12 @@
 #define kDudeResName "d\x9f" "de"
 #define kPersResName "p\x91" "rs"
 
-#define kMacPlugInsFolder   "Plug-Ins"  /* the other name of the plug-ins folder */
-
 /* A plain record starts with a stellar index, which is below kMaxStellars; anything else
    is still encrypted. */
 static int32_t DecryptIfNecessary(void *buf, uint32_t len, uint32_t key)
 {
     if (*(unsigned short *)buf >= kMaxStellars)
         return DoEncryption(buf, len, key);
-    return 0;
-}
-
-/* No Nova Plug-Ins: try "Plug-Ins"; paths.plugins is the one found. */
-static short OpenPlugInsFallback(const char *ext)
-{
-    std::string mac;
-
-    if (OpenEVPlugins(paths.plugins.c_str(), ext, NULL) == 0)
-        return 0;
-    mac = JoinPath(paths.root, kMacPlugInsFolder);
-    if (OpenEVPlugins(mac.c_str(), ext, NULL) != 0)
-        return -1;
-    paths.plugins = mac;
     return 0;
 }
 
@@ -112,10 +96,10 @@ void OpenDataFiles(void)
     {
         if (pluginCount > 0) {
             crashlog_print("opening files in ");
-            crashlog_print("Nova Plug-Ins");
+            crashlog_print(PathTail(paths.plugins.c_str()));
             crashlog_print(" folder:\n");
         }
-        if (OpenPlugInsFallback(".rez") != 0) {
+        if (OpenEVPlugins(paths.plugins.c_str(), ".rez", NULL) != 0) {
             PlatMakeFolder(paths.plugins.c_str());
             if (OpenEVPlugins(paths.plugins.c_str(), ".rez", NULL) != 0) {
                 FadeScreenIn();

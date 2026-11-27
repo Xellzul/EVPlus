@@ -96,6 +96,7 @@ extern void MissionHandlePlayerEnteredNewSystem(void);
 extern Boolean OfferMissionFromPort(short venue);
 extern void PlayGame(void);
 extern Boolean PlayerCanUseAmmoType(short weapon);
+extern short AmmoWeapon(short weap);
 extern Boolean PlayerHasJettisonableCargo(void);
 extern void RefreshWindowBuffer(void);
 extern void ReportSpriteLoadError(short label, short value, short special);
