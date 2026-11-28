@@ -45,7 +45,7 @@ hlsl() {
 } > "$out"
 
 # file stem, C name
-for pair in orblend:OrBlend brightness:Brightness; do
+for pair in orblend:OrBlend brightness:Brightness area:Area; do
     stem=${pair%%:*}
     name=${pair##*:}
     # unoptimised: every input stays declared, as D3D12 needs the colour before the coordinate

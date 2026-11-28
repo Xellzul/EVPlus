@@ -20,6 +20,10 @@
 #define kBurstGap       (2 * SDL_NS_PER_MS)
 /* frame pixels past the view's right edge its last column is drawn over */
 #define kViewEdge       2
+/* a view shown smaller than drawn is halved at most this many times (1/64) before it is shown */
+#define kMaxHalvings    6
+/* the area shader is given views shown no smaller than this; smaller ones are halved first */
+#define kMinAreaScale   0.25f
 /* in a burst the game gets this many times as long as a show took before the next show */
 #define kBurstRest      3
 /* a window that is not full screen opens at the frame's size, or at this share of the display when the frame is larger */
@@ -48,12 +52,19 @@ static SDL_FRect gViewRect;             /* its place on the frame */
 static bool gViewOn;                    /* a view was given: it is drawn under the frame */
 static bool gViewFresh;                 /* the draws are not yet rendered into gViewTexture */
 static float gViewZoom = 1.0f;          /* the view shown magnified about its centre */
+static SDL_Texture *gHalves[kMaxHalvings]; /* the shown part of the view halved again and again, 2 x 2 averaged */
+static int gHalvedCount;                /* how many of them were made, */
+static SDL_FRect gHalvedFrom;           /* for which part of the view */
+static SDL_FRect gHalvedPart;           /* and that part in the last of them */
+static bool gHalvesStale = true;        /* the view was drawn again since */
 static std::vector<PlatDraw> gDraws;    /* the GPU view's, as last given */
 static std::vector<PlatVertex> gVertices;
 static std::vector<PlatDraw> gOverlays;
 /* SDL's GPU renderer's shaders (shaders/viewshaders.h): the brightness, and kPlatDrawOr when asked for */
 static SDL_GPUShader *gBrightShader;
 static SDL_GPURenderState *gBrightState;
+static SDL_GPUShader *gAreaShader;      /* a view shown smaller than drawn, averaged */
+static SDL_GPURenderState *gAreaState;
 static SDL_Texture *gUnlit;             /* the frame, shown through the brightness */
 static bool gUnlitFailed;               /* gUnlit could not be made: no brightness is shown */
 static bool gOrAsked;
@@ -202,9 +213,111 @@ static void DrawOverlays(void);
 static Uint32 WhiteAlpha(void);
 static bool Brightened(void);
 static void SetLetterbox(void);
+static SDL_Texture *MakeTarget(int width, int height, SDL_ScaleMode mode);
 
-/* the frame as drawn, into the render target: the view, its overlays, the layer */
-static void DrawFrame(void)
+static void DropHalves(void)
+{
+    for (SDL_Texture *&half : gHalves) {
+        if (half != NULL)
+            SDL_DestroyTexture(half);
+        half = NULL;
+    }
+    gHalvesStale = true;
+}
+
+/* how the view's texture from ShownView is shown */
+enum ShownAs {
+    kShownFiltered,                     /* no smaller than drawn: through the preferences' filter */
+    kShownAveraged,                     /* smaller: through the area shader */
+    kShownLinear                        /* smaller, without the area shader: Linear, no smaller than half */
+};
+
+/* The texels [at, at + size) of `limit' made whole pairs: one more before or after, or at both edges one fewer,
+   the part (from, extent) then ending where they end */
+static void PairUp(int &at, int &size, int limit, float from, float &extent)
+{
+    if ((size & 1) == 0)
+        return;
+    if (at > 0) {
+        at--;
+        size++;
+    } else {
+        size++;
+    }
+}
+
+/* The view's texture to show, the part of it shown at gViewRect (the frame shown `outScale' times its size) and
+   how. A view shown smaller than drawn is averaged, so a speck of light does not flicker as it moves: halved
+   (2 x 2 averages) while too small for the area shader, or without it while a half is no smaller than shown. */
+static SDL_Texture *ShownView(float outScale, SDL_FRect *part, ShownAs *as)
+{
+    SDL_FRect shown;
+    SDL_Texture *from = gViewTexture;
+    float scale;
+    float halveBelow = gAreaState != NULL ? kMinAreaScale : 0.5001f;
+    int count = 0;
+
+    shown.w = gViewWidth / gViewZoom;
+    shown.h = gViewHeight / gViewZoom;
+    shown.x = (gViewWidth - shown.w) / 2;
+    shown.y = (gViewHeight - shown.h) / 2;
+    *part = shown;
+    scale = SDL_min(gViewRect.w / shown.w, gViewRect.h / shown.h) * outScale;
+    *as = scale >= 0.999f ? kShownFiltered : gAreaState != NULL ? kShownAveraged : kShownLinear;
+    while (count < kMaxHalvings && scale < halveBelow) {
+        scale *= 2;
+        count++;
+    }
+    if (count == 0 || from == NULL)
+        return from;
+    if (!gHalvesStale && count == gHalvedCount && SDL_memcmp(&shown, &gHalvedFrom, sizeof shown) == 0) {
+        *part = gHalvedPart;
+        return gHalves[count - 1];
+    }
+    for (int i = 0; i < count; i++) {
+        /* whole 2 x 2 blocks of texels around the part, inside the texture */
+        int x = (int)SDL_floorf(part->x);
+        int y = (int)SDL_floorf(part->y);
+        int w = (int)SDL_ceilf(part->x + part->w) - x;
+        int h = (int)SDL_ceilf(part->y + part->h) - y;
+        PairUp(x, w, from->w, part->x, part->w);
+        PairUp(y, h, from->h, part->y, part->h);
+        if (gHalves[i] != NULL && (gHalves[i]->w != w / 2 || gHalves[i]->h != h / 2)) {
+            SDL_DestroyTexture(gHalves[i]);
+            gHalves[i] = NULL;
+        }
+        if (gHalves[i] == NULL && (gHalves[i] = MakeTarget(w / 2, h / 2, SDL_SCALEMODE_LINEAR)) == NULL) {
+            from = NULL;
+            break;
+        }
+        SDL_FRect src = { (float)x, (float)y, (float)w, (float)h };
+        SDL_FRect dst = { 0, 0, (float)(w / 2), (float)(h / 2) };
+        SDL_SetTextureScaleMode(from, SDL_SCALEMODE_LINEAR);
+        SDL_SetRenderTarget(gRenderer, gHalves[i]);
+        SDL_RenderTexture(gRenderer, from, &src, &dst);
+        *part = { (part->x - x) / 2, (part->y - y) / 2, part->w / 2, part->h / 2 };
+        from = gHalves[i];
+    }
+    SDL_SetRenderTarget(gRenderer, NULL);
+    if (!SDL_SetTextureScaleMode(gViewTexture, gScaleMode))
+        SDL_SetTextureScaleMode(gViewTexture, SDL_SCALEMODE_LINEAR);
+    if (from == NULL) {
+        static int said;
+        PlatDebugLogOnce(&said, "platform: no texture to halve the view in, it is shown shrunk as it is");
+        *part = shown;
+        *as = kShownLinear;
+        return gViewTexture;
+    }
+    gHalvedCount = count;
+    gHalvedFrom = shown;
+    gHalvedPart = *part;
+    gHalvesStale = false;
+    return from;
+}
+
+/* the frame as drawn, into the render target: the view (`view', its part `shown', shown `as'), its overlays,
+   the layer */
+static void DrawFrame(SDL_Texture *view, const SDL_FRect &shown, ShownAs as)
 {
     SDL_Texture *frame = gLayerTexture;
     SDL_FRect edgeFrom;
@@ -216,13 +329,12 @@ static void DrawFrame(void)
         return;
     /* over black alone the layer's colours are the frame's as they are */
     SDL_SetTextureBlendMode(frame, SDL_BLENDMODE_NONE);
-    if (gViewOn && gViewTexture != NULL) {
-        SDL_FRect shown;
-        shown.w = gViewWidth / gViewZoom;
-        shown.h = gViewHeight / gViewZoom;
-        shown.x = (gViewWidth - shown.w) / 2;
-        shown.y = (gViewHeight - shown.h) / 2;
-        SDL_RenderTexture(gRenderer, gViewTexture, &shown, &gViewRect);
+    if (gViewOn && view != NULL) {
+        if (as == kShownAveraged)
+            SDL_SetGPURenderState(gRenderer, gAreaState);
+        else if (as == kShownLinear)
+            SDL_SetTextureScaleMode(view, SDL_SCALEMODE_LINEAR);
+        SDL_RenderTexture(gRenderer, view, &shown, &gViewRect);
         /* the view's last column past its edge, for the frame's edge beside the view to blend over */
         edgeFrom.x = shown.x + shown.w - 1;
         edgeFrom.y = shown.y;
@@ -232,7 +344,11 @@ static void DrawFrame(void)
         edgeTo.y = gViewRect.y;
         edgeTo.w = kViewEdge;
         edgeTo.h = gViewRect.h;
-        SDL_RenderTexture(gRenderer, gViewTexture, &edgeFrom, &edgeTo);
+        SDL_RenderTexture(gRenderer, view, &edgeFrom, &edgeTo);
+        if (as == kShownAveraged)
+            SDL_SetGPURenderState(gRenderer, NULL);
+        if (view == gViewTexture && !SDL_SetTextureScaleMode(view, gScaleMode))
+            SDL_SetTextureScaleMode(view, SDL_SCALEMODE_LINEAR);
         DrawOverlays();
         SDL_SetTextureBlendMode(frame, SDL_BLENDMODE_BLEND_PREMULTIPLIED);
     }
@@ -275,20 +391,24 @@ static void Compose(SDL_Texture *out)
 {
     SDL_FRect all = { 0, 0, (float)gFrameWidth, (float)gFrameHeight };
     SDL_Texture *unlit = NULL;
+    SDL_Texture *view = NULL;
+    SDL_FRect shown = {};
+    ShownAs as = kShownFiltered;
     int width = 0;
     int height = 0;
 
-    if (Brightened()) {
-        if (out != NULL) {
-            width = out->w;
-            height = out->h;
-        } else {
-            SDL_GetRenderOutputSize(gRenderer, &width, &height);
-        }
-        unlit = width > 0 && height > 0 ? Unlit(width, height) : NULL;
+    if (out != NULL) {
+        width = out->w;
+        height = out->h;
+    } else {
+        SDL_GetRenderOutputSize(gRenderer, &width, &height);
     }
+    if (gViewOn && gFrameWidth > 0 && gFrameHeight > 0 && width > 0 && height > 0)
+        view = ShownView(SDL_min((float)width / gFrameWidth, (float)height / gFrameHeight), &shown, &as);
+    if (Brightened())
+        unlit = width > 0 && height > 0 ? Unlit(width, height) : NULL;
     SDL_SetRenderTarget(gRenderer, unlit != NULL ? unlit : out);
-    DrawFrame();
+    DrawFrame(view, shown, as);
     if (unlit != NULL) {
         /* pixel for pixel over the whole of `out', its letterbox too */
         SDL_SetRenderTarget(gRenderer, out);
@@ -740,7 +860,20 @@ static void DropOr(void)
     gNearest = NULL;
 }
 
-/* every shader released: kPlatDrawOr's and the brightness */
+/* the area shader released: shrunk views are shown Linear */
+static void DropArea(void)
+{
+    SDL_GPUDevice *device = gRenderer != NULL ? SDL_GetGPURendererDevice(gRenderer) : NULL;
+
+    if (gAreaState != NULL)
+        SDL_DestroyGPURenderState(gAreaState);
+    gAreaState = NULL;
+    if (device != NULL && gAreaShader != NULL)
+        SDL_ReleaseGPUShader(device, gAreaShader);
+    gAreaShader = NULL;
+}
+
+/* every shader released: kPlatDrawOr's, the brightness and the area shader */
 static void DropShaders(void)
 {
     SDL_GPUDevice *device = gRenderer != NULL ? SDL_GetGPURendererDevice(gRenderer) : NULL;
@@ -753,6 +886,7 @@ static void DropShaders(void)
     if (device != NULL && gBrightShader != NULL)
         SDL_ReleaseGPUShader(device, gBrightShader);
     gBrightShader = NULL;
+    DropArea();
 }
 
 /* the shader from its first blob the device takes */
@@ -870,6 +1004,52 @@ static bool OrSelfTest(void)
     return passed;
 }
 
+/* A 3 x 3 target with one lit texel shown as one pixel through the area shader and read back: false when it is
+   not a ninth of the light. */
+static bool AreaSelfTest(void)
+{
+    SDL_Texture *from = MakeTarget(3, 3, SDL_SCALEMODE_NEAREST);
+    SDL_Texture *shown = MakeTarget(1, 1, SDL_SCALEMODE_NEAREST);
+    bool passed = false;
+
+    if (from != NULL && shown != NULL) {
+        SDL_SetRenderTarget(gRenderer, from);
+        SDL_SetRenderDrawColor(gRenderer, 0, 0, 0, SDL_ALPHA_OPAQUE);
+        SDL_RenderClear(gRenderer);
+        SDL_SetRenderDrawColor(gRenderer, 255, 255, 255, SDL_ALPHA_OPAQUE);
+        SDL_RenderPoint(gRenderer, 2, 1);
+        SDL_SetRenderTarget(gRenderer, shown);
+        SDL_SetGPURenderState(gRenderer, gAreaState);
+        SDL_RenderTexture(gRenderer, from, NULL, NULL);
+        SDL_SetGPURenderState(gRenderer, NULL);
+        Sint64 got = ReadPixel(shown);
+        passed = got >= 0 && SDL_abs((int)(got & 0xff) - 28) <= 1 && (got >> 16) == (got & 0xff);
+        if (!passed)
+            SDL_SetError("the area shader's test pixel came out %06llx, not 1c1c1c", (long long)got);
+    }
+    for (SDL_Texture *texture : { from, shown })
+        if (texture != NULL)
+            SDL_DestroyTexture(texture);
+    return passed;
+}
+
+/* the area shader, tested; false (with nothing kept) when it fails */
+static bool MakeArea(SDL_GPUDevice *device)
+{
+    SDL_GPURenderStateCreateInfo info;
+
+    gAreaShader = MakeShader(device, kAreaShader, SDL_arraysize(kAreaShader), 1, 0);
+    if (gAreaShader != NULL) {
+        SDL_zero(info);
+        info.fragment_shader = gAreaShader;
+        gAreaState = SDL_CreateGPURenderState(gRenderer, &info);
+    }
+    if (gAreaState != NULL && AreaSelfTest())
+        return true;
+    DropArea();
+    return false;
+}
+
 /* kPlatDrawOr's shader and sampler, tested; false (with nothing kept) when any of it fails */
 static bool MakeOr(SDL_GPUDevice *device)
 {
@@ -924,6 +1104,9 @@ static SDL_Renderer *MakeGpuRenderer(void)
     if (gBrightState != NULL && BrightSelfTest()) {
         if (gOrAsked && !MakeOr(device))
             SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "original blending not available, sprites added instead: %s",
+                        SDL_GetError());
+        if (!MakeArea(device))
+            SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "no area shader, a view shown smaller is shown Linear: %s",
                         SDL_GetError());
         return gRenderer;
     }
@@ -1003,6 +1186,7 @@ static void DropViewTextures(void)
     if (gViewTexture != NULL)
         SDL_DestroyTexture(gViewTexture);
     gViewTexture = NULL;
+    DropHalves();
     DropOrTargets();
 }
 
@@ -1620,6 +1804,7 @@ static bool RenderView(void)
     }
     SDL_SetRenderTarget(gRenderer, NULL);
     gViewFresh = false;
+    gHalvesStale = true;
     return true;
 }
 
@@ -2212,6 +2397,113 @@ static void TestLayerFrame(UITest &test)
         SDL_DestroyTexture(shown);
 }
 
+/* the green of the frame's top left w x h pixels added up, as Compose draws it into `shown' */
+static int ShownLight(SDL_Texture *shown, int w, int h)
+{
+    SDL_Rect all = { 0, 0, w, h };
+    SDL_Surface *read;
+    int light = 0;
+
+    Compose(shown);
+    SDL_SetRenderTarget(gRenderer, shown);
+    read = SDL_RenderReadPixels(gRenderer, &all);
+    SDL_SetRenderTarget(gRenderer, NULL);
+    for (int y = 0; read != NULL && y < read->h; y++) {
+        for (int x = 0; x < read->w; x++) {
+            Uint8 r = 0, g = 0, b = 0;
+            SDL_ReadSurfacePixel(read, x, y, &r, &g, &b, NULL);
+            light += g;
+        }
+    }
+    SDL_DestroySurface(read);
+    return light;
+}
+
+/* A speck moved a texel at a time through `view' keeps its light (to 2 levels for the rounding of the pixels it
+   is shared by), and it is about `want' */
+static void ExpectSteadySpeck(UITest &test, const char *what, PlatTarget *layer, SDL_Texture *shown,
+                              PlatVideoView &view, PlatDraw &speck, float x, float y, int want)
+{
+    int least = SDL_MAX_SINT32;
+    int most = 0;
+
+    for (int at = 0; at < 6; at++) {
+        speck.x = x + at;
+        speck.y = y + at;
+        PlatVideoPresentLayer(layer, &view);
+        if (gLayerWaiting)
+            ShowLayer();
+        int light = ShownLight(shown, (int)view.w, (int)view.h);
+        least = SDL_min(least, light);
+        most = SDL_max(most, light);
+    }
+    test.checks++;
+    if (most - least > 2 || SDL_abs(least - want) > 3) {
+        test.failed++;
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "uitest: %s: a speck's light %d to %d, not steady at %d", what,
+                     least, most, want);
+    }
+}
+
+/* a view shown at a quarter of its size: a lit texel is a sixteenth of the light of its 4 x 4 block's pixel,
+   wherever in the block it lies; with the area shader, at a third a ninth, and a speck keeps its light where
+   the view is halved first, of an odd height or magnified */
+static void TestShrunkView(UITest &test)
+{
+    PlatTarget *layer = PlatTargetCreate(gFrameWidth, gFrameHeight);
+    SDL_Texture *shown = MakeTarget(gFrameWidth, gFrameHeight, SDL_SCALEMODE_NEAREST);
+    PlatDraw speck = TestFill(kPlatBlendCopy, 0, 0, 1, 1, 255, 255, 255, 255);
+    PlatVideoView view = {};
+    unsigned white = gWhite;
+
+    view.width = 64;
+    view.height = 64;
+    view.w = 16;
+    view.h = 16;
+    view.zoom = 1.0f;
+    view.draws = &speck;
+    view.drawCount = 1;
+    PlatTargetClear(layer);
+    PlatVideoSetWhite(0);
+    for (int at = 0; at < 4; at++) {
+        speck.x = speck.y = (float)(8 + at);
+        PlatVideoPresentLayer(layer, &view);
+        if (gLayerWaiting)
+            ShowLayer();
+        ExpectShown(test, shown, "a speck in a view shown at a quarter", 2, 2, 0x101010u);
+    }
+    /* at a third, through the area shader: a ninth wherever it lies */
+    view.width = view.height = 48;
+    for (int at = 0; gAreaState != NULL && at < 3; at++) {
+        speck.x = speck.y = (float)(6 + at);
+        PlatVideoPresentLayer(layer, &view);
+        if (gLayerWaiting)
+            ShowLayer();
+        ExpectShown(test, shown, "a speck in a view shown at a third", 2, 2, 0x1c1c1cu);
+    }
+    if (gAreaState != NULL) {
+        /* a fifth, 75 lines: halved with the last line left out (74), then averaged */
+        view.width = 80;
+        view.height = 75;
+        view.h = 15;
+        ExpectSteadySpeck(test, "a view of an odd height at a fifth", layer, shown, view, speck, 34, 34,
+                          (int)(255 * (16.0 / 80) * (15.0 / 74) + 0.5));
+        /* magnified 1.7 times about its centre, the part shown starting inside a texel, at about a fifth */
+        view.width = view.height = 128;
+        view.h = 16;
+        view.zoom = 1.7f;
+        ExpectSteadySpeck(test, "a magnified view at a fifth", layer, shown, view, speck, 58, 58,
+                          (int)(255 * (16 * 1.7 / 128) * (16 * 1.7 / 128) + 0.5));
+    }
+    PlatVideoDropView();
+    gFrameDrawn = false;
+    PlatVideoSetWhite(white);
+    DropLayerTexture();
+    PlatTargetDestroy(layer);
+    if (shown != NULL)
+        SDL_DestroyTexture(shown);
+}
+
 static void UISelfTest(void)
 {
     UITest test = {};
@@ -2220,6 +2512,7 @@ static void UISelfTest(void)
     PlatVideoSetBrightness(1.0);
     TestTargets(test);
     TestLayerFrame(test);
+    TestShrunkView(test);
     PlatVideoSetBrightness(exponent);
     SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "uitest: %d checks, %d failed, on SDL's %s renderer%s", test.checks,
                 test.failed, SDL_GetRendererName(gRenderer), PlatVideoBrightness() ? " with a brightness" : "");
