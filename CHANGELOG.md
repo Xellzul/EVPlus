@@ -61,3 +61,6 @@
 - Key settings: `[` and `]` fixed orientation
 - Shipyard: Space subtracts the ammo of weapons that use another weapon's ammo
 - .nplay files open the game with the plug-ins and pilots of their folder, on Windows, macOS and Linux
+- Escape pod: the new ship starts with its full armour and a fresh asteroid field
+- Plug-in missions that move the player in flight (`M`/`N`): the new system gets its own ships, stars and asteroids
+- Hypergate and wormhole arrivals explore the system and its nebulae like a jump

@@ -526,7 +526,8 @@ void EvalSetExp(void)
                         killAsteroids = 1;
                         shipData->targetShip = -1;
                         HandleStellarSystemVisibility();
-                        MissionHandlePlayerEnteredNewSystem();
+                        CancelJumpCharge();
+                        pendingMissionArrival = 1;
                     }
                 }
                 break;
@@ -554,7 +555,10 @@ void EvalSetExp(void)
                     killAsteroids = 1;
                     shipData->targetShip = -1;
                     HandleStellarSystemVisibility();
-                    MissionHandlePlayerEnteredNewSystem();
+                    if (n >= 0 && n < kMaxSystems) {
+                        CancelJumpCharge();
+                        pendingMissionArrival = 1;
+                    }
                 }
                 break;
             case 'K':

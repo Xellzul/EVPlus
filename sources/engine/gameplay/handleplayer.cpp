@@ -367,8 +367,6 @@ static bool PlayerEscapePod(ShipObj *player)
                 player->curSystem = 0;
             else
                 player->curSystem = stellarData[j].system;
-            mapScroll.h = systemData[player->curSystem].pos.h;
-            mapScroll.v = systemData[player->curSystem].pos.v;
             for (i = 0; i < kMaxWeapTypes; i++) {
                 player->weap[0].count = 0;  /* BUG: clears weap[0] every pass, not weap[i] */
                 player->weap[0].ammo = 0;
@@ -388,19 +386,13 @@ static bool PlayerEscapePod(ShipObj *player)
                 player->weap[i].reloadTimer = 0;
                 player->weap[i].burstCount = 0;
             }
-            AutoSetExploration(player->curSystem, 0, 1);
-            RandomizeStars();
             player->fuel = player->FuelCapacity();
             player->shield = player->ShieldCapacity();
-            // BUG: armour is refilled to the SHIELD capacity after the escape pod, so the new ship starts
-            // with too much or too little armour; CE fixed the same slip in the debug restore (F21.04) but
-            // not here
-            player->armor = player->ShieldCapacity();
-            SetupShipsInSystem(player->curSystem, 1);
+            player->armor = player->ArmorCapacity();
             n = Rand(0x1e) + 15;
             for (i = 0; i < n; i++)
                 IncrementGameTime();
-            HandleStellarSystemVisibility();
+            EnterSystem(Arrival::Pod, -1);
             pstrcpy(shipName, shipClass->name);
             PtoCstr(shipName);
             strcat((char *)shipName, " ");
@@ -1302,36 +1294,10 @@ static bool PlayerJumpSequence(ShipObj *player, Boolean jumping, Boolean disable
             ExploreNebulaeFromSystem(player->curSystem);
             player->navTargetKind = -1;
             player->targetStellar = -1;
-            player->targetShip = -1;
             player->fuel = player->fuel - 100.0f;
             FlashView();
             PropagateMissionBitEffects();
-            if (systemData[shipData->curSystem].murk < 0)
-                ClearStarfield();
-            else
-                RandomizeStars();
-            ScrollStarfield(0.0f, 0.0f);
-            ClearParticles(1);
-            statusRedraw[kRedrawNav] = 1;
-            statusRedraw[kRedrawTarg] = 1;
-            statusRedraw[kRedrawCargo] = 1;
-            statusRedraw[kRedrawWeap] = 1;
-            statusRedraw[kRedrawFuel] = 1;
-            dockTarget = -1;
-            dockPermission = -1;
-            lastMissionStellar = -1;
-            bribeRandom = -1;
-            adviceRandom = Rand(0x800);
-            weapLawFlag = 0;
-            smuggleFlag = 0;
-            newbieFlag = 0x7fff;
-            antiEscortDelay = Rand(0x1e) + 0x1e;
-            SWSetSpriteVisible(alertSprite, 0);
-            alertSpritePending = 0;
-            for (i = 0; i < kMaxMissions; i++)
-                missionRandom[i] = Rand(kDailyRollRange) + 1;
-            mapScroll.h = systemData[player->curSystem].pos.h;
-            mapScroll.v = systemData[player->curSystem].pos.v;
+            RollSystemChances();
             days = player->HyperTransitTime();
             lost = 0;
             for (i = 1; i < kMaxShips; i++) {
@@ -1353,23 +1319,9 @@ static bool PlayerJumpSequence(ShipObj *player, Boolean jumping, Boolean disable
                 IncrementGameTime();
             HandleGlobalPriceFlux();
             HandleLocalPriceFlux();
-            MissionHandlePlayerEnteredNewSystem();
-            j = FindFirstCoLocatedSystem(player->curSystem);
-            if (systemData[j].exploreLevel < 1)
-                systemData[j].exploreLevel = 1;
-            if (systemData[player->curSystem].exploreLevel < 1)
-                systemData[player->curSystem].exploreLevel = 1;
-            AutoSetExploration(player->curSystem, 0, 1);
-            player->jumpTimer = -999.0f;
-            SetupShipsInSystem(player->curSystem, 0);
-            SpawnBountyHunter();
-            HandleStellarSystemVisibility();
             player->jumpTimer = 0;
-            crashlog_print("entering system ");
-            crashlog_print_num(j + kFirstResourceID);
-            crashlog_print(" (");
-            crashlog_print_pstr(systemData[j].name);
-            crashlog_print(")\n");
+            EnterSystem(Arrival::Jump, -1);
+            j = FindFirstCoLocatedSystem(player->curSystem);
             if (systemData[j].message != -1) {
                 DisplayMessage(systemData[j].message);
             } else {
@@ -1400,29 +1352,6 @@ static bool PlayerJumpSequence(ShipObj *player, Boolean jumping, Boolean disable
             SpoolNextHyperRouteDest();
             CueNextHyperRouteDest();
             DrawMapInFloatingFrame();
-            killShots = 1;
-            killBoxes = 1;
-            killExplods = 1;
-            killSmoke = 1;
-            missionSoundID = -1;
-            escortMenuOnscreen = 0;
-            CreateAsteroids();
-            ResetPlayerPrecalcedValues();
-            if (shipClass[player->type].shanFlags & kShanUnfoldsWhenFiring) {
-                player->foldSet =
-                    shipClass[player->type].baseSets - 1;
-                player->foldDir = 0;
-            } else {
-                player->foldSet = 0;
-                player->foldDir = 1;
-            }
-            player->frameTimer = 0;
-            player->shieldGlow = 0;
-            player->weapGlow = 0;
-            SWHideAllSprites(gSpriteWorld);
-            HandleStellarSystemVisibility();
-            PrepareAllSprites();
-            RefreshSAT();
             DoEscortPayment(days);
             return true;
         } else if (player->jumpTimer > 30.0f) {
@@ -2788,6 +2717,8 @@ void HandlePlayer(ShipObj *player)
     float heading;
     short n;    /* shared scratch: see the perishable cargo check in PlayerPeriodicChecks */
 
+    if (pendingMissionArrival)
+        EnterSystem(Arrival::Mission, -1);
     PlayerFrameStart(player);
     PlayerTractorBeam(player);
     heading = player->heading;
@@ -2847,6 +2778,7 @@ void HandlePlayerCommunication(void)
     Boolean canHail;
     short i;
     short newShip;
+    short offerer;  /* the hailed ship: a set string run by the offer may clear the target */
     Boolean canLand;
 
     me = shipData;
@@ -2902,52 +2834,53 @@ void HandlePlayerCommunication(void)
                     offeringShipIndex = me->targetShip;
                     if (IsMissionAvailable(
                             personData[shipData[me->targetShip].persType].linkMission, 1) != 0) {
+                        offerer = me->targetShip;
                         PlaySound(beepSnd[4], 1, gSoundVolume, gSoundVolume);
                         HideCursorSprite();
                         RefreshSAT();
                         ShowTheCursor();
                         mission = OfferOneMission(
-                            personData[shipData[me->targetShip].persType].linkMission);
+                            personData[shipData[offerer].persType].linkMission);
                         SetAllKeyCmdFlags();
                         RefreshSAT();
                         if (mission == 1) {
-                            if ((personData[shipData[me->targetShip].persType].flags
+                            if ((personData[shipData[offerer].persType].flags
                                     & kPersDeactivateOnAccept) != 0)
-                                personData[shipData[me->targetShip].persType].loaded = 0;
-                            if ((personData[shipData[me->targetShip].persType].flags
+                                personData[shipData[offerer].persType].loaded = 0;
+                            if ((personData[shipData[offerer].persType].flags
                                     & kPersLeavesOnAccept) != 0)
-                                AIMakeShipLeave(&shipData[me->targetShip]);
+                                AIMakeShipLeave(&shipData[offerer]);
                             found = -1;
                             for (i = 0; i < kMaxActiveMissions; i++) {
                                 if (currentMissionObjectives[i].active != 0 &&
                                         currentMissions[i].misnIndex ==
-                                            personData[shipData[me->targetShip]
+                                            personData[shipData[offerer]
                                                 .persType].linkMission) {
                                     found = i;
                                     break;
                                 }
                             }
                             if (found >= 0 &&
-                                    (personData[shipData[me->targetShip].persType].flags
+                                    (personData[shipData[offerer].persType].flags
                                         & kPersSwapsShip) != 0 &&
                                     currentMissions[found].shipCount == 1) {
                                 newShip = MissionDudeSpawn(currentMissions[found].shipDude,
-                                                       shipData[me->targetShip].type,
+                                                       shipData[offerer].type,
                                                        shipData->curSystem, found);
                                 if (newShip != -1) {
                                     shipData[newShip].pos.x =
-                                        shipData[me->targetShip].pos.x;
+                                        shipData[offerer].pos.x;
                                     shipData[newShip].pos.y =
-                                        shipData[me->targetShip].pos.y;
+                                        shipData[offerer].pos.y;
                                     shipData[newShip].vel.x =
-                                        shipData[me->targetShip].vel.x;
+                                        shipData[offerer].vel.x;
                                     shipData[newShip].vel.y =
-                                        shipData[me->targetShip].vel.y;
+                                        shipData[offerer].vel.y;
                                     shipData[newShip].heading =
-                                        shipData[me->targetShip].heading;
+                                        shipData[offerer].heading;
                                     if (currentMissions[found].shipGoal == kMissionGoalEscort)
                                         AIMakeEscortFlyInForm(&shipData[newShip]);
-                                    shipData[me->targetShip].active = 0;
+                                    shipData[offerer].active = 0;
                                     me->targetShip = newShip;
                                     weapTargetExpand = 0.0F;
                                     statusRedraw[kRedrawTarg] = 1;

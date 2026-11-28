@@ -512,6 +512,7 @@ void DoNewPilot(void)
     SetupShipsInSystem(shipData->curSystem, 1);
     HandleStellarSystemVisibility();
     CreateAsteroids();
+    pendingMissionArrival = 0;
     GetCharResourceIntroIDs(newPilotPopupChoice[0], &introTextID, introPictID, introPictDelay);
     SWHideAllSprites(gSpriteWorld);
     creatingPilotFile = 0;

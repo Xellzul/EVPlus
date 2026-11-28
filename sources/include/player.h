@@ -163,4 +163,15 @@ extern short playerRecord[0x800];
 extern void ResetPlayer(Boolean newPilot);
 extern void ResetPlayerRecord(Boolean newPilot);
 
+/* how the player came into the system (curSystem and position already set) */
+enum class Arrival { Jump, TakeOff, Gate, Wormhole, Pod, Mission };
+/* viaStellar: the gate or wormhole the player came out of, else -1 */
+extern void EnterSystem(Arrival kind, short viaStellar);
+/* an M or N set string moved the player in flight; HandlePlayer runs the arrival next */
+extern Boolean pendingMissionArrival;
+/* per-system state reset after a jump: bribe, advice, mission offer rolls, landing and law flags */
+extern void RollSystemChances(void);
+/* the jump being charged stops without a jump */
+extern void CancelJumpCharge(void);
+
 #endif

@@ -437,6 +437,7 @@ void ResetPlayer(Boolean newPilot)
     short coloc;
     short j;
 
+    pendingMissionArrival = 0;
     shipData->pos.x = shipData->pos.y = kStartY;
     shipData->vel.x = shipData->vel.y = 0.0f;
     shipData->accelMag = 0.0f;

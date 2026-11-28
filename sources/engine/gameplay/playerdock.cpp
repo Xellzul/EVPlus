@@ -178,13 +178,6 @@ short PlayerEnterHypergate(void)
                 PlayQTMovieFromDesc(ship->targetStellar + kFirstResourceID);
             SetAllKeyCmdFlags();
             ship->curSystem = destSyst;
-            n = FindFirstCoLocatedSystem(destSyst);
-            if (systemData[n].exploreLevel < 1)
-                systemData[n].exploreLevel = 1;
-            if (systemData[destSyst].exploreLevel < 1)
-                systemData[destSyst].exploreLevel = 1;
-            mapScroll.h = systemData[destSyst].pos.h;
-            mapScroll.v = systemData[destSyst].pos.v;
             ship->pos.x = stellarData[destStellar].pos.h;
             ship->pos.y = stellarData[destStellar].pos.v;
             if (stellarData[destStellar].customSound >= 0
@@ -207,25 +200,11 @@ short PlayerEnterHypergate(void)
                 msg += " ";
                 msg += IndString(kGameStrList, 0x31);
             }
-            if (systemData[ship->curSystem].murk < 0)
-                ClearStarfield();
-            else
-                RandomizeStars();
-            ScrollStarfield(0.0f, 0.0f);
             for (i = 1; i < kMaxHyperRoute; i++)
                 hyperRoute[i] = -1;
             hyperRoute[0] = shipData->curSystem;
             PlaySound(warpOutSnd, 0x32, gSoundVolume, gSoundVolume);
-            ClearParticles(1);
-            SWHideAllSprites(gSpriteWorld);
-            HandleStellarSystemVisibility();
-            PrepareAllSprites();
-            RefreshSAT();
             DisplayComm(msg, 0x168);
-            killShots = 1;
-            killBoxes = 1;
-            killExplods = 1;
-            killSmoke = 1;
             crashlog_print("travelled through hypergate to system ");
             crashlog_print_num(shipData->curSystem + kFirstResourceID);
             crashlog_print(" (");
@@ -233,7 +212,6 @@ short PlayerEnterHypergate(void)
             crashlog_print(")\n");
             shipData->navTargetKind = -1;
             shipData->targetStellar = -1;
-            shipData->targetShip = -1;
             hyperRoute[0] = shipData->curSystem;
             for (i = 1; i < kMaxHyperRoute; i++)
                 hyperRoute[i] = -1;
@@ -336,13 +314,6 @@ short PlayerEnterWormhole(void)
     RefreshSAT();
     SetAllKeyCmdFlags();
     ship->curSystem = dest;
-    n = FindFirstCoLocatedSystem(dest);
-    if (systemData[n].exploreLevel < 1)
-        systemData[n].exploreLevel = 1;
-    if (systemData[dest].exploreLevel < 1)
-        systemData[dest].exploreLevel = 1;
-    mapScroll.h = systemData[dest].pos.h;
-    mapScroll.v = systemData[dest].pos.v;
     ship->pos.x = stellarData[destStellar].pos.h;
     ship->pos.y = stellarData[destStellar].pos.v;
     if (stellarData[destStellar].customSound >= 0
@@ -367,24 +338,9 @@ short PlayerEnterWormhole(void)
         msg += IndString(kGameStrList, 0x31);
     }
     DisplayComm(msg, kCommFrames);
-    killShots = 1;
-    killBoxes = 1;
-    killExplods = 1;
-    killSmoke = 1;
-    killAsteroids = 1;
-    if (systemData[ship->curSystem].murk < 0)
-        ClearStarfield();
-    else
-        RandomizeStars();
-    ScrollStarfield(0.0f, 0.0f);
-    ClearParticles(1);
     for (i = 1; i < kMaxHyperRoute; i++)
         hyperRoute[i] = -1;
     hyperRoute[0] = shipData->curSystem;
-    SWHideAllSprites(gSpriteWorld);
-    HandleStellarSystemVisibility();
-    PrepareAllSprites();
-    RefreshSAT();
     return destStellar;
 }
 
@@ -395,11 +351,9 @@ void HandlePlayerDockRequest(void)
     ShipObj *ship = shipData;
     std::string msg;
     Boolean granted;
-    short i;
     int iVal2;
     short qtStellar;
     short sVal2;
-    short spawnStellar;
     short commResult;
     unsigned int distX;
     unsigned int distY;
@@ -519,148 +473,20 @@ void HandlePlayerDockRequest(void)
                 if (!granted)
                     goto done;
 
-                killShots = 1;
-                killBoxes = 1;
-                killExplods = 1;
-                killSmoke = 1;
-                if ((shipClass[ship->type].shanFlags & kShanFoldingParts) != 0 &&
-                    (shipClass[ship->type].shanFlags & kShanUnfoldsWhenFiring) != 0) {
-                    ship->foldSet = shipClass[ship->type].baseSets - 1;
-                    ship->foldDir = 0;
-                } else {
-                    ship->foldSet = 0;
-                    ship->foldDir = 1;
-                }
-                for (sVal = 0; sVal < kMaxBeams; sVal++) {
-                    if (beamData[sVal].state > -1)
-                        beamData[sVal].state = -1;
-                }
-                ship->frameTimer = 0;
-                ship->engineGlow = 0;
-                ship->shieldGlow = 0;
-                ship->weapGlow = 0;
                 ship->boarded = 0;
                 ship->ionization = 0;
                 ship->ionColor = 0;
-                statusRedraw[kRedrawRadar] = 1;
-                statusRedraw[kRedrawTarg] = 1;
-                statusRedraw[kRedrawWeap] = 1;
-                statusRedraw[kRedrawNav] = 1;
-                statusRedraw[kRedrawShield] = 1;
-                statusRedraw[kRedrawCargo] = 1;
-                killShots = 1;
-                killBoxes = 1;
-                killExplods = 1;
-                killSmoke = 1;
-                escortMenuOnscreen = 0;
                 dockPermission = 0;
-                ship->targetShip = -1;
                 antiEscortDelay = Rand(0x1e) + 0x1e;
-                DeleteAllComputerShips(0, 1);
-                ResetPlayerPrecalcedValues();
-                if (systemData[ship->curSystem].murk < 0)
-                    ClearStarfield();
                 LoadIntfResource();
-                if (qtStellar != -1 || commResult != -1) {
-                    MissionHandlePlayerEnteredNewSystem();
-                    for (sVal = 0; sVal < kMaxActiveMissions; sVal++) {
-                        if (currentMissionObjectives[sVal].active != 0 &&
-                            currentMissions[sVal].shipSyst == -6 &&
-                            currentMissions[sVal].shipCount > 0) {
-                            if (currentMissions[sVal].shipBehav == kMissionModeEscort) {
-                                currentMissions[sVal].shipDelay = -1;
-                                currentMissions[sVal].specialShipsJumpedIn = 0;
-                            } else {
-                                currentMissions[sVal].shipDelay = 0x7fff;
-                                currentMissions[sVal].specialShipsJumpedIn =
-                                    currentMissions[sVal].shipCount;
-                                if (currentMissions[sVal].shipBehav == kMissionModeAttackPlayer) {
-                                    if (dudeData[currentMissions[sVal].shipDude].govt != -1) {
-                                        if (qtStellar != -1 &&
-                                            (govtData[dudeData[currentMissions[sVal].shipDude].govt].flags2 & kGovtNoHypergates) == 0) {
-                                            if ((govtData[dudeData[currentMissions[sVal].shipDude].govt].flags2 & kGovtPrefersHypergates) != 0 ||
-                                                Rand(2) == 0) {
-                                                currentMissions[sVal].shipDelay = 0;
-                                                currentMissions[sVal].specialShipsJumpedIn = 0;
-                                            }
-                                        } else if (commResult != -1 &&
-                                                   ((govtData[dudeData[currentMissions[sVal].shipDude].govt].flags2 & kGovtPrefersWormholes) != 0 ||
-                                                    Rand(4) == 0)) {
-                                            currentMissions[sVal].shipDelay = 0;
-                                            currentMissions[sVal].specialShipsJumpedIn = 0;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        if (currentMissions[sVal].auxShipSyst == -1)
-                            currentMissions[sVal].auxShipDelay = 0x7fff;
-                    }
-                    SetupShipsInSystem(ship->curSystem, 0);
-                    EnterMoreShips(ship->curSystem);
-                    if (qtStellar != -1)
-                        spawnStellar = qtStellar;
-                    else
-                        spawnStellar = commResult;
-                    for (sVal2 = 0; sVal2 < kMaxActiveMissions; sVal2++) {
-                        if (currentMissionObjectives[sVal2].active != 0 &&
-                            currentMissions[sVal2].shipSyst == -6 &&
-                            currentMissions[sVal2].shipCount > 0 &&
-                            currentMissions[sVal2].shipBehav == kMissionModeAttackPlayer &&
-                            currentMissions[sVal2].shipDelay == -1) {
-                            for (i = 1; i < kMaxShips; i++) {
-                                if (shipData[i].active != 0 &&
-                                    sVal2 == shipData[i].specialMission) {
-                                    shipData[i].vel.x = 0;
-                                    shipData[i].vel.y = 0;
-                                    shipData[i].accelMag = 0;
-                                    shipData[i].grudge = -1;
-                                    AIMakeShipEmergeFromHyperGate(&shipData[i], spawnStellar);
-                                    shipData[i].pos.x = stellarData[spawnStellar].pos.h;
-                                    shipData[i].pos.y = stellarData[spawnStellar].pos.v;
-                                    shipData[i].heading = ship->heading;
-                                    shipData[i].aiTimer = (Rand(0x32) + 100);
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    SetupShipsInSystem(ship->curSystem, 1);
-                }
-                HandleStellarSystemVisibility();
                 ship->targetStellar = -1;
+                if (qtStellar != -1)
+                    EnterSystem(Arrival::Gate, qtStellar);
+                else if (commResult != -1)
+                    EnterSystem(Arrival::Wormhole, commResult);
+                else
+                    EnterSystem(Arrival::TakeOff, -1);
                 CueNextHyperRouteDest();
-                SpawnBountyHunter();
-                if (qtStellar != -1 || commResult != -1) {
-                    if (qtStellar != -1)
-                        spawnStellar = qtStellar;
-                    else
-                        spawnStellar = commResult;
-                    for (sVal = 1; sVal < kMaxShips; sVal++) {
-                        if (shipData[sVal].active != 0 &&
-                            shipData[sVal].parentShip == 0) {
-                            AIMakeShipEmergeFromHyperGate(&shipData[sVal], spawnStellar);
-                            shipData[sVal].pos.x = stellarData[spawnStellar].pos.h;
-                            shipData[sVal].pos.y = stellarData[spawnStellar].pos.v;
-                            shipData[sVal].heading = ship->heading;
-                            shipData[sVal].aiTimer = (Rand(0x14) + 0xf);
-                        }
-                    }
-                }
-                for (sVal = 0; sVal < kMaxStellars; sVal++) {
-                    stellarData[sVal].curFrame = 0;
-                    stellarData[sVal].nextFrame = 0;
-                }
-                if (qtStellar != -1) {
-                    stellarData[qtStellar].curFrame = stellarData[qtStellar].numFrames - 1;
-                    stellarData[qtStellar].nextFrame = stellarData[qtStellar].curFrame;
-                    stellarData[qtStellar].frameTimer = -stellarData[qtStellar].animDelay;
-                }
-                CreateAsteroids();
-                PrepareAllSprites();
-                HandleStellarSystemVisibility();
-                PrepareAllSprites();
-                RefreshSAT();
                 RedrawStatus(1);
                 AdjustSoundVolume();
                 frameCounter = -0xf;
@@ -1167,9 +993,8 @@ reject:
                                 skip = 1;
                             SetAllKeyCmdFlags();
                             RefreshSAT();
-                            if (personData[shipData[me->targetShip].persType].flags &
-                                kPersDeactivateOnAccept)
-                                personData[shipData[me->targetShip].persType].loaded = 0;
+                            if (personData[shipData[k].persType].flags & kPersDeactivateOnAccept)
+                                personData[shipData[k].persType].loaded = 0;
                         } else {
                             PlaySound(hardDockSnd, 8, gSoundVolume, gSoundVolume);
                             HideCursorSprite();
