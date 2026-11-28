@@ -16,7 +16,7 @@
 namespace {
 
 constexpr short kWidth = 500;
-constexpr short kHeight = 423;
+constexpr short kHeight = 445;
 constexpr short kMusicVolStrList = 0x88;
 constexpr short kMaxMusicVol = 8;
 const char *const kGammaNames[kMaxGamma + 1] = {
@@ -169,10 +169,10 @@ private:
 
 PrefsDialog::PrefsDialog()
 {
-    doneItem = items.add(kDitlButton, 390, 389, 410, 459, "OK");
+    doneItem = items.add(kDitlButton, kHeight - 33, 389, kHeight - 13, 459, "OK");
     gTitleItem = items.add(kDitlUserItem, 5, 12, 28, 489);
-    gNoticeItem = items.add(kDitlUserItem, 365, 69, 382, 431);
-    keysItem = items.add(kDitlButton, 390, 49, 410, 184, "Key Settings");
+    gNoticeItem = items.add(kDitlUserItem, kHeight - 58, 69, kHeight - 41, 431);
+    keysItem = items.add(kDitlButton, kHeight - 33, 49, kHeight - 13, 184, "Key Settings");
 
     Column graphics(items, kColGraphics, "Graphics");
     Column sound(items, kColSound, "Sound");
@@ -301,6 +301,17 @@ PrefsDialog::PrefsDialog()
             snprintf(extra, kDisplayTextMax, "%d x %d", game.width, game.height);
         });
     check(gameplay.check("Mouse Wheel Zoom"), Flag(settings.wheelZoom));
+    stepper(gameplay.stepper("Dialog Delay:"),
+        [](PrefsDialog &, int direction) {
+            int delay = settings.dialogDelay + direction * kDialogDelayStep;
+            settings.dialogDelay = delay < 0 ? 0 : delay > kMaxDialogDelay ? kMaxDialogDelay : delay;
+        },
+        [](const PrefsDialog &, char *value, char *) {
+            if (settings.dialogDelay == 0)
+                snprintf(value, kDisplayTextMax, "Off");
+            else
+                snprintf(value, kDisplayTextMax, "%d ms", settings.dialogDelay);
+        });
 
     savedSprites = SpriteSettings::Now();
     dialog.Open(kWidth, kHeight, items.data(), items.size(), PrefsDialogUpdate, NULL, &prefsDialog);

@@ -300,6 +300,10 @@ typedef struct DialogRecord {
     void *eventProc;
     int32_t needsUpdate;
     int32_t visible;
+    Boolean inputGuarded;           /* GuardDialogInput: input is dropped */
+    Boolean inputGuardTimed;        /* the delay counts from inputGuardStart */
+    uint32_t inputGuardStart;       /* TimerGetTicks at the guard's first ModalDialog step */
+    uint32_t inputGuardMs;          /* the delay, kept to guard the dialog again when it is back on top */
 } DialogRecord;
 
 typedef struct Particle {
@@ -437,6 +441,7 @@ extern unsigned char KeyCheck(ScanCode scanCode);
 extern int32_t GetKeyModifiers(void);
 extern void KeyboardScanCodeToString(char *buf, uint32_t size, ScanCode code);
 extern unsigned int KeyIsDown(ScanCode scanCode);
+extern bool AnyKeyIsDown(void);
 extern bool KeyboardGet2(int *ch);
 extern void LineTo(short h, short v);
 extern short MeasureCString(const char *text);
@@ -551,6 +556,8 @@ extern CGrafPtr OpenGamePort(Rect *bounds, const unsigned char *title);
 extern int32_t GetControlValue(ControlPtr ctl);
 extern void InvalDialogRect(DialogPtr dlg, Rect *box);
 extern void ModalDialog(void *filterProc, short *itemHitPtr);
+extern void GuardDialogInput(DialogPtr dlg, short ms);
+extern bool DialogInputGuarded(DialogPtr dlg);
 extern void DisposeDialog(DialogPtr dlg);
 extern void GetDialogItem(DialogPtr dlg, int32_t item, short *type, Handle *handle,
                           Rect *box);

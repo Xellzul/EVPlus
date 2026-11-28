@@ -2856,6 +2856,23 @@ int PlatKeyIsDown(int scan)
     return scan < count && state[scan];
 }
 
+int PlatAnyKeyDown(void)
+{
+    int count;
+    int scan;
+    const bool *state;
+
+    state = SDL_GetKeyboardState(&count);
+    for (scan = 1; scan < count; scan++) {
+        if (!state[scan])
+            continue;
+        if (scan == SDL_SCANCODE_CAPSLOCK || scan == SDL_SCANCODE_NUMLOCKCLEAR || scan == SDL_SCANCODE_SCROLLLOCK)
+            continue;
+        return 1;
+    }
+    return 0;
+}
+
 int PlatCapsLockPressed(void)
 {
     bool pressed = gCapsLockPressed;

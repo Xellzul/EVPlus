@@ -44,6 +44,7 @@
 - Glow and explosion effects are clearer; Preferences: Original Blending option
 - Profiler: Shift + framerate key shows live timings, Ctrl + framerate key writes profile.txt
 - More shots (512), explosions (120) and smoke (120) on screen at once
+- Mission offers and texts ignore input briefly after opening, until held keys are let go (Preferences: Dialog Delay)
 
 ## Other fixes
 

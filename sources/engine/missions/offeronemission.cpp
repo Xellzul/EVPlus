@@ -269,6 +269,7 @@ short SingleMissionDialog::Run(short offered)
     savedDown = canScrollTextDown;
 
     FlushEvents(everyEvent - diskMask, 0);
+    dialog.GuardInput();
     RedrawDialog(missionDialog);
     SingleMissionDialogUpdate();
 

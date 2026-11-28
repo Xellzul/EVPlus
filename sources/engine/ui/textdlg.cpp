@@ -168,6 +168,7 @@ void ShowTextDialog(Boolean allowMap, Boolean showMovie)
     DialogText().ProbeRange();
     savedUp = canScrollTextUp;
     savedDown = canScrollTextDown;
+    dialog.GuardInput();
     TextDialogUpdate();
     ShowTheCursor();
 

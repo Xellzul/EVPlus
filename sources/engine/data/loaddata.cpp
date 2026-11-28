@@ -2439,6 +2439,7 @@ static void PrefsToRecord(PrefsRecord *rec)
     rec->gameSize = settings.gameSize;
     rec->wheelZoom = settings.wheelZoom != 0;
     rec->orBlend = settings.orBlend != 0;
+    rec->dialogDelay = settings.dialogDelay;
     rec->uiScale = settings.uiScale;
     KeyPrefsToSlotTable();
     for (i = 0; i <= 35; i++)
@@ -2488,6 +2489,10 @@ static void RecordToPrefs(const PrefsRecord *rec)
         settings.gameSize = kDefaultGameSize;
     settings.wheelZoom = rec->wheelZoom != 0;
     settings.orBlend = rec->orBlend != 0;
+    settings.dialogDelay = rec->dialogDelay;
+    if (settings.dialogDelay < 0 || settings.dialogDelay > kMaxDialogDelay)
+        settings.dialogDelay = kDefaultDialogDelay;
+    settings.dialogDelay = (settings.dialogDelay + kDialogDelayStep / 2) / kDialogDelayStep * kDialogDelayStep;
     settings.uiScale = rec->uiScale > 0 ? rec->uiScale : 1.0;
     SetDefaultKeys();
     for (i = 0; i <= 35; i++)

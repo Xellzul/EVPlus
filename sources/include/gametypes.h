@@ -309,6 +309,7 @@ typedef struct Settings {
     Boolean mapSpecialGoods;        /* the map lists the special goods; with mapPrices, their levels too */
     Boolean outfitStats;            /* the outfitter's description adds the stats, free space and licence colours */
     Boolean orBlend;                /* the view's sprites through the original 16-bit blends (GPU renderer) */
+    short dialogDelay;              /* ms a mission or story dialog ignores input after it opens, 0 = off */
     double uiScale;                 /* dialogs and status bar, 1.0 = as designed */
 } Settings;
 
@@ -317,6 +318,10 @@ typedef struct Settings {
 #define kMinGameSize            kNativeGameSize
 #define kMaxGameSize            25
 #define kDefaultGameSize        4
+
+#define kDialogDelayStep        200
+#define kMaxDialogDelay         1000
+#define kDefaultDialogDelay     400
 
 #define kScaleFilterNearest     0
 #define kScaleFilterLinear      1
@@ -352,6 +357,7 @@ typedef struct PrefsRecord {
     short gameSize;
     short wheelZoom;
     short orBlend;
+    short dialogDelay;
     short keys[36];
     double uiScale;
 } PrefsRecord;

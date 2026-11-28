@@ -26,12 +26,15 @@ void ButtonBar::SetPress(short slot, bool onDown, bool held)
 
 void ButtonBar::Draw(UI::Painter &p, short hilited)
 {
+    bool guarded = DialogInputGuarded(dialog);
+
     drawing = true;
     Update(hilited);
     drawing = false;
     for (short slot = 0; slot < count; slot++) {
         Button &b = buttons[slot];
-        switch (b.look) {
+        ButtonLook look = guarded && b.look == ButtonLook::Normal ? ButtonLook::Dim : b.look;
+        switch (look) {
         case ButtonLook::Normal:
             DrawButton(p, b.box, b.label, 0, slot == hilited || b.latched, NULL);
             break;

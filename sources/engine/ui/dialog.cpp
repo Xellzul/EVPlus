@@ -1,6 +1,7 @@
 /* dialog.cpp -- Dialog, Picture and LoadPageToDialog */
 #include "dialog.h"
 #include "painter.h"
+#include "player.h"
 
 void Picture::Release()
 {
@@ -58,6 +59,11 @@ Handle Dialog::Item(short item) const
 
     GetDialogItem(dlg, item, NULL, &h, NULL);
     return h;
+}
+
+void Dialog::GuardInput()
+{
+    GuardDialogInput(dlg, settings.dialogDelay);
 }
 
 short Dialog::Modal()

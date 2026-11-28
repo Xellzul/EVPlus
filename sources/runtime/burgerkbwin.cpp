@@ -192,6 +192,12 @@ unsigned int KeyIsDown(ScanCode scanCode)
     return PlatKeyIsDown((int)scanCode);
 }
 
+/* Any key held but Caps, Num and Scroll Lock. */
+bool AnyKeyIsDown(void)
+{
+    return PlatAnyKeyDown() != 0;
+}
+
 /* KeyboardGet (BurgerLib InKeyboard). */
 // FUNCTION: EVNOVA 0x004f1920
 int KeyboardGet(void)

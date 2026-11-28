@@ -153,6 +153,7 @@ extern int PlatPollEvent(union SDL_Event *e);              /* 0 = none; also sho
                                                               mouse motion in frame pixels, maybe outside it */
 extern void PlatWaitEvent(int ms);
 extern int PlatKeyIsDown(int scan);                        /* kScan* */
+extern int PlatAnyKeyDown(void);                           /* 1 while any key but a lock key is held */
 extern int PlatKeyLockState(int scan);                     /* 1, 0; -1 for a key with no lock */
 extern int PlatCapsLockPressed(void);                      /* 1 once per Caps Lock press */
 

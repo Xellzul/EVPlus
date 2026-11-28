@@ -39,6 +39,7 @@ static const PrefsJsonField kPrefsJsonFields[] = {
     { "gameSize",       offsetof(PrefsRecord, gameSize) },
     { "wheelZoom",      offsetof(PrefsRecord, wheelZoom) },
     { "orBlend",        offsetof(PrefsRecord, orBlend) },
+    { "dialogDelay",    offsetof(PrefsRecord, dialogDelay) },
 };
 #define kPrefsJsonFieldCount (sizeof(kPrefsJsonFields) / sizeof(kPrefsJsonFields[0]))
 

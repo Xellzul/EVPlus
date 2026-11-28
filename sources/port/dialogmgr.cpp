@@ -679,6 +679,28 @@ DialogPtr NewDialogFromItems(short width, short height, const DialogItemSpec *it
     return dlg;
 }
 
+static void ArmInputGuard(DialogPtr dlg)
+{
+    dlg->inputGuarded = 1;
+    dlg->inputGuardTimed = 0;
+    if (dlg->visible != 0)
+        dlg->needsUpdate = 1;
+}
+
+/* ModalDialog drops all input for `ms`, then until no key or button is held; again each time it is back on top */
+void GuardDialogInput(DialogPtr dlg, short ms)
+{
+    if (dlg == NULL || ms <= 0)
+        return;
+    dlg->inputGuardMs = (uint32_t)ms;
+    ArmInputGuard(dlg);
+}
+
+bool DialogInputGuarded(DialogPtr dlg)
+{
+    return dlg != NULL && dlg->inputGuarded != 0;
+}
+
 // FUNCTION: EVNOVA 0x004cf890
 // FUNCTION: EVNOVA 0x0046e8e0
 // MAC: _DisposeDialogNoFlash i386 0x00007f91 ppc 0x00009db4
@@ -720,6 +742,8 @@ void DisposeDialog(DialogPtr dlg)
     } else {
         gCurDialog = NULL;
     }
+    if (gCurDialog != NULL && gCurDialog->inputGuardMs != 0)
+        ArmInputGuard(gCurDialog);
     MouseFlushWheel();
     RedrawDialogs(1);
     ScreenEndScene();
@@ -962,6 +986,41 @@ static Boolean RunFilter(DialogPtr dlg, const DialogEvent &ev, short *itemHit)
     return ((DialogEventProc)dlg->eventProc)(dlg, ev, itemHit);
 }
 
+/* true while guarded: drops the waiting input; redraws the dialog when the guard ends */
+static bool HoldInputGuard(DialogPtr dlg)
+{
+    int ch;
+
+    if (!DialogInputGuarded(dlg))
+        return false;
+    if (!dlg->inputGuardTimed) {
+        dlg->inputGuardTimed = 1;
+        dlg->inputGuardStart = (uint32_t)TimerGetTicks();
+    }
+    while (KeyboardGet2(&ch))
+        ;
+    MouseClicked = 0;
+    MouseFlushWheel();
+    if ((uint32_t)TimerGetTicks() - dlg->inputGuardStart >= dlg->inputGuardMs && !AnyKeyIsDown()
+        && MouseReadButtons() == 0) {
+        dlg->inputGuarded = 0;
+        dlg->needsUpdate = 1;
+    }
+    return true;
+}
+
+/* the dialogs marked for an update drawn, then the screen's idle */
+static void EndModalStep(void)
+{
+    int32_t found = 0;
+
+    for (int32_t i = 0; i < gDialogCount; i++)
+        found = found || gDialogStack[i]->needsUpdate;
+    if (found != 0)
+        DrawDialogs();
+    Screen::Idle();
+}
+
 // FUNCTION: EVNOVA 0x004cfdd0
 void ModalDialog(void *filterProc, short *itemHitPtr)
 {
@@ -992,12 +1051,10 @@ void ModalDialog(void *filterProc, short *itemHitPtr)
     short boxLeft;
     int32_t shift;
     int32_t item;
-    int32_t i;
     short lastH;
     short boxBottom;
     int32_t cur;
     ControlRecord *editRec;
-    int32_t found;
     int32_t j;
     int32_t w;
     int32_t clickKind;
@@ -1026,6 +1083,11 @@ void ModalDialog(void *filterProc, short *itemHitPtr)
         gCaretPhase = (gCaretPhase == 0);
         if (gCurDialog != NULL)
             gCurDialog->needsUpdate = 1;
+    }
+    if (HoldInputGuard(dlg)) {
+        *itemHitPtr = 0;
+        EndModalStep();
+        return;
     }
     itemHit = 0;
     // BUG (all versions): a key popped above is lost when a click is taken in its place.
@@ -1318,12 +1380,7 @@ void ModalDialog(void *filterProc, short *itemHitPtr)
         }
     }
     *itemHitPtr = itemHit;
-    found = 0;
-    for (i = 0; i < gDialogCount; i++)
-        found = found || gDialogStack[i]->needsUpdate;
-    if (found != 0)
-        DrawDialogs();
-    Screen::Idle();
+    EndModalStep();
 }
 
 /* caret and selection kept */
