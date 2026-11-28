@@ -289,10 +289,15 @@ PrefsDialog::PrefsDialog()
         },
         [](const PrefsDialog &, char *value, char *extra) {
             PixelSize game = GameArea(DrawSize({ settings.gameWidth, settings.gameHeight }), settings.gameSize);
-            if (gameInProgress != 0 && settings.gameSize != GameSizeInUse())
-                snprintf(value, kDisplayTextMax, "%dx (after reload)", settings.gameSize);
+            char size[16];
+            if (settings.gameSize == kNativeGameSize)
+                snprintf(size, sizeof size, "Native");
             else
-                snprintf(value, kDisplayTextMax, "%dx", settings.gameSize);
+                snprintf(size, sizeof size, "%dx", settings.gameSize);
+            if (gameInProgress != 0 && settings.gameSize != GameSizeInUse())
+                snprintf(value, kDisplayTextMax, "%s (after reload)", size);
+            else
+                snprintf(value, kDisplayTextMax, "%s", size);
             snprintf(extra, kDisplayTextMax, "%d x %d", game.width, game.height);
         });
     check(gameplay.check("Mouse Wheel Zoom"), Flag(settings.wheelZoom));

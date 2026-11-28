@@ -241,8 +241,11 @@ static void PairUp(int &at, int &size, int limit, float from, float &extent)
     if (at > 0) {
         at--;
         size++;
-    } else {
+    } else if (at + size < limit || size == 1) {
         size++;
+    } else {
+        size--;
+        extent = SDL_min(extent, (float)(at + size) - from);
     }
 }
 
@@ -2419,8 +2422,8 @@ static int ShownLight(SDL_Texture *shown, int w, int h)
     return light;
 }
 
-/* A speck moved a texel at a time through `view' keeps its light (to 2 levels for the rounding of the pixels it
-   is shared by), and it is about `want' */
+/* A speck moved a texel at a time through `view' keeps its light (to 4 levels for the rounding of the up to 4
+   pixels it is shared by), and it is about `want' */
 static void ExpectSteadySpeck(UITest &test, const char *what, PlatTarget *layer, SDL_Texture *shown,
                               PlatVideoView &view, PlatDraw &speck, float x, float y, int want)
 {
@@ -2438,7 +2441,7 @@ static void ExpectSteadySpeck(UITest &test, const char *what, PlatTarget *layer,
         most = SDL_max(most, light);
     }
     test.checks++;
-    if (most - least > 2 || SDL_abs(least - want) > 3) {
+    if (most - least > 4 || SDL_abs(least - want) > 3) {
         test.failed++;
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "uitest: %s: a speck's light %d to %d, not steady at %d", what,
                      least, most, want);
@@ -2488,12 +2491,13 @@ static void TestShrunkView(UITest &test)
         view.h = 15;
         ExpectSteadySpeck(test, "a view of an odd height at a fifth", layer, shown, view, speck, 34, 34,
                           (int)(255 * (16.0 / 80) * (15.0 / 74) + 0.5));
-        /* magnified 1.7 times about its centre, the part shown starting inside a texel, at about a fifth */
-        view.width = view.height = 128;
+        /* magnified 1.7 times about its centre, the part shown starting inside a texel and an odd span
+           (paired one texel to the left), at about a fifth */
+        view.width = view.height = 129;
         view.h = 16;
         view.zoom = 1.7f;
         ExpectSteadySpeck(test, "a magnified view at a fifth", layer, shown, view, speck, 58, 58,
-                          (int)(255 * (16 * 1.7 / 128) * (16 * 1.7 / 128) + 0.5));
+                          (int)(255 * (16 * 1.7 / 129) * (16 * 1.7 / 129) + 0.5));
     }
     PlatVideoDropView();
     gFrameDrawn = false;

@@ -2,6 +2,7 @@
    of a game size, the UI scale range. */
 #include <math.h>
 #include "burger.h"
+#include "gametypes.h"
 #include "platform.h"
 #include "prefsdisplay.h"
 
@@ -82,7 +83,10 @@ PixelSize DrawSize(Resolution r)
 PixelSize GameArea(PixelSize draw, short gameSize)
 {
     double aspect = (double)draw.width / draw.height;
-    int height = (int)(sqrt(gameSize * (double)kOriginalWidth * kOriginalHeight / aspect) + 0.5);
+    int height = draw.height;
+
+    if (gameSize != kNativeGameSize)
+        height = (int)(sqrt(gameSize * (double)kOriginalWidth * kOriginalHeight / aspect) + 0.5);
 
     if (height < kOriginalHeight)
         height = kOriginalHeight;

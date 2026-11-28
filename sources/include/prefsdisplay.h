@@ -24,8 +24,8 @@ struct PixelSize {
 
 /* the size the game is drawn at for a resolution (0 x 0: the desktop's) */
 PixelSize DrawSize(Resolution r);
-/* the game's screen in game pixels for a game size: gameSize times the original 1024 x 768 in area, the drawn
-   size's shape, never under 768 lines */
+/* the game's screen in game pixels for a game size: gameSize times the original 1024 x 768 in area (native: the
+   drawn size), the drawn size's shape, never under 768 lines */
 PixelSize GameArea(PixelSize draw, short gameSize);
 /* the UI scale at which a screen of that size shows the interface as 1024 x 768 does, fitted; never below 1 */
 double BaseUIScale(PixelSize draw);

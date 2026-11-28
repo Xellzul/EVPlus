@@ -299,7 +299,7 @@ typedef struct Settings {
     short gamma;
     short gameWidth;                /* the resolution the game is drawn at; 0 = the desktop's */
     short gameHeight;
-    short gameSize;                 /* the space seen: times the original 1024 x 768 in area, k*GameSize */
+    short gameSize;                 /* the space seen: times the original 1024 x 768 in area, or kNativeGameSize */
     Boolean wheelZoom;              /* the mouse wheel magnifies the space view in flight */
     short scaleFilter;              /* kScaleFilter* */
     Boolean stereoPan;              /* Positional Stereo: distant sounds panned left/right */
@@ -313,7 +313,8 @@ typedef struct Settings {
 } Settings;
 
 #define kMinResolutionHeight    768             /* the fewest lines a resolution may have */
-#define kMinGameSize            1
+#define kNativeGameSize         0               /* a game pixel a drawn pixel: the view at the drawn size */
+#define kMinGameSize            kNativeGameSize
 #define kMaxGameSize            25
 #define kDefaultGameSize        4
 
