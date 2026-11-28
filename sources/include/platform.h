@@ -144,7 +144,15 @@ extern int GameMain(void);
 extern int PlatArgCount(void);
 extern const char *PlatArg(int index);                     /* "" past the last */
 
-extern void PlatRegisterProgram(const char *programName);  /* Windows: App Paths */
+/* the file or folder the program was started to open: its first argument, or on macOS the file Finder handed it
+   at launch; "" = none. After PlatInit. */
+extern const char *PlatOpenedPath(void);
+
+/* Makes the program known to the system (`programName' = its App Paths name) and that it opens `extension' files,
+   given as its argument. Windows: registry (`typeId'), every start; Linux: MIME (`mimeType') and .desktop files;
+   macOS: the app's Info.plist only. */
+extern void PlatRegisterFileType(const char *programName, const char *extension, const char *typeId,
+                                 const char *mimeType, const char *description);
 extern void PlatAlert(const char *title, const char *message);   /* blocks */
 
 /* -- events -- */
@@ -195,6 +203,7 @@ extern void PlatMutexDestroy(PlatMutex *m);
 /* -- files and fonts: UTF-8 paths, names matched in any case -- */
 extern const char *PlatExeFolder(void);                    /* ends in a separator */
 extern int PlatSetCurrentFolder(const char *path);         /* 0 = no folder */
+extern int PlatCurrentFolder(char *out, int outSize);      /* ends in a separator; 0 = not known */
 #define kPlatPathMax     4096                              /* with the NUL */
 extern FILE *PlatFileOpen(const char *path, const char *mode);
 extern int PlatFindPath(const char *path, char *out, int outSize);   /* as on disk; 0 = too long */

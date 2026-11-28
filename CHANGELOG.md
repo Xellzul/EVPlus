@@ -31,7 +31,7 @@
 - NPC quadrant turrets now fire across north
 - Revive cheat (Home) only works with cheats turned on
 - Lower CPU use: busy-waiting removed from the frame limiter
-- Removed: nplay, ddraw, registration, version check and the Captain Hector ship
+- Removed: ddraw, registration, version check and the Captain Hector ship
 - Two copies of the game can run at the same time
 - Ship colours (`gövt` and `përs` ShipColor) now tint ships correctly
 - Main screen: pressing E (Enter Ship) no longer carries the key press into flight
@@ -60,3 +60,4 @@
 - Plug-ins: over-long names and texts are cut instead of overflowing, a trade centre without goods no longer freezes the game, PICT sprites with too few frames no longer crash
 - Key settings: `[` and `]` fixed orientation
 - Shipyard: Space subtracts the ammo of weapons that use another weapon's ammo
+- .nplay files open the game with the plug-ins and pilots of their folder, on Windows, macOS and Linux

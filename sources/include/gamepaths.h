@@ -6,14 +6,15 @@ struct GamePaths {
     std::string exe;      /* the program's folder; "" = current */
     std::string prefs;    /* the preferences folder; "" = none, the preferences lie beside the program */
     std::string root;     /* the game's folder */
-    std::string data;     /* root/Nova Files */
+    std::string data;     /* root/Nova Files, or the one beside the program when root has none */
     std::string plugins;  /* root/Nova Plug-Ins, or root/Plug-Ins when only that one is there */
     std::string pilots;   /* root/<STR# 130, 3>, set by InitDataFiles */
 };
 extern GamePaths paths;
 
-/* the program's and the preferences folder (made when missing), the game's folder beside the program */
-void InitPaths();
+/* the program's and preferences folders; the game's folder = the one `opened' names or holds (a .nplay file's),
+   else the program's. The game's folder becomes the current folder (the logs go there). */
+void InitPaths(const char *opened);
 /* the game's folder, with the data and plug-ins folders in it */
 void SetGameRoot(const std::string &root);
 /* `name' in `folder'; "" folder = `name' alone */

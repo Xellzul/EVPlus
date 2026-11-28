@@ -5,14 +5,10 @@
 #include "platform.h"
 #include "gamepaths.h"
 
-/* Registers the program with the system (on Windows written on every start), then makes the first
-   argument the current folder. */
+/* .nplay files: a .nplay's folder is the game's folder, with its own Nova Plug-Ins, Pilots and maybe Nova Files */
 static void Startup(void)
 {
-    PlatRegisterProgram("EV Nova.exe");
-
-    if (PlatArgCount() > 1)
-        PlatSetCurrentFolder(PlatArg(1));
+    PlatRegisterFileType("EV Nova.exe", ".nplay", "EVNova.Play.1", "application/x-evnova-play", "Play EV Nova");
 }
 
 
@@ -21,8 +17,7 @@ int GameMain(void)
 {
     Startup();
     CreateGameWindow();
-    PlatSetCurrentFolder(PlatExeFolder());
-    InitPaths();
+    InitPaths(PlatOpenedPath());
     atexit(ShutdownWinGame);
     OSCursorReset();
     if (EVOpenResourceFile(JoinPath(paths.exe, "Nova.rez").c_str()) != 0) {

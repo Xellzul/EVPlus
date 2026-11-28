@@ -3201,7 +3201,62 @@ const char *PlatArg(int index)
     return (index >= 0 && index < gArgCount && gArgs[index] != NULL) ? gArgs[index] : "";
 }
 
+#ifdef __APPLE__
+#define kOpenWaitMs     200     /* how long a bundle started by Finder waits for the file it may be opening */
+
+/* Finder hands an app the file it opens as an event (a drop event in SDL), not as an argument */
+static void TakeLaunchFile(char *out, size_t size)
+{
+    const char *base = SDL_GetBasePath();
+    uint64_t until = 0;
+    SDL_Event e;
+
+    if (base == NULL || SDL_strstr(base, ".app/Contents/") == NULL)
+        return;
+    do {
+        SDL_PumpEvents();
+        if (until == 0)
+            until = SDL_GetTicks() + kOpenWaitMs;   /* the first pump may sleep (SDL activates the app) */
+        while (SDL_PeepEvents(&e, 1, SDL_GETEVENT, SDL_EVENT_DROP_FILE, SDL_EVENT_DROP_POSITION) > 0) {
+            if (e.type == SDL_EVENT_DROP_FILE && out[0] == 0 && e.drop.data != NULL)
+                SDL_strlcpy(out, e.drop.data, size);
+        }
+        if (out[0] == 0)
+            SDL_Delay(10);
+    } while (out[0] == 0 && SDL_GetTicks() < until);
+}
+#endif
+
+const char *PlatOpenedPath(void)
+{
+    static char opened[kPlatPathMax];
+    static bool asked;
+
+    if (!asked) {
+        asked = true;
+        if (gArgCount > 1)
+            SDL_strlcpy(opened, PlatArg(1), sizeof opened);
+#ifdef __APPLE__
+        else
+            TakeLaunchFile(opened, sizeof opened);
+#endif
+    }
+    return opened;
+}
+
 /* -- files ------------------------------------------------------------------------------------------ */
+
+int PlatCurrentFolder(char *out, int outSize)
+{
+    char *folder = SDL_GetCurrentDirectory();
+    size_t length;
+
+    if (folder == NULL)
+        return 0;
+    length = SDL_strlcpy(out, folder, (size_t)outSize);
+    SDL_free(folder);
+    return length > 0 && length < (size_t)outSize;
+}
 
 const char *PlatExeFolder(void)
 {

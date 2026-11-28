@@ -58,23 +58,57 @@ static int PrefsFolder(char *folder, int size)
 }
 #endif
 
-void InitPaths()
+/* The folder `opened' names, or the one holding a file; "" when nothing is there. Leaves the current folder there. */
+static std::string OpenedFolder(const char *opened)
 {
     char folder[kPlatPathMax];
+    std::string parent = opened;
+    size_t cut = std::string::npos;
+    size_t i;
+
+    if (opened[0] == 0 || PlatPathKind(opened, NULL) == kPlatNothing)
+        return "";
+    if (!PlatSetCurrentFolder(opened)) {
+        for (i = 0; i < parent.size(); i++) {
+#ifdef _WIN32
+            if (IsSeparator(parent[i]) || (i == 1 && parent[i] == ':'))  /* "C:x.nplay" = C:'s current folder */
+#else
+            if (IsSeparator(parent[i]))
+#endif
+                cut = i;
+        }
+        parent = cut == std::string::npos ? "." : parent.substr(0, cut + 1);
+        if (!PlatSetCurrentFolder(parent.c_str()))
+            return "";
+    }
+    if (!PlatCurrentFolder(folder, sizeof(folder)))
+        return "";
+    return folder;
+}
+
+void InitPaths(const char *opened)
+{
+    char folder[kPlatPathMax];
+    std::string root = OpenedFolder(opened);
 
     paths.exe = PlatExeFolder();
     paths.prefs.clear();
     if (PrefsFolder(folder, sizeof(folder)))
         paths.prefs = folder;
-    SetGameRoot(paths.exe);
+    SetGameRoot(root.empty() ? paths.exe : root);
+    PlatSetCurrentFolder(paths.root.c_str());
 }
 
 void SetGameRoot(const std::string &root)
 {
     std::string mac;
+    std::string shared;
 
     paths.root = root;
     paths.data = JoinPath(root, "Nova Files");
+    shared = JoinPath(paths.exe, "Nova Files");
+    if (PlatPathKind(paths.data.c_str(), NULL) != kPlatFolder && PlatPathKind(shared.c_str(), NULL) == kPlatFolder)
+        paths.data = shared;
     paths.plugins = JoinPath(root, "Nova Plug-Ins");
     mac = JoinPath(root, "Plug-Ins");
     if (PlatPathKind(paths.plugins.c_str(), NULL) != kPlatFolder && PlatPathKind(mac.c_str(), NULL) == kPlatFolder)
