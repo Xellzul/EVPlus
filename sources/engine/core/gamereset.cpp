@@ -665,6 +665,7 @@ void SetDefaultPrefs(void)
     settings.mapDisasters = 0;
     settings.mapSpecialGoods = 0;
     settings.outfitStats = 1;
+    settings.shipyardCompare = 1;
     settings.orBlend = 0;
     settings.dialogDelay = kDefaultDialogDelay;
     settings.uiScale = 1.0;

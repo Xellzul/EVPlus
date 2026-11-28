@@ -173,6 +173,7 @@ extern PicHandle bigShipPic;
 extern short selShipListItem;
 extern short shipyardScroll;
 extern std::string shipyardLongNames[768];
+extern bool shipVariantName[768];       /* the ship's resource name has a ";" suffix */
 extern PicHandle shipyardBackgroundPic;
 extern Boolean canDoMissions;
 extern DialogPtr portDialog;

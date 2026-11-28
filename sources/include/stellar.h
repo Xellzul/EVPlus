@@ -45,6 +45,7 @@ short RecursiveEscapeStellarSearch(short sys);
 extern void ShowEscortMenu(void);
 extern Boolean SetupPortAvailableItems(SpobRecord *spob);
 extern void SetupPortAvailableShipTypes(SpobRecord *port);
+extern bool PortOffersTech(const SpobRecord *port, short techLevel);
 extern void ShowFloatingMap(void);
 extern Boolean StellarsAreDistant(short a, short b);
 extern Boolean StellarsAreIdentical(short a, short b);

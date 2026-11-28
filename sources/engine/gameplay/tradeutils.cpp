@@ -443,6 +443,20 @@ short CalcPortDemand(short commodity, uint32_t flags)
 
 #define kPortSpecialTech    8
 
+/* a port offers what has a tech level up to its own or one of its special techs */
+bool PortOffersTech(const SpobRecord *port, short techLevel)
+{
+    short j;
+
+    if (techLevel <= port->techLevel)
+        return true;
+    for (j = 0; j < kPortSpecialTech; j++) {
+        if (port->specialTech[j] == techLevel)
+            return true;
+    }
+    return false;
+}
+
 // FUNCTION: EVNOVA 0x00469e90
 // MAC: _SetupPortAvailableShipTypes i386 0x0000bbe3 ppc 0x0000e880
 void SetupPortAvailableShipTypes(SpobRecord *port)
@@ -462,19 +476,7 @@ void SetupPortAvailableShipTypes(SpobRecord *port)
 
     k = 0;
     for (i = 0; i < kMaxShipTypes; i++) {
-        avail[i] = 0;
-        if (shipClass[i].techLevel >= 0) {
-            if (shipClass[i].techLevel <= port->techLevel)
-                avail[i] = 1;
-            else {
-                for (j = 0; j < kPortSpecialTech; j++) {
-                    if (port->specialTech[j] == shipClass[i].techLevel) {
-                        avail[i] = 1;
-                        break;
-                    }
-                }
-            }
-        }
+        avail[i] = shipClass[i].techLevel >= 0 && PortOffersTech(port, shipClass[i].techLevel);
 
         if (avail[i]) {
             if (shipBuyMode == 0) {

@@ -35,6 +35,7 @@ static const PrefsJsonField kPrefsJsonFields[] = {
     { "mapDisasters",   offsetof(PrefsRecord, mapDisasters) },
     { "mapSpecialGoods", offsetof(PrefsRecord, mapSpecialGoods) },
     { "outfitStats",    offsetof(PrefsRecord, outfitStats) },
+    { "shipyardCompare", offsetof(PrefsRecord, shipyardCompare) },
     { "runInWindow",    offsetof(PrefsRecord, runInWindow) },
     { "gameSize",       offsetof(PrefsRecord, gameSize) },
     { "wheelZoom",      offsetof(PrefsRecord, wheelZoom) },

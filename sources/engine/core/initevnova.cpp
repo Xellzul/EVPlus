@@ -174,6 +174,7 @@ unsigned char playerNickname[256];
 unsigned char shipName[256];
 std::string weapName[kMaxWeapTypes];
 std::string shipyardLongNames[kMaxShipTypes];
+bool shipVariantName[kMaxShipTypes];
 std::string shipHelpRequests[20];
 std::string legalStatusStrings[18];
 std::string outfitShortNames[kMaxOutfits];

@@ -16,7 +16,7 @@
 namespace {
 
 constexpr short kWidth = 500;
-constexpr short kHeight = 445;
+constexpr short kHeight = 467;
 constexpr short kMusicVolStrList = 0x88;
 constexpr short kMaxMusicVol = 8;
 const char *const kGammaNames[kMaxGamma + 1] = {
@@ -242,6 +242,7 @@ PrefsDialog::PrefsDialog()
     check(gameplay.check("Map Shows Disasters"), Flag(settings.mapDisasters));
     check(gameplay.check("Map Special Goods"), Flag(settings.mapSpecialGoods));
     check(gameplay.check("Outfit Stats"), Flag(settings.outfitStats));
+    check(gameplay.check("Shipyard Compare"), Flag(settings.shipyardCompare));
 
     windowedItem = display.check("Run in a window");
     stepper(display.stepper("Resolution:", true),

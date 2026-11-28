@@ -846,8 +846,23 @@ struct StatText {
     int32_t value;
 };
 
-/* The stock ship of a shipyard variant: the first buyable or hirable ship with its name and display weight.
-   -1 when that is `type' itself or there is none. */
+/* some shipyard sells the ship or some bar hires it out, by tech level */
+static bool OfferedAnywhere(short type)
+{
+    const auto &ship = shipClass[type];
+
+    for (short s = 0; s < kMaxStellars; s++) {
+        const SpobRecord &port = stellarData[s];
+        bool buy = ship.buyRandom != 0 && SpobHasShipyard(&port);
+        bool hire = ship.hireRandom != 0 && SpobHasBar(&port);
+        if (port.loaded && (buy || hire) && PortOffersTech(&port, ship.techLevel))
+            return true;
+    }
+    return false;
+}
+
+/* The new ship a shipyard variant is compared with: the first ship of its name without a ";" suffix that costs
+   something and is offered somewhere. -1 when that is `type' itself or there is none. */
 static short StockShipOf(short type)
 {
     short i;
@@ -857,10 +872,9 @@ static short StockShipOf(short type)
     if (len == 0)
         return -1;
     for (i = 0; i < kMaxShipTypes; i++) {
-        if (shipClass[i].techLevel >= 0 && shipClass[i].techLevel != kResUnloaded
-            && (shipClass[i].buyRandom != 0 || shipClass[i].hireRandom != 0)
-            && shipClass[i].dispWeight == shipClass[type].dispWeight
-            && memcmp(shipClass[i].name, shipClass[type].name, len + 1) == 0)
+        if (!shipVariantName[i] && shipClass[i].techLevel >= 0 && shipClass[i].techLevel != kResUnloaded
+            && shipClass[i].cost > 0 && memcmp(shipClass[i].name, shipClass[type].name, len + 1) == 0
+            && OfferedAnywhere(i))
             return i == type ? -1 : i;
     }
     return -1;
@@ -1191,7 +1205,7 @@ void ShipDescDialogUpdate(void)
         load.Text(box.left, box.right, box.top + 18, ShipClassName(selShipyardItem), title, UI::Align::Center);
     GetDialogItem(shipDescDialog, 5, &itemType, &item, &box);
     sel = selShipyardItem;
-    stock = StockShipOf(sel);
+    stock = settings.shipyardCompare != 0 ? StockShipOf(sel) : -1;
     valueRight = box.right - 2;
     valueLeft = box.left + 128;              /* 2 px before the right column's labels */
     load.Fill(box, UI::kBlack);

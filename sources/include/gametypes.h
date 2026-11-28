@@ -308,6 +308,7 @@ typedef struct Settings {
     Boolean mapDisasters;           /* with mapPrices: a level under an active disaster gets Higher/Lower */
     Boolean mapSpecialGoods;        /* the map lists the special goods; with mapPrices, their levels too */
     Boolean outfitStats;            /* the outfitter's description adds the stats, free space and licence colours */
+    Boolean shipyardCompare;        /* the shipyard colours a variant's stats against the plain ship of its name */
     Boolean orBlend;                /* the view's sprites through the original 16-bit blends (GPU renderer) */
     short dialogDelay;              /* ms a mission or story dialog ignores input after it opens, 0 = off */
     double uiScale;                 /* dialogs and status bar, 1.0 = as designed */
@@ -353,6 +354,7 @@ typedef struct PrefsRecord {
     short mapDisasters;
     short mapSpecialGoods;
     short outfitStats;
+    short shipyardCompare;
     short runInWindow;
     short gameSize;
     short wheelZoom;

@@ -1204,6 +1204,7 @@ static void LoadShipClasses(unsigned char *name)
             AdjustHandleSize(shipClassFileHand, 0x744);
             res = ResRec(ShipRes, shipClassFileHand);   /* AdjustHandleSize may move the record */
             GetResInfo(shipClassFileHand, &resID, &resType, name);
+            shipVariantName[i] = memchr(name + 1, ';', name[0]) != NULL;
             TrimResourceName(name);
             CopyPascalName(shipClass[i].name, name, 63);
             shipyardShortNames[i] = FromField(res->shortName, sizeof res->shortName);
@@ -2435,6 +2436,7 @@ static void PrefsToRecord(PrefsRecord *rec)
     rec->mapDisasters = settings.mapDisasters != 0;
     rec->mapSpecialGoods = settings.mapSpecialGoods != 0;
     rec->outfitStats = settings.outfitStats != 0;
+    rec->shipyardCompare = settings.shipyardCompare != 0;
     rec->runInWindow = settings.runInWindow != 0;
     rec->gameSize = settings.gameSize;
     rec->wheelZoom = settings.wheelZoom != 0;
@@ -2483,6 +2485,7 @@ static void RecordToPrefs(const PrefsRecord *rec)
     settings.mapDisasters = rec->mapDisasters != 0;
     settings.mapSpecialGoods = rec->mapSpecialGoods != 0;
     settings.outfitStats = rec->outfitStats != 0;
+    settings.shipyardCompare = rec->shipyardCompare != 0;
     settings.runInWindow = rec->runInWindow != 0;
     settings.gameSize = rec->gameSize;
     if (settings.gameSize < kMinGameSize || settings.gameSize > kMaxGameSize)
