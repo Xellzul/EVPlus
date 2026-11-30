@@ -129,7 +129,7 @@ Boolean IsThreatToStellar(ShipObj *ship, SpobRecord *spob)
             if (ship->index == 0 || ship->parentShip == 0)
                 return 1;
         }
-        goto fail;
+        return 0;
     }
 
     if (ship->index == 0 || ship->parentShip == 0) {
@@ -167,12 +167,10 @@ Boolean IsThreatToStellar(ShipObj *ship, SpobRecord *spob)
 
         if (found)
             return 1;
-        goto fail;
+        return 0;
     }
     if (GovtEnemies(spob->govt, ship->govt))
         return 1;
-
-fail:
     return 0;
 }
 

@@ -79,10 +79,7 @@ void MungeBriefing(Boolean briefing, short which)
     text.assign(briefingTextPtr, len);
     memset(briefingTextPtr, 0, kLongTextSize);
 
-    if (briefing != 0) {
-        if (which == -1)
-            goto tokens;
-
+    if (briefing != 0 && which != -1) {
         if (briefMissionInfo[which].destStellar >= 0 &&
             briefMissionInfo[which].destStellar < kMaxStellars) {
             destStelStr = NameToken(stellarData[briefMissionInfo[which].destStellar].name);
@@ -147,12 +144,7 @@ void MungeBriefing(Boolean briefing, short which)
         }
         if (pay >= 0)
             payStr = CommaNumber(pay);
-    } else {
-        if (which == -1)
-            goto tokens;
-        if (currentMissionObjectives[which].active == 0)
-            goto tokens;
-
+    } else if (which != -1 && currentMissionObjectives[which].active != 0) {
         if (currentMissions[which].travelStellar >= 0 &&
             currentMissions[which].travelStellar < kMaxStellars) {
             destStelStr = NameToken(stellarData[currentMissions[which].travelStellar].name);
@@ -233,7 +225,6 @@ void MungeBriefing(Boolean briefing, short which)
             payStr = CommaNumber(pay);
     }
 
-tokens:
     if (offeringShipIndex >= 0 && offeringShipIndex < kMaxShips &&
         (shipData[offeringShipIndex].persType >= 0 &&
          shipData[offeringShipIndex].persType < kMaxPersons)) {

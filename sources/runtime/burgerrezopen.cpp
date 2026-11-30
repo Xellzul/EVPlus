@@ -670,6 +670,28 @@ char *ResourceLoadByName(struct RezFile *rez, const char *name)
     return LockAHandle(ResourceLoadHandleByName(rez, name));
 }
 
+/* marks the entry loaded with BufferHand and returns it */
+static Handle ResourceLoaded(RezFile *Input, int32_t RezNum, void **BufferHand)
+{
+    RezEntry *Entry;
+
+    ResourceJustLoaded = 1;
+    Entry = ResourceScan(Input, RezNum);
+    Entry->MemHand = BufferHand;
+    return (Handle)BufferHand;
+}
+
+/* clears the entry's load count and handle; returns 0 */
+static Handle ResourceLoadFailed(RezFile *Input, int32_t RezNum)
+{
+    RezEntry *Entry;
+
+    Entry = ResourceScan(Input, RezNum);
+    Entry->nameFlags &= ~kLoadCountMask;
+    Entry->MemHand = 0;
+    return 0;
+}
+
 /* ResourceLoadHandle (BurgerLib RzResourceManager): resource rezNum in a handle, from memory,
    from a file of its own name, or read (and unpacked) from the .rez; 0 when it cannot be had.
    Sets ResourceJustLoaded when the data came off the disk. */
@@ -732,7 +754,7 @@ Handle ResourceLoadHandle(RezFile *Input, int32_t RezNum)
         Entry = ResourceScan(Input, RezNum);
         Entry->nameFlags |= kRezTriedExternal | kRezIsExternal;
         if (BufferHand != 0)
-            goto Loaded;
+            return ResourceLoaded(Input, RezNum, BufferHand);
         Entry->nameFlags &= ~kRezIsExternal;
     }
     fp = (FILE *)Input->file;
@@ -741,7 +763,7 @@ Handle ResourceLoadHandle(RezFile *Input, int32_t RezNum)
         if (flags & kRezPackedMask) {
             decompress = Input->decompress[((flags >> kRezPackedShift) & 3) - 1];
             if (decompress == 0)
-                goto Fail;
+                return ResourceLoadFailed(Input, RezNum);
             if (DataLength == 0) {
                 DataLength = fgetlong(fp);
                 Entry->length = DataLength;
@@ -750,15 +772,19 @@ Handle ResourceLoadHandle(RezFile *Input, int32_t RezNum)
             }
             BufferHand = AllocAHandle2(DataLength, memFlags);
             if (BufferHand == 0)
-                goto Fail;
+                return ResourceLoadFailed(Input, RezNum);
             ChunkSize = PackedSize < kReadChunk ? PackedSize : kReadChunk;
             PackedPtr = (unsigned char *)AllocAPointer(ChunkSize);
-            if (PackedPtr == 0)
-                goto FreeFail;
+            if (PackedPtr == 0) {
+                DeallocAHandle(BufferHand);
+                return ResourceLoadFailed(Input, RezNum);
+            }
             do {
                 size = ChunkSize < PackedSize ? ChunkSize : PackedSize;
-                if (fread(PackedPtr, 1, size, fp) != size)
-                    goto FreeFail;
+                if (fread(PackedPtr, 1, size, fp) != size) {
+                    DeallocAHandle(BufferHand);
+                    return ResourceLoadFailed(Input, RezNum);
+                }
                 decompress((unsigned char *)LockAHandle((Handle)BufferHand), PackedPtr, DataLength, size);
                 DataLength = 0;
                 PackedSize -= size;
@@ -767,23 +793,14 @@ Handle ResourceLoadHandle(RezFile *Input, int32_t RezNum)
             DeallocAPointer(PackedPtr);
         } else {
             BufferHand = AllocAHandle2(DataLength, memFlags);
-            if (BufferHand == 0 || fread(LockAHandle((Handle)BufferHand), 1, DataLength, fp) != DataLength)
-                goto FreeFail;
+            if (BufferHand == 0 || fread(LockAHandle((Handle)BufferHand), 1, DataLength, fp) != DataLength) {
+                DeallocAHandle(BufferHand);
+                return ResourceLoadFailed(Input, RezNum);
+            }
         }
-Loaded:
-        ResourceJustLoaded = 1;
-        Entry = ResourceScan(Input, RezNum);
-        Entry->MemHand = BufferHand;
-        return (Handle)BufferHand;
+        return ResourceLoaded(Input, RezNum, BufferHand);
     }
-    goto Fail;
-FreeFail:
-    DeallocAHandle(BufferHand);
-Fail:
-    Entry = ResourceScan(Input, RezNum);
-    Entry->nameFlags &= ~kLoadCountMask;
-    Entry->MemHand = 0;
-    return 0;
+    return ResourceLoadFailed(Input, RezNum);
 }
 
 // FUNCTION: EVNOVA 0x00501ce0

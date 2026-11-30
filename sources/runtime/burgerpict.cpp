@@ -393,18 +393,21 @@ Word ImageParsePict(Image_t *ImagePtr, const Word8 *InputPtr)
     } while (!Opcode);
     if (Opcode != opPicVersion) {
         NonFatal("0x11 not found in PICT image. Probably bad data.\n");
-        goto Abort;
+        ImageDestroy(ImagePtr);
+        return 1;
     }
     Version = InputPtr[0];
     if (Version == 2) {
         if (InputPtr[1] != 0xff) {
             NonFatal("0x02,0xFF not found in header. Bad version?\n");
-            goto Abort;
+            ImageDestroy(ImagePtr);
+            return 1;
         }
         ++InputPtr;
     } else if (Version != 1) {
         NonFatal("Bad version\n");
-        goto Abort;
+        ImageDestroy(ImagePtr);
+        return 1;
     }
     ++InputPtr;
 
@@ -433,7 +436,8 @@ Word ImageParsePict(Image_t *ImagePtr, const Word8 *InputPtr)
             case 0x13:
             case opFillPixPat:
                 NonFatal("Found unsupported pattern opcode 0x%02X\n", Opcode);
-                goto Abort;
+                ImageDestroy(ImagePtr);
+                return 1;
             case opRGBBkCol:
                 InputPtr += 6;
                 break;
@@ -466,7 +470,8 @@ Word ImageParsePict(Image_t *ImagePtr, const Word8 *InputPtr)
                 PixBounds.right = BigShort(InputPtr + 6);
                 InputPtr += 8;
                 if (!ImagePtr) {
-                    goto Abort;
+                    ImageDestroy(ImagePtr);
+                    return 1;
                 }
                 if (Opcode == opDirectBitsRect || Opcode == opDirectBitsRgn ||
                     (RowBytes & kPixMapRowFlag)) {
@@ -658,7 +663,6 @@ Word ImageParsePict(Image_t *ImagePtr, const Word8 *InputPtr)
             InputPtr += (Opcode >> 7) & 0xff;
         }
     }
-Abort:
     ImageDestroy(ImagePtr);
     return 1;
 }

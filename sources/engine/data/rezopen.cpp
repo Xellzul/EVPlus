@@ -60,12 +60,17 @@ short EVOpenResourceFile(const char *path)
         gRezFiles = (ListRec *)LinkedListNew();
 
     rez = (RezFile *)AllocAPointer(sizeof(RezFile));
-    if (ResourceInit(rez, path, 0) != 0)
-        goto fail;
+    if (ResourceInit(rez, path, 0) != 0) {
+        DeallocAPointer(rez);
+        return -1;
+    }
 
     mapData = ResourceLoadByName(rez, "resource.map");
-    if (mapData == NULL)
-        goto closeFail;
+    if (mapData == NULL) {
+        ResourceDestroy(rez);
+        DeallocAPointer(rez);
+        return -1;
+    }
 
     map = (RawRezMap *)mapData;
     if (map->typeCount != 0) {
@@ -102,10 +107,4 @@ short EVOpenResourceFile(const char *path)
 
     LinkedListAddNewEntryBegin(gRezFiles, rez);
     return 0;
-
-closeFail:
-    ResourceDestroy(rez);
-fail:
-    DeallocAPointer(rez);
-    return -1;
 }

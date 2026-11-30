@@ -15,9 +15,8 @@ static int32_t OpenTool(bool offline)
     int32_t err;
     int32_t i;
 
-    err = 0;
     if (gSoundToolOpen != 0)
-        goto done;
+        return 0;
 
     gCookieCounter = 1;
     gNumVoices = 0;
@@ -27,12 +26,11 @@ static int32_t OpenTool(bool offline)
 
     err = _ST_OpenVoices(offline);
     if (err != 0)
-        goto done;
+        return err;
 
     gSoundToolOpen = 1;
     ST_HaltSound(0);
-done:
-    return err;
+    return 0;
 }
 
 // FUNCTION: EVNOVA 0x004d6290

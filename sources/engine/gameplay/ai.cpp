@@ -2854,12 +2854,11 @@ void LowLevelAIHandler(ShipObj *ship)
                 ship->aiType = shipClass[ship->type].inherentAI;
                 ship->aiState = kAIStateHiJack;
             }
-            goto doneFollow;
+        } else {
+            ship->aiState = kAIStateHiJack;
+            ship->aiSubstate = kSubLoJack;
         }
-        ship->aiState = kAIStateHiJack;
-        ship->aiSubstate = kSubLoJack;
     }
-doneFollow:
 
     if (ship->aiSubstate == kSubZoom) {
         if (ship->speedLimit >= 0.0)
@@ -2972,14 +2971,6 @@ doneFollow:
                 ship->TurnRate() + 15.0F)
             AIFirePlanetGun(ship);
     }
-    return;
-
-noRoom:
-    ship->aiState = kAIStateProtect;
-    ship->aiSubstate = kSubLoJack;
-    ship->targetShip = -1;
-    ship->targetStellar = -1;
-    goto doneFollow;
 }
 
 // FUNCTION: EVNOVA 0x0040c790
@@ -3366,23 +3357,17 @@ void AIFireGunUntargeted(ShipObj *ship)
     for (i = 0; i < kMaxWeapTypes; i++) {
         if (ship->weap[i].count <= 0)
             continue;
-        if (weaponStats[i].guidance == kGuidanceUnguided)
-            goto qualifies;
         if (weaponStats[i].guidance == kGuidanceBeam) {
-            if ((weaponStats[i].seeker & 1) == 0)
-                goto qualifies;
-            if ((shipClass[ship->type].flags3 & kShipDestroysAsteroids) == 0)
-                goto qualifies;
-            goto reeval;
+            if ((weaponStats[i].seeker & 1) != 0
+                    && (shipClass[ship->type].flags3 & kShipDestroysAsteroids) != 0)
+                continue;
+        } else if (weaponStats[i].guidance != kGuidanceUnguided
+                && weaponStats[i].guidance != kGuidanceRocket) {
+            if (weaponStats[i].guidance != kGuidanceFrontQuad)
+                continue;
+            if (ship->targetShip != -1)
+                continue;
         }
-      reeval:
-        if (weaponStats[i].guidance == kGuidanceRocket)
-            goto qualifies;
-        if (weaponStats[i].guidance != kGuidanceFrontQuad)
-            continue;
-        if (ship->targetShip != -1)
-            continue;
-      qualifies:
         if ((weaponStats[i].flags2 & kWeapPlanetType) == 0
                 && WeaponHasAmmo(ship, i)
                 && ship->weap[i].reloadTimer <= 0.0f) {
@@ -4121,22 +4106,20 @@ Boolean AIDoesShipLikePlayer(ShipObj *ship)
 
     if (ship->specialMission != -1) {
         if (currentMissionObjectives[ship->specialMission].active == 0)
-            goto dislike;
+            return 0;
         if (currentMissions[ship->specialMission].shipGoal != kMissionGoalEscort
                 && currentMissions[ship->specialMission].shipGoal != kMissionGoalObserve)
             return 0;
         behav = currentMissions[ship->specialMission].shipBehav;
         if (behav == -1)
-            goto dislike;
+            return 0;
         if (behav == kMissionModeEscort)
             return 1;
-        if (behav != kMissionModeAttackPlayer)
-            goto dislike;
         return 0;
     }
 
     if (ship->govt == -1)
-        goto like_govt;
+        return 1;
 
     xenophobe = govtData[ship->govt].flags & kGovtXenophobic;
     flag2 = govtData[ship->govt].flags & kGovtEnforcesAbroad;
@@ -4182,13 +4165,8 @@ Boolean AIDoesShipLikePlayer(ShipObj *ship)
     }
 
     if (govtData[ship->govt].iffScrambled == 0)
-        goto dislike;
+        return 0;
     return 1;
-
-like_govt:
-    return 1;
-dislike:
-    return 0;
 }
 
 // FUNCTION: EVNOVA 0x00410060
@@ -5080,20 +5058,20 @@ int32_t IsShipANearbyThreatToParent(ShipObj *ship, ShipObj *me, short range)
     Boolean threat;
 
     if (ship->index == me->index)
-        goto reject;
+        return 0;
     if (ship->index == ship->parentShip)
-        goto reject;
+        return 0;
     if (ship->index == me->parentShip)
-        goto reject;
+        return 0;
     if (ship->parentShip == me->parentShip)
-        goto reject;
+        return 0;
     if (!ship->active)
-        goto reject;
+        return 0;
     if (!ship->VisibleTo(me))
-        goto reject;
+        return 0;
     if (ship->IsDisabled()) {
         if (ship->escortOrder != kOrderAttack)
-            goto reject;
+            return 0;
     }
 
     if (me->parentShip == 0)
@@ -5101,7 +5079,7 @@ int32_t IsShipANearbyThreatToParent(ShipObj *ship, ShipObj *me, short range)
     else
         threat = ExtendedIsThreatToShip(&shipData[me->parentShip], ship);
     if (!threat)
-        goto reject;
+        return 0;
 
     dist = XYFloatSquaredDist(&shipData[me->parentShip].pos,
                                     &ship->pos);
@@ -5120,7 +5098,7 @@ int32_t IsShipANearbyThreatToParent(ShipObj *ship, ShipObj *me, short range)
         return score;
     } else {
         if (dist > range * range)
-            goto reject;
+            return 0;
         score = dist + XYFloatSquaredDist(&me->pos, &ship->pos);
         if (aiType1 != aiType2) {
             score /= 2;
@@ -5131,9 +5109,6 @@ int32_t IsShipANearbyThreatToParent(ShipObj *ship, ShipObj *me, short range)
     if (score < 1)
         score = 1;
     return score;
-
-reject:
-    return 0;
 }
 
 #define kStrCargoWord       0x175   /* follows "tons of" (text TBC) */

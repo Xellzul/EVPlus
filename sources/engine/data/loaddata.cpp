@@ -3178,7 +3178,7 @@ short LoadPilotData(const char *path)
 
     f = PlatFileOpen(path, "rb");
     if (f == NULL)
-        goto badFile;
+        return kPilotUnreadable;
 
     crashlog("load pilot data 1");
     len = fgetlong(f);
@@ -3588,9 +3588,6 @@ short LoadPilotData(const char *path)
 
     fclose(f);
     return junk != 0 ? kPilotHasJunk : kPilotOK;
-
-badFile:
-    return kPilotUnreadable;
 }
 
 // FUNCTION: EVNOVA 0x004cd030

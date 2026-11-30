@@ -1506,8 +1506,10 @@ short RandomShipSpawn(short sys, short reserve)
             continue;
         dude = systemData[sys].dudeTypes[dude];
         pick = SelectShipFieldFromDude(&dudeData[dude], 0);
-        if (pick < 0 || pick >= kDudeShipSlots)
-            goto fail;
+        if (pick < 0 || pick >= kDudeShipSlots) {
+            shipData[slot].active = 0;
+            return -1;
+        }
         shipData[slot].active = 1;
         shipData[slot].curSystem = sys;
         shipData[slot].dude = dude;
@@ -1616,9 +1618,6 @@ short RandomShipSpawn(short sys, short reserve)
         }
         AISetup(&shipData[slot]);
         return slot;
-fail:
-        shipData[slot].active = 0;
-        return -1;
     }
     return -1;
 }
@@ -1697,10 +1696,12 @@ short SpecificDudeSpawn(short dude, short sys, short reserve,
 
     slot = GenericRandomShipSpawn(sys, reserve);
     if (slot == -1)
-        goto none;
+        return -1;
     pick = SelectShipFieldFromDude(&dudeData[dude], allowAll);
-    if (pick < 0 || pick >= kDudeShipSlots)
-        goto fail;
+    if (pick < 0 || pick >= kDudeShipSlots) {
+        shipData[slot].active = 0;
+        return -1;
+    }
     shipData[slot].dude = dude;
     shipData[slot].type = dudeData[dude].shipTypes[pick];
     shipData[slot].govt = dudeData[dude].govt;
@@ -1716,12 +1717,6 @@ short SpecificDudeSpawn(short dude, short sys, short reserve,
     shipData[slot].shield = shipClass[shipData[slot].type].shield;
     shipData[slot].armor = shipClass[shipData[slot].type].armor;
     return slot;
-
-fail:
-    shipData[slot].active = 0;
-    return -1;
-none:
-    return -1;
 }
 
 // FUNCTION: EVNOVA 0x0041cf40
@@ -1734,7 +1729,7 @@ short MissionDudeSpawn(short dude, short wantType, short sys, short mission)
 
     slot = GenericRandomShipSpawn(sys, kSpawnReserve);
     if (slot == -1)
-        goto none;
+        return -1;
     Rand(100);
     if (wantType != -1 &&
         (currentMissions[mission].flags & kMissionFixedShipType) != 0 &&
@@ -1753,8 +1748,10 @@ short MissionDudeSpawn(short dude, short wantType, short sys, short mission)
         if (pick == -1)
             pick = SelectShipFieldFromDude(&dudeData[dude], 1);
     }
-    if (pick < 0 || pick > kDudeShipSlots)
-        goto fail;
+    if (pick < 0 || pick > kDudeShipSlots) {
+        shipData[slot].active = 0;
+        return -1;
+    }
     shipData[slot].specialMission = mission;
     shipData[slot].dude = dude;
     shipData[slot].type = dudeData[dude].shipTypes[pick];
@@ -1788,12 +1785,6 @@ short MissionDudeSpawn(short dude, short wantType, short sys, short mission)
     if (currentMissions[mission].shipBehav == kMissionModeAttackPlayer)
         AIMakeShipAttackPlayer(&shipData[slot]);
     return slot;
-
-fail:
-    shipData[slot].active = 0;
-    return -1;
-none:
-    return -1;
 }
 
 #define kSystemStellars     16
@@ -2091,7 +2082,7 @@ unsigned char LaunchFighter(ShipObj *parent, short fighterType)
         return 0;
     slot = GenericRandomShipSpawn(parent->curSystem, kSpawnReserve);
     if (slot == -1)
-        goto none;
+        return 0;
     shipData[slot].active = 1;
     shipData[slot].curSystem = parent->curSystem;
     shipData[slot].pos.x = parent->pos.x;
@@ -2214,8 +2205,6 @@ unsigned char LaunchFighter(ShipObj *parent, short fighterType)
     }
     AISetup(&shipData[slot]);
     return 1;
-none:
-    return 0;
 }
 
 #define kUnitsPerBox        5.0      /* pooled double */

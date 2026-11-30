@@ -43,26 +43,32 @@ int ImageParseCicn(Image_t *Output, const Word8 *InputPtr)
     if (sp[7] != 0 || sp[8] != 0
         || (rowFlags & 0xe000) != 0x8000) {
         NonFatal("Invalid / unsupported cicn header header\n");
-        goto Abort;
+        ImageDestroy(Output);
+        return 1;
     }
     depth = (short)SwapUShort(sp + 0x10);
     if (!(depth == 1 || depth == 2 || depth == 4 || depth == 8)) {
         NonFatal("Cicn's must be 2, 4 or 8 bits per pixel!\n");
-        goto Abort;
+        ImageDestroy(Output);
+        return 1;
     }
     Output->DataType = IMAGE8_PAL;
     Output->RowBytes = Output->Width;
     if (Output->Width == 0) {
         NonFatal("Width can't be zero.");
-        goto Abort;
+        ImageDestroy(Output);
+        return 1;
     }
     if (Output->Height == 0) {
         NonFatal("Height can't be zero.");
-        goto Abort;
+        ImageDestroy(Output);
+        return 1;
     }
     dst = (Word8 *)AllocAPointer(Output->Width * Output->Height);
-    if (dst == 0)
-        goto Abort;
+    if (dst == 0) {
+        ImageDestroy(Output);
+        return 1;
+    }
     Output->ImagePtr = dst;
     maskRBPtr = WorkPtr + 0x36;
     bmapRBPtr = WorkPtr + 0x44;
@@ -77,8 +83,10 @@ int ImageParseCicn(Image_t *Output, const Word8 *InputPtr)
         Word8 *pal;
 
         pal = (Word8 *)AllocAPointerClear(0x300);
-        if (pal == 0)
-            goto Abort;
+        if (pal == 0) {
+            ImageDestroy(Output);
+            return 1;
+        }
         Output->PalettePtr = pal;
         DataPtr = WorkPtr + 8;
         do {
@@ -252,7 +260,4 @@ int ImageParseCicn(Image_t *Output, const Word8 *InputPtr)
         } while (--row);
     }
     return 0;
-Abort:
-    ImageDestroy(Output);
-    return 1;
 }

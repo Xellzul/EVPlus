@@ -59,14 +59,15 @@ unsigned char PCM_Mixer(const short *data, short **out, ULong frames,
                     dst += 2;
                 }
                 if (--frames == 0)
-                    goto finished;
+                    break;
             }
+            if (frames == 0)
+                break;
             lastL = l;
             lastR = r;
         }
     }
 
-finished:
     if (remaining == 0)
         done = 0xff;
     voice->pos = pos;

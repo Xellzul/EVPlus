@@ -702,15 +702,10 @@ short ConvertSpriteToRLE(SpriteRec *set)
     } else {
         return result;
     }
-    if (err == 0)
-        goto clearCaches;
-finish:
-    SWLockSprite(set);
-    return result;
-clearCaches:
     set->sharedPictGWorld = NULL;
     set->sharedMaskGWorld = NULL;
-    goto finish;
+    SWLockSprite(set);
+    return result;
 }
 
 /* Every out-parameter is optional, so a caller that wants only the tile counts

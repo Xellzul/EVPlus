@@ -1916,13 +1916,9 @@ void HandleBeams(unsigned char advance)
                                             shipData[beamData[i].owner].tractorShip =
                                                 beamData[i].owner;
                                         shipData[beamData[i].owner].tractorTick = ReadTick();
-                                        if (FloatAbs(muzzle.x - shipData[best].pos.x) >= 50.0f)
-                                            goto shipKnock;
-                                        if (FloatAbs(muzzle.y - shipData[best].pos.y) >= 50.0f)
-                                            goto shipKnock;
-                                        goto shipKnockDone;
-                                    shipKnock:
-                                        if (shipClass[shipData[beamData[i].owner]
+                                        if ((FloatAbs(muzzle.x - shipData[best].pos.x) >= 50.0f
+                                                || FloatAbs(muzzle.y - shipData[best].pos.y) >= 50.0f)
+                                            && shipClass[shipData[beamData[i].owner]
                                                    .type].mass > 0
                                             && (shipClass[shipData[beamData[i].owner]
                                                     .type].flags & kShipPlanetType) == 0) {
@@ -1938,7 +1934,6 @@ void HandleBeams(unsigned char advance)
                                                 &shipData[beamData[i].owner].vel,
                                                 shipData[beamData[i].owner].MaxSpeed());
                                         }
-                                    shipKnockDone:
                                         impact = 0;
                                     }
                                 } else
@@ -2044,15 +2039,11 @@ void HandleBeams(unsigned char advance)
                                                .mass > 0
                                         && (shipClass[shipData[beamData[i].owner].type]
                                                 .flags & kShipPlanetType) == 0) {
-                                        if (FloatAbs(muzzle.x - asteroidData[bestRoid].pos.x)
-                                                >= 50.0f)
-                                            goto roidKnock;
-                                        if (FloatAbs(muzzle.y - asteroidData[bestRoid].pos.y)
-                                                >= 50.0f)
-                                            goto roidKnock;
-                                        goto roidKnockDone;
-                                    roidKnock:
-                                        if (shipClass[shipData[beamData[i].owner]
+                                        if ((FloatAbs(muzzle.x - asteroidData[bestRoid].pos.x)
+                                                    >= 50.0f
+                                                || FloatAbs(muzzle.y - asteroidData[bestRoid].pos.y)
+                                                    >= 50.0f)
+                                            && shipClass[shipData[beamData[i].owner]
                                                    .type].mass > 0
                                             && (shipClass[shipData[beamData[i].owner]
                                                     .type].flags & kShipPlanetType) == 0) {
@@ -2068,7 +2059,6 @@ void HandleBeams(unsigned char advance)
                                                 &shipData[beamData[i].owner].vel,
                                                 shipData[beamData[i].owner].MaxSpeed());
                                         }
-                                    roidKnockDone:
                                         if (shipData[beamData[i].owner].tractorShip == -1)
                                             shipData[beamData[i].owner].tractorShip =
                                                 beamData[i].owner;

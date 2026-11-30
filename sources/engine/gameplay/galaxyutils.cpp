@@ -910,12 +910,9 @@ Boolean CronDateInRange(CronRecord *cron)
     if (cron->firstYear > 0 && gameTime.year < cron->firstYear)
         return 0;
     if (cron->firstMonth == 0) {
-        if (cron->firstDay <= 0)
-            goto firstShared;
-        if (gameTime.day < cron->firstDay)
+        if (cron->firstDay > 0 && gameTime.day < cron->firstDay)
             return 0;
     } else {
-firstShared:
         if (cron->firstMonth > 0 && cron->firstDay == 0) {
             if (gameTime.month < cron->firstMonth)
                 return 0;
@@ -929,12 +926,9 @@ firstShared:
     if (cron->lastYear > 0 && gameTime.year > cron->lastYear)
         return 0;
     if (cron->lastMonth == 0) {
-        if (cron->lastDay <= 0)
-            goto lastShared;
-        if (gameTime.day > cron->lastDay)
+        if (cron->lastDay > 0 && gameTime.day > cron->lastDay)
             return 0;
     } else {
-lastShared:
         if (cron->lastMonth > 0 && cron->lastDay == 0) {
             if (gameTime.month > cron->lastMonth)
                 return 0;

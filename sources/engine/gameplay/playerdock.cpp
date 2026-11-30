@@ -362,8 +362,31 @@ void HandlePlayerDockRequest(void)
 
     if (!StellarIsLandable(&stellarData[ship->targetStellar]) ||
         ship->curSystem != stellarData[ship->targetStellar].system ||
-        stellarData[ship->targetStellar].loaded == 0)
-        goto cantDock;
+        stellarData[ship->targetStellar].loaded == 0) {
+        msg = IndString(kGameStrList, 0x54);
+        msg += " ";
+        if (stellarData[ship->targetStellar].flags2 & kSpobHypergate) {
+            msg += IndString(kGameStrList, 0x55);
+        } else if (stellarData[ship->targetStellar].flags2 & kSpobWormhole) {
+            msg += IndString(kGameStrList, 0x56);
+        } else if (stellarData[ship->targetStellar].flags & kSpobIsStation) {
+            msg += IndString(kGameStrList, 0x57);
+        } else {
+            msg += IndString(kGameStrList, 0x58);
+        }
+        if ((stellarData[ship->targetStellar].flags2 & (kSpobHypergate | kSpobWormhole)) == 0) {
+            msg += " ";
+            msg += SpobName(ship->targetStellar);
+            msg += ". ";
+            if (stellarData[ship->targetStellar].flags & kSpobIsStation)
+                msg += IndString(kGameStrList, 0x59);
+            else
+                msg += IndString(kGameStrList, 0x5a);
+        }
+        DisplayComm(msg, 0xfa);
+        PlaySound(beepSnd[3], 1, gSoundVolume, gSoundVolume);
+        return;
+    }
 
     iVal2 = stellarData[ship->targetStellar].landingFee;
     if (iVal2 > 0 && stellarData[ship->targetStellar].dominated == 0 &&
@@ -382,18 +405,18 @@ void HandlePlayerDockRequest(void)
         DisplayComm(msg, 0xfa);
         dockTarget = -1;
         dockPermission = -1;
-        goto done;
+        return;
     }
     if (ship->IsCloaked()) {
         msg = IndString(kGameStrList, 0x49);
         DisplayComm(msg, 0xfa);
         PlaySound(beepSnd[3], 1, gSoundVolume, gSoundVolume);
-        goto done;
+        return;
     }
     if (ship->IsDisabled())
-        goto done;
+        return;
     if (ship->IsDying())
-        goto done;
+        return;
     dockLand = stellarData[ship->targetStellar].flags & kSpobIsStation;
     if (stellarData[ship->targetStellar].flags & kSpobUninhabited) {
         dockPermission = 0x2ee;
@@ -472,7 +495,7 @@ void HandlePlayerDockRequest(void)
                     granted = 1;
                 }
                 if (!granted)
-                    goto done;
+                    return;
 
                 ship->boarded = 0;
                 ship->ionization = 0;
@@ -495,7 +518,7 @@ void HandlePlayerDockRequest(void)
             } else {
                 PlaySound(beepSnd[3], 1, gSoundVolume, gSoundVolume);
                 if (ship->targetStellar < 0)
-                    goto done;
+                    return;
                 if (stellarData[ship->targetStellar].flags2 & kSpobHypergate) {
                     msg = IndString(kGameStrList, 0x41);
                 } else if (stellarData[ship->targetStellar].flags2 & kSpobWormhole) {
@@ -506,12 +529,12 @@ void HandlePlayerDockRequest(void)
                     msg = IndString(kGameStrList, 0x44);
                 }
                 DisplayComm(msg, 0x168);
-                goto done;
+                return;
             }
         } else {
             PlaySound(beepSnd[3], 1, gSoundVolume, gSoundVolume);
             if (ship->targetStellar < 0 || ship->targetStellar >= kMaxStellars)
-                goto done;
+                return;
             if (!stellarData[ship->targetStellar].sprite->curFrameP) {
                 sVal = gameRules.landing.rangeFallback;
             } else {
@@ -545,7 +568,7 @@ void HandlePlayerDockRequest(void)
                 }
                 DisplayComm(msg, 0x168);
             }
-            goto done;
+            return;
         }
     }
 
@@ -583,7 +606,7 @@ void HandlePlayerDockRequest(void)
     if (granted) {
         if ((short)distX < gameRules.landing.autoClearRange && (short)distY < gameRules.landing.autoClearRange) {
             dockPermission = 0x2ed;
-            goto done;
+            return;
         }
         dockPermission = 0;
         PlaySound(beepSnd[1], 1, gSoundVolume, gSoundVolume);
@@ -614,7 +637,6 @@ void HandlePlayerDockRequest(void)
         msg += ". ";
         msg += IndString(kGameStrList, 0x50);
         DisplayComm(msg, 0xfa);
-        goto done;
     } else {
         PlaySound(beepSnd[1], 1, gSoundVolume, gSoundVolume);
         if (stellarData[dockTarget].flags2 & kSpobHypergate) {
@@ -627,35 +649,7 @@ void HandlePlayerDockRequest(void)
         DisplayComm(msg, 0xfa);
         dockTarget = -1;
         dockPermission = -1;
-        goto done;
     }
-
-cantDock:
-    msg = IndString(kGameStrList, 0x54);
-    msg += " ";
-    if (stellarData[ship->targetStellar].flags2 & kSpobHypergate) {
-        msg += IndString(kGameStrList, 0x55);
-    } else if (stellarData[ship->targetStellar].flags2 & kSpobWormhole) {
-        msg += IndString(kGameStrList, 0x56);
-    } else if (stellarData[ship->targetStellar].flags & kSpobIsStation) {
-        msg += IndString(kGameStrList, 0x57);
-    } else {
-        msg += IndString(kGameStrList, 0x58);
-    }
-    if ((stellarData[ship->targetStellar].flags2 & (kSpobHypergate | kSpobWormhole)) == 0) {
-        msg += " ";
-        msg += SpobName(ship->targetStellar);
-        msg += ". ";
-        if (stellarData[ship->targetStellar].flags & kSpobIsStation)
-            msg += IndString(kGameStrList, 0x59);
-        else
-            msg += IndString(kGameStrList, 0x5a);
-    }
-    DisplayComm(msg, 0xfa);
-    PlaySound(beepSnd[3], 1, gSoundVolume, gSoundVolume);
-
-done:
-    ;
 }
 
 /* STR# 2002 indexes */
@@ -695,7 +689,7 @@ void HandlePlayerDockApproach(void)
     targ = dockTarget;
     if (stellarData[targ].system == shipData[0].curSystem) {
         if (dockPermission <= -1)
-            goto out;
+            return;
         inhabited = !(stellarData[targ].flags & kSpobUninhabited);
         canDock = 0;
         govt = stellarData[targ].govt;
@@ -820,7 +814,6 @@ void HandlePlayerDockApproach(void)
         dockTarget = -1;
         dockPermission = -1;
     }
-out: ;
 }
 
 /* STR# 2002 indexes */
@@ -856,47 +849,45 @@ void HandlePlayerBoardAttempt(void)
     me = shipData;
     keyPressedThisFrame = 1;
     if (boardTryFlag)
-        goto out;
+        return;
     if (me->targetShip == -1)
-        goto out;
+        return;
     if (me->IsCloaked())
-        goto out;
+        return;
 
     boardTryFlag = 1;
     skip = 0;
 
-    if (shipData[me->targetShip].boarded != 0 &&
-        (shipData[me->targetShip].specialMission != -1 || shipData[me->targetShip].formerEscort < 0))
-    {
-reject:
+    if ((shipData[me->targetShip].boarded != 0 &&
+         (shipData[me->targetShip].specialMission != -1 || shipData[me->targetShip].formerEscort < 0)) ||
+        !shipData[me->targetShip].IsDisabled() ||
+        shipData[me->targetShip].active == 0 ||
+        shipData[me->targetShip].curSystem != me->curSystem ||
+        me->IsDying()) {
         PlaySound(beepSnd[3], 1, gSoundVolume, gSoundVolume);
         DisplayComm(IndString(kGameStrList, kStrCannotBoard), 360);
-        goto out;
+        return;
     }
-    if (!shipData[me->targetShip].IsDisabled())
-        goto reject;
-    if (shipData[me->targetShip].active == 0)
-        goto reject;
-    if (shipData[me->targetShip].curSystem != me->curSystem)
-        goto reject;
-    if (me->IsDying())
-        goto reject;
 
-    if (FloatAbs(shipData[me->targetShip].vel.x - me->vel.x) <= 0.5) ; else
-        goto tooFast;
-    if (FloatAbs(shipData[me->targetShip].vel.y - me->vel.y) <= 0.5) ; else
-        goto tooFast;
-    if (FloatAbs(shipData[me->targetShip].pos.x - me->pos.x)
-            <= (float)(GetSpriteXSize((SpriteRec *)shipData[me->targetShip].sprite) * 0.5)) ; else
-        goto notClose;
-    if (FloatAbs(shipData[me->targetShip].pos.y - me->pos.y)
-            <= (float)(GetSpriteYSize((SpriteRec *)shipData[me->targetShip].sprite) * 0.5)) ; else
-        goto notClose;
+    if (!(FloatAbs(shipData[me->targetShip].vel.x - me->vel.x) <= 0.5 &&
+          FloatAbs(shipData[me->targetShip].vel.y - me->vel.y) <= 0.5)) {
+        PlaySound(beepSnd[3], 1, gSoundVolume, gSoundVolume);
+        DisplayComm(IndString(kGameStrList, kStrTooFast), 360);
+        return;
+    }
+    if (!(FloatAbs(shipData[me->targetShip].pos.x - me->pos.x)
+              <= (float)(GetSpriteXSize((SpriteRec *)shipData[me->targetShip].sprite) * 0.5) &&
+          FloatAbs(shipData[me->targetShip].pos.y - me->pos.y)
+              <= (float)(GetSpriteYSize((SpriteRec *)shipData[me->targetShip].sprite) * 0.5))) {
+        PlaySound(beepSnd[3], 1, gSoundVolume, gSoundVolume);
+        DisplayComm(IndString(kGameStrList, kStrNotAligned), 360);
+        return;
+    }
 
     if (abs(AngularDifference(me->heading, shipData[me->targetShip].heading)) > 30) {
         if (abs(AngularDifference(me->heading,
                 ((short)shipData[me->targetShip].heading + kHalfCircle) % kFullCircle)) > 30)
-            goto out;
+            return;
     }
 
     if (shipData[me->targetShip].specialMission != -1) {
@@ -965,9 +956,10 @@ reject:
             canBoard = 0;
     }
 
-    if (canBoard == 0)
-        goto reject;
-    {
+    if (canBoard == 0) {
+        PlaySound(beepSnd[3], 1, gSoundVolume, gSoundVolume);
+        DisplayComm(IndString(kGameStrList, kStrCannotBoard), 360);
+    } else {
         me->vel.x = shipData[me->targetShip].vel.x;
         me->vel.y = shipData[me->targetShip].vel.y;
         j = 0;
@@ -1108,21 +1100,10 @@ reject:
             SetAllKeyCmdFlags();
         }
         if (skip)
-            goto out;
+            return;
         if (me->targetShip == -1)
-            goto out;
+            return;
         shipData[me->targetShip].boarded = 1;
         AIShipBoardedByPlayer(&shipData[me->targetShip]);
     }
-    goto out;
-
-notClose:
-    PlaySound(beepSnd[3], 1, gSoundVolume, gSoundVolume);
-    DisplayComm(IndString(kGameStrList, kStrNotAligned), 360);
-    goto out;
-tooFast:
-    PlaySound(beepSnd[3], 1, gSoundVolume, gSoundVolume);
-    DisplayComm(IndString(kGameStrList, kStrTooFast), 360);
-    goto out;
-out:;
 }

@@ -299,32 +299,40 @@ int MediaVideoDraw(MediaFile *m, int64_t ms, void *dst, int32_t rowBytes, int ds
     return 1;
 }
 
+/* opens the file, decoder and resampler of a; 0 on success */
+static int AudioOpenStreams(MediaAudio *a, const char *path)
+{
+    AVChannelLayout stereo = AV_CHANNEL_LAYOUT_STEREO;
+
+    if (OpenInput(&a->fmt, path) < 0)
+        return -1;
+    if (avformat_find_stream_info(a->fmt, NULL) < 0)
+        return -1;
+    a->stream = FindAudio(a->fmt);
+    if (a->stream < 0)
+        return -1;
+    a->dec = OpenDecoder(a->fmt->streams[a->stream]);
+    if (a->dec == NULL)
+        return -1;
+    if (swr_alloc_set_opts2(&a->swr, &stereo, AV_SAMPLE_FMT_S16, MEDIA_AUDIO_RATE, &a->dec->ch_layout,
+                            a->dec->sample_fmt, a->dec->sample_rate, 0, NULL) < 0 || swr_init(a->swr) < 0)
+        return -1;
+    return 0;
+}
+
 MediaAudio *MediaAudioOpen(const char *path)
 {
     MediaAudio *a = (MediaAudio *)calloc(1, sizeof *a);
-    AVChannelLayout stereo = AV_CHANNEL_LAYOUT_STEREO;
 
     if (a == NULL)
         return NULL;
-    if (OpenInput(&a->fmt, path) < 0)
-        goto fail;
-    if (avformat_find_stream_info(a->fmt, NULL) < 0)
-        goto fail;
-    a->stream = FindAudio(a->fmt);
-    if (a->stream < 0)
-        goto fail;
-    a->dec = OpenDecoder(a->fmt->streams[a->stream]);
-    if (a->dec == NULL)
-        goto fail;
-    if (swr_alloc_set_opts2(&a->swr, &stereo, AV_SAMPLE_FMT_S16, MEDIA_AUDIO_RATE, &a->dec->ch_layout,
-                            a->dec->sample_fmt, a->dec->sample_rate, 0, NULL) < 0 || swr_init(a->swr) < 0)
-        goto fail;
+    if (AudioOpenStreams(a, path) < 0) {
+        MediaAudioClose(a);
+        return NULL;
+    }
     a->pkt = av_packet_alloc();
     a->frame = av_frame_alloc();
     return a;
-fail:
-    MediaAudioClose(a);
-    return NULL;
 }
 
 void MediaAudioClose(MediaAudio *a)
@@ -467,8 +475,14 @@ int MediaDecodeImage(uint32_t cType, int width, int height, int depth, const voi
     AVPacket *pkt = NULL;
     AVFrame *f = NULL;
     struct SwsContext *sws = NULL;
-    int err = -1;
     uint32_t tag;
+    auto done = [&](int err) {
+        sws_freeContext(sws);
+        av_frame_free(&f);
+        av_packet_free(&pkt);
+        avcodec_free_context(&c);
+        return err;
+    };
 
     if (size <= 0 || width <= 0 || height <= 0)
         return -1;
@@ -483,29 +497,29 @@ int MediaDecodeImage(uint32_t cType, int width, int height, int depth, const voi
     pkt = av_packet_alloc();
     f = av_frame_alloc();
     if (c == NULL || pkt == NULL || f == NULL)
-        goto done;
+        return done(-1);
     c->width = width;
     c->height = height;
     c->bits_per_coded_sample = depth;
     c->codec_tag = tag;
     c->thread_count = 1;
     if (avcodec_open2(c, codec, NULL) < 0)
-        goto done;
+        return done(-1);
     if (av_new_packet(pkt, size) < 0)
-        goto done;
+        return done(-1);
     memcpy(pkt->data, data, (size_t)size);
     pkt->flags |= AV_PKT_FLAG_KEY;
     if (avcodec_send_packet(c, pkt) < 0)
-        goto done;
+        return done(-1);
     avcodec_send_packet(c, NULL);
     if (avcodec_receive_frame(c, f) < 0)
-        goto done;
+        return done(-1);
     if (f->width < width || f->height < height)
-        goto done;
+        return done(-1);
     if (dstBits == 8) {
         if (f->format != AV_PIX_FMT_PAL8 && f->format != AV_PIX_FMT_GRAY8 &&
             f->format != AV_PIX_FMT_MONOWHITE && f->format != AV_PIX_FMT_MONOBLACK)
-            goto done;
+            return done(-1);
         CopyIndexed(f, (uint8_t *)dst, rowBytes, width, height);
     } else {
         uint8_t *planes[4] = { (uint8_t *)dst, NULL, NULL, NULL };
@@ -514,14 +528,8 @@ int MediaDecodeImage(uint32_t cType, int width, int height, int depth, const voi
                              dstBits == 16 ? AV_PIX_FMT_RGB555BE : AV_PIX_FMT_ARGB, SWS_POINT, NULL, NULL,
                              NULL);
         if (sws == NULL)
-            goto done;
+            return done(-1);
         sws_scale(sws, (const uint8_t *const *)f->data, f->linesize, 0, height, planes, strides);
     }
-    err = 0;
-done:
-    sws_freeContext(sws);
-    av_frame_free(&f);
-    av_packet_free(&pkt);
-    avcodec_free_context(&c);
-    return err;
+    return done(0);
 }

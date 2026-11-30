@@ -311,13 +311,9 @@ ControlRecord *nv_AppendDialogItem(int32_t kind, int32_t value, int32_t minValue
         break;
     case kIconItem:
         rec->data = GetCIcon(value);
-        if (rec->data != NULL)
-            goto done;
         break;
     case kPictureItem:
         rec->data = GetPicture(value);
-        if (rec->data != NULL)
-            goto done;
         break;
     default:
         if ((int32_t)dataLen > 0) {
@@ -325,7 +321,6 @@ ControlRecord *nv_AppendDialogItem(int32_t kind, int32_t value, int32_t minValue
             memcpy(rec->data, data, dataLen);
         }
     }
-done:
     return rec;
 }
 
