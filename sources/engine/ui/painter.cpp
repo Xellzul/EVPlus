@@ -191,6 +191,12 @@ void Painter::Fill(const Rect &r, const RGBColor &colour)
     PaintRect(&box);
 }
 
+void Painter::FillDevice(const Rect &device, const RGBColor &colour)
+{
+    if (Bind() && canvas != nullptr)
+        canvas->FillDevice(device, colour);
+}
+
 void Painter::Clear(const Rect &r)
 {
     if (Bind() && canvas != nullptr)
@@ -251,10 +257,10 @@ void Painter::Picture(PicHandle pic, const Rect &dst)
         DrawPicHandle(pic, &box);
 }
 
-void Painter::Icon(CIconHandle icon, const Rect &dst)
+void Painter::Icon(CIconHandle icon, const Rect &dst, IconFit fit)
 {
     if (Drawn())
-        canvas->Icon(icon, dst);
+        canvas->Icon(icon, dst, fit);
 }
 
 void Painter::Copy(const Surface &from, const Rect &src, const Rect &dst, Blit mode)
@@ -285,12 +291,6 @@ void Painter::Sprite(DrawProcPtr draw, SWFrameRec *sprite, const Rect &src, cons
         canvas->Sprite(draw, sprite, src, dst);
 }
 
-void Painter::OwnPixels()
-{
-    if (canvas != nullptr)
-        canvas->OwnPixels();
-}
-
 Painter::Composition::Composition(Painter &painter, const Rect &area) : canvas(painter.canvas), began(false)
 {
     if (canvas != nullptr)
@@ -306,14 +306,14 @@ Painter::Composition::~Composition()
 /* -- text -- */
 
 /* from the port's pen, in the port's font, onto the canvas; the pen ends after the text */
-void Painter::CanvasText(const std::string &text, const RGBColor &colour)
+void Painter::CanvasText(const std::string &text, const RGBColor &colour, const Rect *clip, const Rect *deviceClip)
 {
     TextLayout::Setup setup;
     TextLayout::Pen at;
 
     if (!PortTextSetup(&setup, &at))
         return;
-    canvas->Text(setup, at, text.data(), (uint32_t)text.size(), colour);
+    canvas->Text(setup, at, text.data(), (uint32_t)text.size(), colour, clip, deviceClip);
     port->pnLoc.h = at.h;
     port->pnDeviceOffset = at.deviceOffset;
 }
@@ -329,15 +329,40 @@ int Painter::CanvasWrapped(const Rect &box, const void *text, uint32_t length, c
     return canvas->TextWrapped(setup, box, text, length, colour, scroll, spans, spanCount);
 }
 
-short Painter::Text(short h, short v, const std::string &text, const TextSpec &spec)
+/* from h on in spec, clipped when the clips are given; the pen is kept after the text */
+short Painter::TextAt(short h, short v, const std::string &text, const TextSpec &spec, const Rect *clip,
+                      const Rect *deviceClip)
 {
     if (!Drawn())
         return h;
     Apply(spec);
     MoveTo(h, v);
-    CanvasText(text, spec.colour);
+    CanvasText(text, spec.colour, clip, deviceClip);
     KeepPen();
     return pen.h;
+}
+
+short Painter::Text(short h, short v, const std::string &text, const TextSpec &spec)
+{
+    return TextAt(h, v, text, spec, nullptr, nullptr);
+}
+
+short Painter::Text(short h, short v, const std::string &text, const TextSpec &spec, const Rect &clip,
+                    const Rect *deviceClip)
+{
+    return TextAt(h, v, text, spec, &clip, deviceClip);
+}
+
+void Painter::SetFont(const TextSpec &spec)
+{
+    if (Bind())
+        Apply(spec);
+}
+
+short Painter::Measure(const std::string &text, const TextSpec &spec)
+{
+    SetFont(spec);
+    return MeasureCString(text.c_str());
 }
 
 // FUNCTION: EVNOVA 0x004cd1f0

@@ -1,26 +1,8 @@
-/* textedit.cpp -- the port's TextEdit, over Win32 DrawText (win TU region 0x004bcd30-0x004bcf80; its TEUpdate,
-   0x004bcf30, is Painter::EditDraw). Notes: Research/notes/textedit.md */
+/* textedit.cpp -- the port's TextEdit records (win TU region 0x004bcd30-0x004bcf80; its TEUpdate, 0x004bcf30, is
+   Painter::EditDraw) */
 
 #include "macport.h"
 #include "burger.h"
-
-
-
-/* DrawText with DT_CALCRECT|DT_WORDBREAK: the wrapped height for a width */
-
-
-
-
-/* the one-shot text drawer: erase, position, draw wrapped, done */
-// FUNCTION: EVNOVA 0x004bcd30
-void TETextBox(const void *text, int32_t length, Rect *box, short just)
-{
-    if (CurrentGrafPort == NULL)
-        return;
-    EraseRect(box);
-    MoveTo(box->left, (box->top + CurrentGrafPort->txSize));
-    DrawTextRun(text, length, box, 1, 0);
-}
 
 // FUNCTION: EVNOVA 0x004bcd90
 TEHandle TENew(const Rect *destRect, const Rect *viewRect)

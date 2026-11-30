@@ -4,6 +4,7 @@
 #include "game.h"
 #include "gameutil.h"
 #include "dialog.h"
+#include "text.h"
 
 #define kNewPilotDlogID          0xc1d
 #define kNewPilotOneCharDlogID   0xc1e
@@ -32,7 +33,6 @@ Boolean DoNewPilotNameDialog(char *strictPlay)
 {
     short resID;
     uint32_t resType;
-    Str255 name;
     int32_t selected;
     int32_t idx;
     short itemHit;
@@ -43,6 +43,7 @@ Boolean DoNewPilotNameDialog(char *strictPlay)
     Boolean strict;
     short n;
     Str255 savedName;
+    Str255 rawDefaultName;
     void *h;
     ControlPtr ctl;
     Dialog dialog;
@@ -60,8 +61,10 @@ Boolean DoNewPilotNameDialog(char *strictPlay)
         for (i = 0; i < n; i++) {
             res = GetIndResource(kCharType, (i + 1));
             if (res != NULL) {
-                GetResInfo(res, &resID, &resType, savedName);
-                if ((int32_t)savedName[1] != '.')
+                Str255 resName;
+                resName[0] = 0;
+                GetResInfo(res, &resID, &resType, resName);
+                if (IsListedResourceName(resName))
                     count++;
                 ReleaseResource(res);
             }
@@ -92,35 +95,23 @@ Boolean DoNewPilotNameDialog(char *strictPlay)
     SelectDialogItemText(dlg, kItemFirstNameField, 0, kSelectAllNameText);
     FlushEvents(everyEvent - diskMask, 0);
 
-    GetDefaultCharResourceName(savedName);
-    selected = 1;
-    if (savedName[0] != 0) {
-        PtoCstr(savedName);
-        n = CountResources(kCharType);
-        if (n > 1) {
-            i = idx = 0;
-            if (n > 0) do {
-                res = GetIndResource(kCharType, (i + 1));
-                if (res != NULL) {
-                    GetResInfo(res, &resID, &resType, name);
-                    if ((int32_t)name[1] != '.') {
-                        idx++;
-                        PtoCstr(name);
-                        if (strcmp((char *)name, (char *)savedName) == 0) {
-                            selected = idx;
-                            selected++;
-                            // BUG: the break skips ReleaseResource(res) -- one ch�r resource leaks per dialog
-                            break;
-                        }
-                    }
-                    ReleaseResource(res);
-                }
-            } while (++i < n);
-        }
-    }
+    /* the pop-up starts on the default character */
+    GetDefaultCharResourceName(rawDefaultName);
+    std::string defaultName = FromPascalToNul(rawDefaultName);
     GetDialogItem(dlg, kItemCharPopup, &type, (Handle *)&h, &box);
     ctl = (ControlPtr)h;
-    SetControlValue(ctl, (short)selected);
+    selected = 1;
+    if (!defaultName.empty()) {
+        for (idx = 1; idx <= CountMenuItems(ctl); idx++) {
+            char entry[256];
+            GetMenuItemCText(ctl, idx, entry);
+            if (defaultName == entry) {
+                selected = idx;
+                break;
+            }
+        }
+    }
+    SetControlValue(ctl, selected);
 
     do {
         itemHit = dialog.Modal();

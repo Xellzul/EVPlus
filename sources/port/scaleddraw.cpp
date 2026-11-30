@@ -56,11 +56,6 @@ void FillRect(const Rect &r, const RGBColor &color)
     FillDevice(pix, UI::Mapping(pix).DeviceRect(r), Pixel::FromColor(color));
 }
 
-void FillDeviceRect(const Rect &device, const RGBColor &color)
-{
-    FillDevice(CurrentGrafPort->pix, device, Pixel::FromColor(color));
-}
-
 void InvertRect(const Rect &r)
 {
     InvertDeviceRect(UI::Mapping(CurrentGrafPort->pix).DeviceRect(r));

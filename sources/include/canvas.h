@@ -35,20 +35,21 @@ public:
     void Oval(const Rect &r, const RGBColor &colour, short width);     /* width < 0: filled */
     void Pattern(const Rect &r, const Image_t *pattern);
     void Picture(const Image_t *pic, const Rect &dst);
-    void Icon(const Image_t *icon, const Rect &dst);
+    void Icon(const Image_t *icon, const Rect &dst, IconFit fit = IconFit::ExactSize);
+    void FillDevice(const Rect &device, const RGBColor &colour);       /* in the target's device pixels */
     /* from a port with a target (also this one) or with 16-bit pixels */
     void Copy(CGrafPtr from, const Rect &src, const Rect &dst, Blit mode);
     /* a target's own alpha is its mask; pixels are copied where the mask port's are black */
     void CopyMasked(CGrafPtr from, CGrafPtr mask, const Rect &src, const Rect &maskRect, const Rect &dst);
     void Sprite(DrawProcPtr draw, const SWFrameRec *sprite, const Rect &src, const Rect &dst);
-    void OwnPixels();                   /* the port's 16-bit pixels, whole and opaque, onto its target */
 
     /* between the two, on a scaled port: pictures, patterns and copies into area put together, stretched as one */
     bool BeginComposition(const Rect &area);    /* false = nothing to end: one is open, or the port is not scaled */
     void EndComposition();
 
+    /* one line, clipped to clip in pixel-map coordinates and, if set, to deviceClip in device pixels */
     void Text(const TextLayout::Setup &setup, TextLayout::Pen &pen, const void *text, uint32_t length,
-              const RGBColor &colour);
+              const RGBColor &colour, const Rect *clip = nullptr, const Rect *deviceClip = nullptr);
     /* wrapped into box, scrolled up by scroll rows, spans in their colours; returns all lines' height */
     int TextWrapped(const TextLayout::Setup &setup, const Rect &box, const void *text, uint32_t length,
                     const RGBColor &colour, int scroll, const TextSpan *spans, int spanCount);

@@ -23,6 +23,9 @@ enum class Style : unsigned char {
 
 enum class Align : unsigned char { Center, Right };
 
+/* an icon on an unscaled surface whose size differs from its box: skipped, or stretched to the box */
+enum class IconFit : unsigned char { ExactSize, Stretch };
+
 /* how a copy combines with what is there */
 enum class Blit : unsigned char {
     Copy,
@@ -70,6 +73,7 @@ public:
 
     /* -- shapes -- */
     void Fill(const Rect &r, const RGBColor &colour);
+    void FillDevice(const Rect &device, const RGBColor &colour);   /* in the surface's device pixels */
     /* see-through on a surface shown over something (the screen over the space view); black elsewhere */
     void Clear(const Rect &r);
     void Frame(const Rect &r, const RGBColor &colour);         /* one pixel wide, inside r */
@@ -80,14 +84,13 @@ public:
 
     /* -- pictures and copies -- */
     void Picture(PicHandle pic, const Rect &dst);              /* stretched to dst */
-    void Icon(CIconHandle icon, const Rect &dst);              /* its pixels of colour 0 are left out */
+    /* colour 0 is transparent */
+    void Icon(CIconHandle icon, const Rect &dst, IconFit fit = IconFit::ExactSize);
     void Copy(const Surface &from, const Rect &src, const Rect &dst, Blit mode = Blit::Copy);
     void CopyMasked(const Surface &from, const Surface &mask, const Rect &src, const Rect &maskRect,
                     const Rect &dst);
     /* a sprite frame, blended as its draw proc blends it */
     void Sprite(DrawProcPtr draw, SWFrameRec *sprite, const Rect &src, const Rect &dst);
-    /* what QuickDraw drew on the surface's own pixels (a dialog's controls) put on its GPU canvas, when it has one */
-    void OwnPixels();
 
     /* while it lives, pieces drawn into area are put together and stretched onto a scaled surface as one */
     class Composition {
@@ -106,6 +109,13 @@ public:
 
     /* from h on; returns the pen's h after the text */
     short Text(short h, short v, const std::string &text, const TextSpec &spec);
+    /* from h on, clipped to clip in pixel-map coordinates and, if set, to deviceClip in device pixels */
+    short Text(short h, short v, const std::string &text, const TextSpec &spec, const Rect &clip,
+               const Rect *deviceClip = nullptr);
+    /* sets the port's font and ink to spec, so the QuickDraw measures and the port's text size match it */
+    void SetFont(const TextSpec &spec);
+    /* the width of text in spec's font, as MeasureCString measures it */
+    short Measure(const std::string &text, const TextSpec &spec);
     /* continues where this painter's last Text ended or Pen put it; draws nothing before one */
     short Text(const std::string &text, const TextSpec &spec);
     void Pen(short h, short v);
@@ -148,7 +158,10 @@ private:
     void Font(Style style, bool bold);
     void Apply(const TextSpec &spec);
     void KeepPen();
-    void CanvasText(const std::string &text, const RGBColor &colour);
+    short TextAt(short h, short v, const std::string &text, const TextSpec &spec, const Rect *clip,
+                 const Rect *deviceClip);
+    void CanvasText(const std::string &text, const RGBColor &colour, const Rect *clip = nullptr,
+                    const Rect *deviceClip = nullptr);
     int CanvasWrapped(const Rect &box, const void *text, uint32_t length, const RGBColor &colour, int scroll,
                       const TextSpan *spans, int spanCount);
 

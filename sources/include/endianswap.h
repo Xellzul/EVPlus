@@ -22,4 +22,16 @@ static __inline int32_t SwapEndianLong(const uint32_t *p)
     return t;
 }
 
+/* a big-endian short at p, read byte by byte */
+static __inline short BigEndianShort(const unsigned char *p)
+{
+    return (short)(p[0] << 8 | p[1]);
+}
+
+/* a big-endian long at p, read byte by byte */
+static __inline uint32_t BigEndianLong(const unsigned char *p)
+{
+    return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3];
+}
+
 #endif

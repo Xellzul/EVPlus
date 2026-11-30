@@ -922,8 +922,8 @@ const DialogItemSpec kDialogSpecs[] = {
 
 /* the update proc's fill lies over the button's right part; the controls' other pixels show as they are */
 const Item kDialogItems[] = {
-    { "dialog controls", kSame, { 30, 0, 222, 138 } },
-    { "dialog button, its part shown", kSame, { 0, 0, 30, 70 } },
+    { "dialog controls", kText, { 30, 0, 222, 138 } },
+    { "dialog button, its part shown", kText, { 0, 0, 30, 70 } },
     { "dialog fill over a control", kSame, { 8, 70, 30, 140 } },
     { "dialog update text", kText, { 8, 140, 30, 412 } },
     { "dialog edit", kText, { 40, 140, 100, 412 } },

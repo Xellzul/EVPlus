@@ -1,7 +1,7 @@
 /* dialog.h -- a modal dialog and the PICTs it draws, both released when they go out of scope; the copy that ends
    an update proc; the items of a dialog built in code */
 #pragma once
-#include <array>
+#include <vector>
 #include "macport.h"
 
 /* A PICT kept in the global an update proc draws from; released and cleared when destroyed. */
@@ -31,15 +31,14 @@ public:
     short add(unsigned char kind, short top, short left, short bottom, short right, const char *text = nullptr,
               short resID = 0)
     {
-        items[count] = { kind, top, left, bottom, right, text, resID };
-        return ++count;
+        items.push_back({ kind, top, left, bottom, right, text, resID });
+        return static_cast<short>(items.size());
     }
     const DialogItemSpec *data() const { return items.data(); }
-    short size() const { return count; }
+    short size() const { return static_cast<short>(items.size()); }
 
 private:
-    std::array<DialogItemSpec, 64> items;
-    short count = 0;
+    std::vector<DialogItemSpec> items;
 };
 
 /* A dialog from its DLOG/DITL (or an item list). Open sets `global` if given; Close disposes the dialog once

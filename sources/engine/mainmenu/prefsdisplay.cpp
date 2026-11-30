@@ -3,12 +3,12 @@
 #include <math.h>
 #include "burger.h"
 #include "gametypes.h"
+#include "macport.h"
 #include "platform.h"
 #include "prefsdisplay.h"
 
 namespace {
 
-constexpr uint32_t kDLOGType = 0x444c4f47;
 constexpr short kOriginalWidth = 1024;
 constexpr short kOriginalHeight = 768;
 constexpr double kRatioTolerance = 0.01;        /* two ratios this close are the same */

@@ -1,4 +1,4 @@
-/* dialogmgr.cpp -- the port's Dialog, Control and List Manager (win 0x004cea90..0x004d2950, in exe order). Notes: Research/notes/dialogmgr.md */
+/* dialogmgr.cpp -- the port's Dialog, Control and List Manager (win 0x004cea90..0x004d2950) */
 
 #include "game.h"
 #include "render.h"
@@ -7,555 +7,60 @@
 #include "painter.h"
 #include "canvas.h"
 #include "uiscale.h"
-#include "scaleddraw.h"
 #include "platform.h"
 #include "endianswap.h"
 #include "screen.h"
 #include "player.h"
-
-/* A control points back at the dialog that owns it so that changing a value
-   can mark the dialog dirty. */
-
-#define kEditTextItem 0x10
+#include "dialoglayout.h"
+#include "dialogitems.h"
+#include "crashlog.h"
+#include "text.h"
+#include <algorithm>
 
 /* the dialog manager's globals */
 DialogPtr gCurDialog;
-int32_t gDialogCount;
-DialogPtr gDialogStack[16];
+static std::vector<DialogPtr> gDialogStack;      /* open dialogs, the frontmost last */
 int32_t gBlinkTick;
 uint32_t gClickTime;
 void *gClickDialog;
 void *gClickItem;
 
-/*
- * A list item's data block: the control's title, then fixed-width C-string
- * entries, each with its flag byte at [0x100]. Indices are 1-based.
- */
-#define kListItem 0x80
-
-typedef struct DlgListEntry {
-    char text[0x100];
-    char flag;
-} DlgListEntry;
-
-typedef struct DlgListRec {
-    char title[0x100];          /* +0x000 */
-    int32_t count;                 /* +0x100 */
-    DlgListEntry item[256];     /* +0x104 */
-} DlgListRec;
-
-/*
- * The item list is a plain ControlRecord array (0x28 stride on 32-bit) hanging off the dialog, and
- * item numbers are 1-based as the Toolbox has them. Every Dialog Manager
- * entry point that takes an item number funnels through this.
- */
-#define kDialogItemSize sizeof(ControlRecord)
-
-/* The three resource-backed item kinds load their resource here; the three longs ahead
-   of the box are the control's value and its range. The length is unsigned and the
-   guard casts it signed, so a negative count means "no data". */
-#define kResourceControlItem 7
-#define kIconItem         0x20
-#define kPictureItem      0x40
-
-#define kHelpItem         1
-#define kButtonItem       4
-#define kCheckBoxItem     5
-#define kRadioButtonItem  6
-#define kStaticTextItem   8
-
 int32_t gCaretPhase = 1;                             /* 0x00576130 (name invented) */
-
-/* 0x0056f118 / 11e / 124 / 12a (names invented) */
-static const RGBColor bevelGray1 = { 50000, 50000, 50000 };
-static const RGBColor bevelGray2 = { 35000, 35000, 35000 };
-static const RGBColor bevelGray3 = { 25000, 25000, 25000 };
-static const RGBColor bevelGray4 = { 15000, 15000, 15000 };
-
-/* A CNTL resource, big-endian as it comes off the rez file. Only min, procID
-   and the title survive; bounds/value/max are swapped and dropped. */
-#pragma pack(push, 1)
-typedef struct CntlTemplate {
-    Rect bounds;                     /* +0x00, discarded */
-    short value;                     /* +0x08, discarded */
-    char visible;                    /* +0x0a, discarded */
-    char filler;                     /* +0x0b, discarded */
-    short max;                       /* +0x0c, discarded */
-    short min;                       /* +0x0e */
-    short procID;                    /* +0x10 */
-    int32_t refCon;                     /* +0x12 */
-    unsigned char title[1];          /* +0x16, Str255 */
-} CntlTemplate;
-#pragma pack(pop)
-
-#define kCNTLType 0x434e544c
-
-#define kResourceSliderProc  1008
-#define kResourceRangeProc   1012
-
-#define kMENUType 0x4d454e55
-
-/*
- * Put the selection on an editable item's text (win 0x004cfca0). The range is
- * clamped to the text that is actually there, an item with no text gets an
- * empty selection, and the dialog remembers which item owns the caret.
- */
-
-/*
- * Redraw the dialog stack (win 0x004d1810). Screen updates are suspended for
- * the duration and the previous suspend state restored, the game's own screen
- * is refreshed underneath first, and `all` says whether the frontmost dialog
- * is included or left for its own update proc.
- */
-
-/*
- * Blit the dialogs' offscreen worlds to the screen (win 0x004d16f0). `all`
- * walks the whole stack; otherwise only the current dialog goes up. A dialog
- * with visible clear has nothing on screen yet and is skipped either way.
- */
-
-/* Dialog Manager item types, as far as the port distinguishes them */
-#define kResCtrlItem 7                  /* ctrlItem + resCtrl */
-#define kPicItem    64
-
-#define kDLOGType 0x444c4f47
-#define kDITLType 0x4449544c
-#define kDlogDitlWord 9                 /* the DLOG template's word with its DITL's id */
-
-/*
- * Build a dialog from its DLOG and DITL (win 0x004cf760) and make it current.
- * The DLOG parser answers the DITL's id. The window rect starts as a copy of
- * the screen bounds moved to the origin, because the dialog draws into its own
- * offscreen world and is blitted into place later.
- */
-
-/*
- * The rest of the window plumbing: the list scrollbar pair the dialog list
- * accessors above reach through nv_NewDialog records, the main window proc CreateGameWindow registers, and
- * the atexit handler winmain.cpp installs by pointer.
- */
-
-typedef struct WinPoint {
-    int32_t x;
-    int32_t y;
-} WinPoint;
-
-typedef struct MINMAXINFO {
-    WinPoint ptReserved;        /* +0x00 */
-    WinPoint ptMaxSize;         /* +0x08 */
-    WinPoint ptMaxPosition;     /* +0x10 */
-    WinPoint ptMinTrackSize;    /* +0x18 */
-    WinPoint ptMaxTrackSize;    /* +0x20 */
-} MINMAXINFO;
-
-                                                         /* IAT 0x0058f8f8 */
-                                                         /* IAT 0x0058f8e4 */
-                                                         /* IAT 0x0058f8e8 */
-                                                         /* IAT 0x0058f8ec */
-
-/*
- * A click in one of the lists behind an nv_NewDialog record: either drives
- * the scrollbar (arrows scroll one row, the shaft pages by a screenful,
- * against the same 15-wide geometry LUpdate draws) or picks the row
- * under the point. Both paths timestamp the click for the callers that
- * detect double clicks.
- */
 
 // FUNCTION: EVNOVA 0x004cea90
 void *nv_GetDialogItemRecord(DialogPtr dlg, int32_t item)
 {
-    void *rec;
-
-    if (item < 1 || item > dlg->itemCount)
-        rec = NULL;
-    else
-        rec = (char *)dlg->items + (item - 1) * kDialogItemSize;
-    return rec;
+    return dlg->items->At(item);
 }
 
-// FUNCTION: EVNOVA 0x004ceac0
-void LoadMenuListItem(ControlRecord *rec, int32_t menuID, unsigned char *promptTitle,
-                  int32_t resType)
+/* makes the layout's items in order; the first focusable one becomes the dialog's editItem */
+static void AddLayoutItems(DialogPtr dlg, const DialogLayout &layout)
 {
-    DlgListRec *list;
-    Handle h;
-    unsigned char *scratch;
-    int32_t i, idx;
-    int32_t count;
-    Handle rh;
-    unsigned char *p;
-    char *dest;
-    unsigned char entry[256];
-    unsigned char name[256];
-    short id;
-    uint32_t type;
-    int32_t slot;
-    char *line;
-    unsigned char flag;
-
-    h = GetResource(kMENUType, menuID);
-    if (h == NULL)
-        return;
-    LockAHandle(h);
-    p = (unsigned char *)*h;
-    rec->kind = kListItem;
-    rec->data = AllocAPointer(sizeof(DlgListRec));
-    rec->value = 1;
-    list = (DlgListRec *)rec->data;
-    SwapEndianShort((unsigned short *)p);
-    SwapEndianShort((unsigned short *)(p + 6));
-    SwapEndianLong((uint32_t *)(p + 0xa));
-    p += 0xf + p[0xe];
-    PStr2CStr(list->title, promptTitle);
-    list->count = 0;
-    scratch = &entry[1];
-    while (*p != 0 && list->count < 256) {
-        idx = list->count++;
-        dest = list->item[idx].text;
-        entry[0] = *p;
-        p += 1;
-        memcpy(scratch, p, entry[0]);
-        p += entry[0];
-        PStr2CStr(dest, entry);
-        flag = p[1];
-        p += 4;
-        dest[0x100] = flag;
-    }
-    if (resType != 0) {
-        count = CountResources(resType);
-        i = 0;
-        while (i < count && list->count < 256) {
-            rh = GetIndResource(resType, (i + 1));
-            if (rh != NULL) {
-                GetResInfo(rh, &id, &type, name);
-                if (name[1] != '.') {
-                    slot = list->count++;
-                    line = list->item[slot].text;
-                    PStr2CStr(line, name);
-                    line[0x100] = 0;
-                }
-                ReleaseResource(rh);
-            }
-            i += 1;
-        }
-    }
-    ReleaseResource(h);
-}
-
-// FUNCTION: EVNOVA 0x004cecf0
-void LoadControlResource(ControlRecord *rec, uint32_t resID)
-{
-    int32_t min;
-    uint32_t refCon;
-    short procID;
-    unsigned char title[256];
-    CntlTemplate *t;
-    Handle h;
-
-    h = GetResource(kCNTLType, resID);
-    if (h == NULL)
-        return;
-    LockAHandle(h);
-    t = (CntlTemplate *)*h;
-    SwapEndianShort((unsigned short *)&t->bounds.top);
-    SwapEndianShort((unsigned short *)&t->bounds.left);
-    SwapEndianShort((unsigned short *)&t->bounds.bottom);
-    SwapEndianShort((unsigned short *)&t->bounds.right);
-    SwapEndianShort((unsigned short *)&t->value);
-    SwapEndianShort((unsigned short *)&t->max);
-    min = SwapEndianShort((unsigned short *)&t->min);
-    procID = SwapEndianShort((unsigned short *)&t->procID);
-    refCon = SwapEndianLong((uint32_t *)&t->refCon);
-    title[0] = t->title[0];
-    memcpy(&title[1], &t->title[1], title[0]);
-    ReleaseResource(h);
-    switch (procID) {
-    case kResourceSliderProc:
-        LoadMenuListItem(rec, min, title, 0);
-        break;
-    case kResourceRangeProc:
-        LoadMenuListItem(rec, min, title, refCon);
-        break;
-    default:
-        break;
+    for (const LayoutItem &entry : layout.items) {
+        ControlRecord *item = MakeItem(dlg, entry);
+        if (item != nullptr && dlg->editItem == 0 && item->Focusable())
+            dlg->editItem = item->itemNo;
     }
 }
 
-// FUNCTION: EVNOVA 0x004cede0
-ControlRecord *nv_AppendDialogItem(int32_t kind, int32_t value, int32_t minValue,
-                                   int32_t maxValue, const Rect *box,
-                                   const void *data, uint32_t dataLen,
-                                   DialogPtr dlg)
+/* sets the dialog's size, centred on the screen */
+static void SetDialogBounds(DialogPtr dlg, short width, short height)
 {
-    int32_t index;
-    ControlRecord *rec;
-
-    index = dlg->itemCount;
-    dlg->itemCount = dlg->itemCount + 1;
-    rec = (ControlRecord *)((char *)dlg->items + index * kDialogItemSize);
-    rec->kind = kind;
-    rec->itemNo = index + 1;
-    rec->value = value;
-    rec->minValue = minValue;
-    rec->maxValue = maxValue;
-    rec->box.top = box->top;
-    rec->box.left = box->left;
-    rec->box.bottom = box->bottom;
-    rec->box.right = box->right;
-    rec->data = NULL;
-    rec->owner = dlg;
-    rec->enabled = 1;
-    switch (kind) {
-    case kResourceControlItem:
-        LoadControlResource(rec, value);
-        break;
-    case kIconItem:
-        rec->data = GetCIcon(value);
-        break;
-    case kPictureItem:
-        rec->data = GetPicture(value);
-        break;
-    default:
-        if ((int32_t)dataLen > 0) {
-            rec->data = AllocAPointer(dataLen);
-            memcpy(rec->data, data, dataLen);
-        }
-    }
-    return rec;
-}
-
-// FUNCTION: EVNOVA 0x004cef50
-void ParseDITL(DialogPtr dlg, unsigned char *p)
-{
-    int32_t lastIndex;
-    int32_t i;
-    int32_t type;
-    unsigned char rawType;
-    int32_t value;
-    int32_t dataLen;
-    int32_t len0;
-    Rect box;
-    unsigned char text[256];
-    ControlRecord *item;
-
-    lastIndex = SwapEndianShort((unsigned short *)p);
-    p += 2;
-    if (lastIndex >= 0)
-        dlg->items = AllocAPointer((lastIndex + 1) * kDialogItemSize);
-    else
-        dlg->items = NULL;
-
-    for (i = 1; i <= lastIndex + 1; i++) {
-        box.top = SwapEndianShort((unsigned short *)(p + 4));
-        box.left = SwapEndianShort((unsigned short *)(p + 6));
-        box.bottom = SwapEndianShort((unsigned short *)(p + 8));
-        box.right = SwapEndianShort((unsigned short *)(p + 10));
-        rawType = p[12];
-        p += 13;
-        type = rawType & 0x7f;
-
-        if (type == kButtonItem || type == kCheckBoxItem ||
-            type == kRadioButtonItem || type == kStaticTextItem ||
-            type == kEditTextItem) {
-            len0 = p[0];
-            PStr2CStr((char *)text, p);
-            dataLen = strlen((char *)text) + 1;
-            p += (unsigned char)len0 + 1;
-        } else if (type == kResourceControlItem || type == kIconItem ||
-                   type == kPictureItem) {
-            value = SwapEndianShort((unsigned short *)(p + 1));
-            p += 3;
-        } else {
-            p += 1;
-        }
-
-        switch (type) {
-        case 0:
-            item = nv_AppendDialogItem(0, 0, 0, 1, &box, NULL, 0, dlg);
-            break;
-        case kHelpItem:
-            break;
-        case kButtonItem:
-            item = nv_AppendDialogItem(kButtonItem, 0, 0, 1, &box, text, dataLen, dlg);
-            break;
-        case kCheckBoxItem:
-        case kRadioButtonItem:
-            item = nv_AppendDialogItem(kCheckBoxItem, 0, 0, 1, &box, text, dataLen, dlg);
-            break;
-        case kResourceControlItem:
-            item = nv_AppendDialogItem(kResourceControlItem, value, 0, 1, &box, NULL, 0, dlg);
-            break;
-        case kStaticTextItem:
-            item = nv_AppendDialogItem(kStaticTextItem, 0, 0, 1, &box, text, dataLen, dlg);
-            break;
-        case kEditTextItem:
-            item = nv_AppendDialogItem(kEditTextItem, 0, 0, 0, &box, text, dataLen, dlg);
-            break;
-        case kIconItem:
-            item = nv_AppendDialogItem(kIconItem, value, 0, 1, &box, NULL, 0, dlg);
-            break;
-        case kPictureItem:
-            item = nv_AppendDialogItem(kPictureItem, value, 0, 1, &box, NULL, 0, dlg);
-            break;
-        }
-
-        if (dlg->editItem == 0) {
-            if (item->kind != kPictureItem && item->kind != kIconItem &&
-                item->kind != 0 && item->kind != kStaticTextItem &&
-                item->kind != 1)
-                dlg->editItem = item->itemNo;
-        }
-        if (((intptr_t)p & 1) != 0)
-            p += 1;
-    }
-}
-
-// FUNCTION: EVNOVA 0x004cf1c0
-int32_t PopUpListSelect(DialogPtr dlg, ControlRecord *rec)
-{
-    GWorldContainer gw;
-    Rect box;
-    Rect hilite;
-    Point pt;
-    Rect *portRect;
-    int32_t result;
-    int32_t scroll;
-    int32_t maxScroll;
-    CGrafPtr savedPort;
-    DlgListRec *list;
-    int32_t w;
-    int32_t i;
-    short lastV;
-    short lastH;
-    short h;
-    int32_t v;
-    int32_t x;
-
-    list = (DlgListRec *)rec->data;
-    result = 0;
-    scroll = 0;
-    maxScroll = 0;
-    box.top = rec->box.top;
-    box.left = rec->box.left;
-    box.bottom = rec->box.bottom;
-    box.right = rec->box.right;
-    box.left += 100;
-    GetGlobalMouse(&pt);
-    if (PtInRect(pt.h - dlg->bounds.left, pt.v - dlg->bounds.top, &box)) {
-        portRect = GetCWindowPortRect(gWind);
-        CreateGWorldContainer(&gw, 0, &box);
-        SetGWorldContainer(&gw);
-        for (i = 0; i < list->count; i++) {
-            w = MeasureCString(list->item[i].text) + 3;
-            if (w > box.right - box.left + 8)
-                box.right = box.left + w + 8;
-        }
-        UnsetGWorldContainer(&gw);
-        DisposeGWorldContainer(&gw);
-        if ((box.right - box.left) % 2 != 0)
-            box.right += 1;
-        box.bottom = box.top + list->count * 20;
-        OffsetRect(&box, dlg->bounds.left, dlg->bounds.top);
-        if (list->count * 20 > portRect->bottom - portRect->top) {
-            box.top = portRect->top;
-            box.bottom = portRect->bottom;
-            maxScroll = list->count * 20 - (portRect->bottom - portRect->top);
-        } else if (box.bottom > portRect->bottom) {
-            OffsetRect(&box, 0, portRect->bottom - box.bottom);
-        } else if (box.top < portRect->top) {
-            OffsetRect(&box, 0, portRect->top - box.top);
-        }
-        CreateGWorldContainer(&gw, 0, &box);
-        UI::ScaleUIPort(gw.world);
-        SetGWorldContainer(&gw);
-        EraseRect(&box);
-        UnsetGWorldContainer(&gw);
-        lastH = lastV = -1;
-        do {
-            GetGlobalMouse(&pt);
-            h = pt.h;
-            x = h;
-            v = pt.v;
-            if (maxScroll != 0 && scroll > 0 && pt.v < 20) {
-                scroll -= 20;
-                if (scroll < 0)
-                    scroll = 0;
-                lastH = lastV = -1;
-            } else if (maxScroll != 0 && scroll < maxScroll &&
-                       pt.v > portRect->bottom - portRect->top - 20) {
-                scroll += 20;
-                if (scroll > maxScroll)
-                    scroll = maxScroll;
-                lastH = lastV = -1;
-            }
-            if (h != lastH || pt.v != lastV) {
-                if (PtInRect(x, v, &box))
-                    result = (v - (box.top - scroll)) / 20 + 1;
-                else
-                    result = 0;
-                GetPort(&savedPort);
-                SetPort(gw.world);
-                DrawBevel(&box, &bevelGray2, &bevelGray1,
-                             &bevelGray4);
-                RGBForeColor(&rgbBlack);
-                for (i = 0; i < list->count; i++) {
-                    w = MeasureCString(list->item[i].text) + 4;
-                    MoveTo(box.right - w,
-                           box.top - scroll + i * 20 +
-                               (CurrentGrafPort->txSize + 20) / 2 - 1);
-                    DrawCString((char *)&list->item[i]);
-                    if (i == result - 1) {
-                        hilite.left = box.left + 2;
-                        hilite.right = box.right - 2;
-                        hilite.top = box.top - scroll + i * 20 + 2;
-                        hilite.bottom = hilite.top + 0x12;
-                        InvertRect(&hilite);
-                    }
-                }
-                DrawBevel(&box, NULL, &bevelGray1, &bevelGray4);
-                UI::Painter(UI::Surface::Screen()).Copy(UI::Surface(gw), box, box);
-                SetPort(savedPort);
-                ScreenEndScene();
-                lastV = pt.v;
-                lastH = pt.h;
-            }
-            HandleIntroMusic(0);
-            Screen::Idle();
-            KeyboardKbhit();
-        } while (MouseReadButtons() != 0);
-        DisposeGWorldContainer(&gw);
-        dlg->needsUpdate = 1;
-        RedrawDialogs(1);
-        ScreenEndScene();
-    }
-    return result;
-}
-
-/* The dialog's size from its DLOG, scaled by the UI scale, centred on the screen. */
-static void SetDialogBounds(DialogPtr dlg, const unsigned short *dlogTemplate)
-{
-    short width;
-    short height;
-
-    width = (SwapEndianShort(&dlogTemplate[3]) - SwapEndianShort(&dlogTemplate[1]));
-    height = (SwapEndianShort(&dlogTemplate[2]) - SwapEndianShort(&dlogTemplate[0]));
     dlg->bounds.top = ((int32_t)UI::ScreenHeight() - height) / 2;
     dlg->bounds.left = ((int32_t)UI::ScreenWidth() - width) / 2;
     dlg->bounds.bottom = dlg->bounds.top + height;
     dlg->bounds.right = dlg->bounds.left + width;
 }
 
-/* the dialog's port gets a GPU canvas that starts as its pixels are (none made: fatal) */
+/* the dialog's GPU target, filled with paper; fatal when it cannot be made */
 static void MakeDialogCanvas(DialogPtr dlg)
 {
-    if (!UI::Canvas::MakeTarget(dlg->port))
-        Fatal("No GPU target of %d x %d pixels for a dialog.", dlg->port->pix.width, dlg->port->pix.height);
-    UI::Painter(UI::Surface::Dialog(dlg)).OwnPixels();
+    UI::Canvas::MakeNewTarget(dlg->port);
+    UI::Painter(UI::Surface::Dialog(dlg)).Fill(dlg->portRect, dlg->items->colours.paper);
 }
 
-/* A dialog from a DLOG template and its DITL, both as they come off a rez file (big-endian). */
-static DialogPtr NewDialogFromTemplate(const unsigned short *dlogTemplate, unsigned char *ditl,
-                                       DialogUpdateProc updateProc, DialogEventProc eventProc)
+/* a dialog built from a layout and made current */
+DialogPtr NewDialogFromLayout(const DialogLayout &layout, DialogUpdateProc updateProc, DialogEventProc eventProc)
 {
     DialogPtr dlg;
 
@@ -568,8 +73,9 @@ static DialogPtr NewDialogFromTemplate(const unsigned short *dlogTemplate, unsig
     dlg->eventProc = (void *)eventProc;
     dlg->needsUpdate = 1;
     dlg->visible = 1;
-    SetDialogBounds(dlg, dlogTemplate);
-    ParseDITL(dlg, ditl);
+    SetDialogBounds(dlg, layout.width, layout.height);
+    dlg->items = new DialogItems(layout.colours);
+    AddLayoutItems(dlg, layout);
     dlg->portRect.top = dlg->bounds.top;
     dlg->portRect.left = dlg->bounds.left;
     dlg->portRect.bottom = dlg->bounds.bottom;
@@ -577,18 +83,15 @@ static DialogPtr NewDialogFromTemplate(const unsigned short *dlogTemplate, unsig
     OffsetRect(&dlg->portRect, -dlg->bounds.left, -dlg->bounds.top);
     CreateGWorldContainer((GWorldContainer *)dlg, 0, &dlg->portRect);
     UI::ScaleUIPort(dlg->port);
-    SetGWorldContainer((GWorldContainer *)dlg);
-    EraseRect(&dlg->portRect);
-    UnsetGWorldContainer((GWorldContainer *)dlg);
     MakeDialogCanvas(dlg);
-    gDialogStack[gDialogCount] = dlg;
-    gDialogCount += 1;
+    gDialogStack.push_back(dlg);
     gCurDialog = dlg;
     MouseClicked = 0;
     MouseFlushWheel();
     return dlg;
 }
 
+/* builds a dialog from its DLOG and DITL and makes it current; NULL when either is missing or the DLOG is too short */
 // FUNCTION: EVNOVA 0x004cf760
 DialogPtr GetNewDialog(short dlogID, DialogUpdateProc updateProc, DialogEventProc eventProc)
 {
@@ -596,82 +99,52 @@ DialogPtr GetNewDialog(short dlogID, DialogUpdateProc updateProc, DialogEventPro
     Handle dlogRes;
     Handle ditlRes;
     short ditlID;
+    DialogLayout layout;
 
     dlogRes = GetResource(kDLOGType, dlogID);
     if (dlogRes == NULL)
         return NULL;
     LockAHandle(dlogRes);
-    ditlID = SwapEndianShort((const unsigned short *)*dlogRes + kDlogDitlWord);
+    if (!ReadDlog((const unsigned char *)*dlogRes, GetAHandleSize(dlogRes), layout, ditlID)) {
+        ReleaseResource(dlogRes);
+        return NULL;
+    }
     ditlRes = GetResource(kDITLType, ditlID);
     if (ditlRes == NULL) {
         ReleaseResource(dlogRes);
         return NULL;
     }
     LockAHandle(ditlRes);
-    dlg = NewDialogFromTemplate((const unsigned short *)*dlogRes, (unsigned char *)*ditlRes, updateProc,
-                                eventProc);
+    ReadDitl((const unsigned char *)*ditlRes, GetAHandleSize(ditlRes), layout);
+    dlg = NewDialogFromLayout(layout, updateProc, eventProc);
     ReleaseResource(ditlRes);
     ReleaseResource(dlogRes);
     return dlg;
 }
 
-static void PutBigShort(unsigned char *p, int value)
-{
-    p[0] = (unsigned char)(value >> 8);
-    p[1] = (unsigned char)value;
-}
-
-/* A dialog of width x height made from a list of items instead of a DLOG and DITL resource: the
-   items become a DITL in memory, item 1 the first of the list. */
+/* a dialog of width x height built from an item list (item 1 first) instead of DLOG/DITL resources */
 DialogPtr NewDialogFromItems(short width, short height, const DialogItemSpec *items, short count,
                              DialogUpdateProc updateProc, DialogEventProc eventProc)
 {
-    unsigned short dlogTemplate[kDlogDitlWord + 1];
-    unsigned char *ditl;
-    unsigned char *p;
-    size_t size;
-    size_t length;
-    DialogPtr dlg;
-    short i;
+    DialogLayout layout;
 
-    size = 2;
-    for (i = 0; i < count; i++) {
-        length = items[i].text != NULL ? strlen(items[i].text) : 0;
-        if (length > 255)
-            length = 255;
-        size += 14 + length + 2;
+    layout.width = width;
+    layout.height = height;
+    for (short i = 0; i < count; i++) {
+        const DialogItemSpec &spec = items[i];
+        LayoutItem entry;
+        entry.kind = KindFromByte(spec.kind);
+        entry.disabled = (spec.kind & kItemDisabledBit) != 0;
+        SetRect(&entry.box, spec.left, spec.top, spec.right, spec.bottom);
+        // BUG: a control spec, or an icon/picture spec with the high bit, gets resource 0
+        // BUG: a user item's text is dropped
+        if (spec.kind == kPictureItem || spec.kind == kIconItem)
+            entry.resID = spec.resID;
+        else if (IsTextKind(entry.kind))
+            entry.text = spec.text != NULL ? spec.text : "";
+        layout.items.push_back(entry);
     }
-    ditl = (unsigned char *)AllocAPointerClear(size);
-    PutBigShort(ditl, count - 1);
-    p = ditl + 2;
-    for (i = 0; i < count; i++) {
-        PutBigShort(p + 4, items[i].top);
-        PutBigShort(p + 6, items[i].left);
-        PutBigShort(p + 8, items[i].bottom);
-        PutBigShort(p + 10, items[i].right);
-        p[12] = items[i].kind;
-        if (items[i].kind == kPictureItem || items[i].kind == kIconItem) {
-            p[13] = 2;
-            PutBigShort(p + 14, items[i].resID);
-            p += 16;
-        } else {
-            length = items[i].text != NULL ? strlen(items[i].text) : 0;
-            if (length > 255)
-                length = 255;
-            p[13] = (unsigned char)length;
-            if (length != 0)
-                memcpy(p + 14, items[i].text, length);
-            p += 14 + length;
-        }
-        if (((p - ditl) & 1) != 0)
-            p += 1;
-    }
-    memset(dlogTemplate, 0, sizeof(dlogTemplate));
-    PutBigShort((unsigned char *)&dlogTemplate[2], height);
-    PutBigShort((unsigned char *)&dlogTemplate[3], width);
-    dlg = NewDialogFromTemplate(dlogTemplate, ditl, updateProc, eventProc);
-    DeallocAPointer(ditl);
-    return dlg;
+    return NewDialogFromLayout(layout, updateProc, eventProc);
 }
 
 static void ArmInputGuard(DialogPtr dlg)
@@ -696,47 +169,25 @@ bool DialogInputGuarded(DialogPtr dlg)
     return dlg != NULL && dlg->inputGuarded != 0;
 }
 
+/* frees the dialog and its items and takes it off the stack; the dialog under it becomes current */
 // FUNCTION: EVNOVA 0x004cf890
 // FUNCTION: EVNOVA 0x0046e8e0
 // MAC: _DisposeDialogNoFlash i386 0x00007f91 ppc 0x00009db4
 void DisposeDialog(DialogPtr dlg)
 {
-    ControlPtr item;
-    int32_t i;
-
-    if (dlg->items != NULL) {
-        for (i = 0; i < dlg->itemCount; i++) {
-            item = &((ControlPtr)dlg->items)[i];
-            if (item->data != NULL) {
-                switch (item->kind) {
-                case kResCtrlItem:      /* its storage is the item array itself */
-                    break;
-                case kIconItem:
-                    DisposeCIcon((Image_t *)item->data);
-                    break;
-                case kPicItem:
-                    QDReleaseResource((PicHandle)item->data);
-                    break;
-                default:
-                    if (item->data != NULL)
-                        DeallocAPointer(item->data);
-                    break;
-                }
-            }
-        }
+    auto it = std::find(gDialogStack.begin(), gDialogStack.end(), dlg);
+    if (it == gDialogStack.end()) {
+        crashlog("DisposeDialog: the dialog is not open");
+        return;
     }
+    if (dlg != gDialogStack.back())
+        crashlog("DisposeDialog: the dialog is not the frontmost");
+    gDialogStack.erase(it);
+    delete dlg->items;
+    dlg->items = NULL;
     DisposeGWorldContainer((GWorldContainer *)dlg);
-    if (dlg->items != NULL)
-        DeallocAPointer(dlg->items);
     DeallocAPointer(dlg);
-    gDialogCount -= 1;
-    gDialogStack[gDialogCount] = NULL;
-    if (gDialogCount > 0) {
-        i = gDialogCount - 1;
-        gCurDialog = gDialogStack[i];
-    } else {
-        gCurDialog = NULL;
-    }
+    gCurDialog = gDialogStack.empty() ? NULL : gDialogStack.back();
     if (gCurDialog != NULL && gCurDialog->inputGuardMs != 0)
         ArmInputGuard(gCurDialog);
     MouseFlushWheel();
@@ -790,88 +241,91 @@ void SetDialogDefaultItem(DialogPtr dlg, int32_t value)
     dlg->needsUpdate = 1;
 }
 
+/* the item as a pop-up; nullptr when ctl is NULL or not a pop-up */
+static DialogItem::PopUp *AsPopUp(ControlPtr ctl)
+{
+    return ctl != nullptr && ctl->kind == kPopUpItem ? static_cast<DialogItem::PopUp *>(ctl) : nullptr;
+}
+
+/* number of entries in a pop-up; 0 for any other item, or NULL */
+int32_t CountMenuItems(ControlPtr ctl)
+{
+    DialogItem::PopUp *pop = AsPopUp(ctl);
+    return pop != nullptr ? (int32_t)pop->entries.size() : 0;
+}
+
+/* entry index (from 1) of a pop-up; "" when the item is not a pop-up or the index is out of range */
 // FUNCTION: EVNOVA 0x004cfa60
 void GetMenuItemCText(ControlPtr ctl, int index, char *text)
 {
-    DlgListRec *list;
-
-    if (ctl->kind != kListItem) {
-        strcpy(text, "");
-    } else {
-        list = (DlgListRec *)ctl->data;
-        if (list->count <= 0 || index < 1 || index > list->count)
-            strcpy(text, "");
-        else
-            strcpy(text, list->item[index - 1].text);
-    }
+    if (index < 1 || index > CountMenuItems(ctl))
+        text[0] = 0;
+    else
+        strcpy(text, AsPopUp(ctl)->entries[index - 1].c_str());
 }
 
+/* a Pascal string of up to kStr255Max bytes from a string */
+static void ToStr255(const std::string &from, unsigned char *text)
+{
+    size_t length = std::min(from.size(), kStr255Max);
+
+    text[0] = (unsigned char)length;
+    memcpy(text + 1, from.data(), length);
+}
+
+/* the entry as a Str255 */
 // FUNCTION: EVNOVA 0x004cfac0
 void GetMenuItemText(ControlPtr ctl, int index, unsigned char *text)
 {
-    char buf[256];
-
-    GetMenuItemCText(ctl, index, buf);
-    text[0] = strlen(buf);
-    memcpy(text + 1, buf, text[0]);
+    if (index < 1 || index > CountMenuItems(ctl))
+        text[0] = 0;
+    else
+        ToStr255(AsPopUp(ctl)->entries[index - 1], text);
 }
 
-/* an editable item's selection (minValue/maxValue) becomes the whole text */
+/* an editable item's selection (minValue/maxValue) becomes the whole text; NULL clears it without a redraw */
 // FUNCTION: EVNOVA 0x004cfb10
 void SetControlText(ControlPtr ctl, const char *text)
 {
-    char changed;
-    int32_t len;
+    std::string set = text != NULL ? text : "";
 
-    changed = 0;
-    if (ctl->data != NULL) {
-        DeallocAPointer(ctl->data);
-        ctl->data = NULL;
-    }
+    ctl->text = set;
+    ctl->hasText = text != NULL;
     if (text != NULL) {
-        len = strlen(text);
-        ctl->data = AllocAPointer(len + 1);
-        strcpy((char *)ctl->data, text);
         if (ctl->kind == kEditTextItem) {
             ctl->minValue = 0;
-            ctl->maxValue = strlen((char *)ctl->data);
+            ctl->maxValue = (int32_t)ctl->text.size();
         }
-        changed = 1;
-    }
-    if (changed)
         ctl->owner->needsUpdate = 1;
+    }
 }
 
 // FUNCTION: EVNOVA 0x004cfb90
 void SetDialogItemText(Handle item, const unsigned char *text)
 {
-    char buf[256];
-
-    memcpy(buf, text + 1, text[0]);
-    buf[text[0]] = 0;
-    SetControlText((ControlPtr)item, buf);
+    SetControlText((ControlPtr)item, FromPascal(text).c_str());
 }
 
+/* the whole text ("" for none, a picture or an icon) */
 // FUNCTION: EVNOVA 0x004cfbe0
 void GetControlText(ControlPtr ctl, char *text)
 {
-    char *src;
-
-    src = (char *)ctl->data;
-    if (src != NULL)
-        strcpy(text, src);
+    if (ctl->ShowsText())
+        strcpy(text, ctl->text.c_str());
     else
         *text = 0;
 }
 
+/* the text as a Str255 */
 // FUNCTION: EVNOVA 0x004cfc10
 void GetDialogItemText(Handle item, unsigned char *text)
 {
-    char buf[256];
+    ControlPtr ctl = (ControlPtr)item;
 
-    GetControlText((ControlPtr)item, buf);
-    text[0] = strlen(buf);
-    memcpy(text + 1, buf, text[0]);
+    if (ctl->ShowsText())
+        ToStr255(ctl->text, text);
+    else
+        text[0] = 0;
 }
 
 /* the item is not read: the whole dialog is redrawn */
@@ -885,13 +339,14 @@ void InvalDialogItem(DialogPtr dlg, int32_t item)
 void SetControlTitle(ControlPtr ctl, const unsigned char *text)
 {
     switch (ctl->kind) {
-    case 4:     /* button, check box, radio button: their title */
-    case 5:
-    case 6:
+    case kButtonItem:
+    case kCheckBoxItem:
+    case kRadioButtonItem:
         SetDialogItemText((Handle)ctl, text);
     }
 }
 
+/* the range kept to the text; any item becomes the focus */
 // FUNCTION: EVNOVA 0x004cfca0
 void SelectDialogItemText(DialogPtr dlg, int32_t item, int32_t start, int32_t end)
 {
@@ -902,8 +357,8 @@ void SelectDialogItemText(DialogPtr dlg, int32_t item, int32_t start, int32_t en
     if (rec != NULL) {
         rec->minValue = start;
         rec->maxValue = end;
-        if (rec->data != NULL) {
-            len = strlen((char *)rec->data);
+        if (rec->ShowsText()) {
+            len = (int32_t)rec->text.size();
             if (rec->minValue < 0)
                 rec->minValue = 0;
             if (rec->maxValue > len)
@@ -926,8 +381,7 @@ Rect *GetDialogPortRect(DialogPtr dlg)
     return &dlg->portRect;
 }
 
-/* clamped to the control's range */
-// FUNCTION: EVNOVA 0x004cfd40
+/* clamped to the control's range: a pop-up's to its entries (1 with none), an edit field's to its selection */
 void SetControlValue(ControlPtr ctl, int32_t value)
 {
     int32_t lo;
@@ -936,6 +390,10 @@ void SetControlValue(ControlPtr ctl, int32_t value)
     if (ctl != NULL) {
         lo = ctl->minValue;
         hi = ctl->maxValue;
+        if (DialogItem::PopUp *pop = AsPopUp(ctl)) {
+            lo = 1;
+            hi = std::max<int32_t>(1, (int32_t)pop->entries.size());
+        }
         if (value < lo)
             value = lo;
         else if (value > hi)
@@ -967,12 +425,6 @@ void RedrawDialog(DialogPtr dlg)
 void InvalDialogRect(DialogPtr dlg, Rect *box)
 {
     dlg->needsUpdate = 1;
-}
-
-/* a logical x on the current port in its device pixels */
-static int DeviceX(int logical)
-{
-    return CurrentGrafPort != NULL ? UI::Mapping(CurrentGrafPort->pix).X(logical) : logical;
 }
 
 /* Hand one event to the dialog's filter. */
@@ -1009,22 +461,73 @@ static void EndModalStep(void)
 {
     int32_t found = 0;
 
-    for (int32_t i = 0; i < gDialogCount; i++)
+    for (size_t i = 0; i < gDialogStack.size(); i++)
         found = found || gDialogStack[i]->needsUpdate;
     if (found != 0)
         DrawDialogs();
     Screen::Idle();
 }
 
-// FUNCTION: EVNOVA 0x004cfdd0
+/* a box wholly outside the dialog's port rect: right of or below it, or above or left of its origin */
+static bool BoxOutside(const Rect &box, const Rect &port)
+{
+    return box.right < 0 || box.left > port.right || box.bottom < 0 || box.top > port.bottom;
+}
+
+enum class TabDirection : unsigned char { Forward, Backward };
+
+/* moves the focus to the next focusable item whose box is not wholly outside the dialog and marks the dialog for a
+   redraw; nothing without a focus, and the focus stays when no other item takes it */
+static void NextTabItem(DialogPtr dlg, TabDirection direction)
+{
+    int32_t start = dlg->editItem;
+    int32_t count = dlg->items->Count();
+
+    if (start == 0)
+        return;
+    for (int32_t tries = 0; tries <= count; tries++) {
+        if (direction == TabDirection::Forward)
+            dlg->editItem = dlg->editItem < count ? dlg->editItem + 1 : 1;
+        else
+            dlg->editItem = dlg->editItem > 1 ? dlg->editItem - 1 : count;
+        if (dlg->editItem == start)
+            break;
+        ControlRecord *next = dlg->items->At(dlg->editItem);
+        if (next != nullptr && next->Focusable() && !BoxOutside(next->box, dlg->portRect))
+            break;
+    }
+    dlg->needsUpdate = 1;
+}
+
+/* item itemNo is hit when it exists */
+static void HitItem(DialogPtr dlg, int32_t itemNo, short *itemHit)
+{
+    ControlRecord *rec = dlg->items->At(itemNo);
+    if (rec == nullptr)
+        return;
+    *itemHit = rec->itemNo;
+    dlg->needsUpdate = 1;
+}
+
+/* a key for the focused item: a hit sets itemHit; a hit or a change marks the dialog for a redraw */
+static void FocusKey(DialogPtr dlg, int32_t ch, int32_t mods, short *itemHit)
+{
+    ControlRecord *focus = dlg->items->At(dlg->editItem);
+    if (focus == nullptr)
+        return;
+    KeyResult result = focus->Key(ch, mods);
+    if (result == KeyResult::Hit)
+        *itemHit = focus->itemNo;
+    if (result != KeyResult::Ignored)
+        dlg->needsUpdate = 1;
+}
+
+/* one pass of a modal dialog: a click, a key or an idle event handled; *itemHitPtr is the item hit, or 0 */
 void ModalDialog(void *filterProc, short *itemHitPtr)
 {
-    extern int PtInRect(int32_t h, int32_t v, Rect *r);
     char handled;
     int32_t mods;
-    uint32_t saved;    /* the tick rate, then the eventProc's itemHit save: one register */
-    int32_t temp;
-    char *text;
+    uint32_t saved;
     int32_t doubleClick;
     int32_t clicked;
     int32_t localH;
@@ -1032,30 +535,10 @@ void ModalDialog(void *filterProc, short *itemHitPtr)
     short itemHit;
     int32_t tick;
     Point pt;
-    ControlRecord *esc;
-    uint32_t list;     /* the double-click threshold, then the DOWN arm's DlgListRec */
-    int32_t val;
     char res;
-    ControlRecord *next;
     DialogPtr dlg;
-    int32_t keyItem;
     ControlRecord *rec;
-    short lastV;
-    short boxTop;
     bool gotKey;
-    short boxLeft;
-    int32_t shift;
-    int32_t item;
-    short lastH;
-    short boxBottom;
-    int32_t cur;
-    ControlRecord *editRec;
-    int32_t j;
-    int32_t w;
-    int32_t clickKind;
-    int32_t pos;
-    int32_t located;
-    int32_t editKind;
     DialogEvent event = {};
     Point pt2;
 
@@ -1090,22 +573,23 @@ void ModalDialog(void *filterProc, short *itemHitPtr)
         GetGlobalMouse(&pt2);
         localH = pt2.h - dlg->bounds.left;
         clicked = pt2.v - dlg->bounds.top;
-        for (j = 0; j < dlg->itemCount; j++) {
-            rec = &((ControlRecord *)dlg->items)[j];
+        // BUG (all versions): a click on empty space keeps the last item, so empty space then that item counts as a
+        // double click
+        rec = dlg->items->At(dlg->items->Count());
+        for (int32_t j = 1; j <= dlg->items->Count(); j++) {
+            rec = dlg->items->At(j);
             if (PtInRect(localH, clicked, &rec->box)) {
                 itemHit = rec->itemNo;
-                if (rec->kind != kPicItem && rec->kind != kIconItem &&
-                    rec->kind != 0 && rec->kind != 8 && rec->kind != 1) {
+                if (rec->Focusable()) {
                     dlg->editItem = rec->itemNo;
                     dlg->needsUpdate = 1;
                 }
                 break;
             }
         }
-        saved = TimerGetTickRate();
-        list = saved / 2;
-        list = (int32_t)list;  /* code-free signedness round trip: the exe's EBX colouring */
-        if (TimerGetTicks() - gClickTime < list) {
+        uint32_t doubleClickTicks = TimerGetTickRate() / 2;
+        if (TimerGetTicks() - gClickTime < doubleClickTicks) {
+            // BUG (all versions): the last click's item and dialog are compared by address, even once freed
             if (gClickItem == rec && gClickDialog == dlg)
                 doubleClick = 1;
         }
@@ -1128,115 +612,8 @@ void ModalDialog(void *filterProc, short *itemHitPtr)
             res = 0;
         }
         if (itemHit != 0 && res == 0) {
-            switch (rec->kind) {
-            case kEditTextItem:
-                clickKind = 3;
-                break;
-            case kListItem:
-                clickKind = 2;
-                break;
-            case 4:
-            case 5:
-            case 6:
-                clickKind = 1;
-                break;
-            default:
-                clickKind = 0;
-                break;
-            }
-            if (clickKind == 1) {
-                keyChar = doubleClick = rec->value;
-                lastV = pt2.v;
-                lastH = pt2.h;
-                switch (rec->kind) {
-                case 4:
-                    temp = 1;
-                    break;
-                case 5:
-                case 6:
-                    temp = (doubleClick == 0);
-                    break;
-                }
-                rec->value = temp;
-                DrawDialog(dlg);
-                do {
-                    GetGlobalMouse(&pt2);
-                    if (pt2.h != lastH || pt2.v != lastV) {
-                        if (PtInRect(pt2.h - dlg->bounds.left,
-                                     pt2.v - dlg->bounds.top, &rec->box))
-                            rec->value = temp;
-                        else
-                            rec->value = keyChar;
-                        DrawDialog(dlg);
-                        lastV = pt2.v;
-                        lastH = pt2.h;
-                    }
-                    Screen::Idle();
-                    KeyboardKbhit();
-                } while (MouseReadButtons() != 0);
-                if (rec->value != doubleClick) {
-                    switch (rec->kind) {
-                    case 4:
-                        rec->value = 0;
-                    }
-                } else {
-                    itemHit = 0;
-                }
-            } else if (clickKind == 2) {
-                val = PopUpListSelect(dlg, rec);
-                if (val != 0)
-                    rec->value = val;
-                else
-                    itemHit = 0;
-                dlg->needsUpdate = 1;
-            } else if (clickKind == 3) {
-                if (rec->data != NULL) {
-                    CGrafPtr current;
-                    short font = 0;
-                    short face = 0;
-                    short size = 0;
-
-                    /* measured on the dialog's port, at its scale, in the font DrawDialog draws edit text in */
-                    GetPort(&current);
-                    if (dlg->port != NULL) {
-                        SetPort(dlg->port);
-                        font = dlg->port->txFont;
-                        face = dlg->port->txFace;
-                        size = dlg->port->txSize;
-                        TextFace(1);
-                        TextSize(0xc);
-                        TextFont(0);
-                    }
-                    keyChar = DeviceX(localH) - DeviceX(rec->box.left + 2);
-                    localH = strlen((char *)rec->data);
-                    located = 0;
-                    text = (char *)rec->data;
-                    if (doubleClick != 0) {
-                        rec->minValue = 0;
-                        rec->maxValue = localH;
-                    } else {
-                        for (pos = 0; pos < localH; pos++) {
-                            w = TextDeviceWidth(text, pos + 1);
-                            if (keyChar < w) {
-                                located = 1;
-                                rec->maxValue = pos;
-                                rec->minValue = pos;
-                                break;
-                            }
-                        }
-                        if (located == 0) {
-                            rec->maxValue = localH;
-                            rec->minValue = rec->maxValue;
-                        }
-                    }
-                    if (dlg->port != NULL) {
-                        TextFace(face);
-                        TextSize(size);
-                        TextFont(font);
-                    }
-                    SetPort(current);
-                }
-            }
+            if (!rec->Track(pt2, doubleClick != 0))
+                itemHit = 0;
             if (itemHit != 0) {
                 dlg->editItem = rec->itemNo;
                 dlg->needsUpdate = 1;
@@ -1261,100 +638,17 @@ void ModalDialog(void *filterProc, short *itemHitPtr)
             if (handled == 0 && keyChar != 0) {
                 switch (keyChar) {
                 case kTabChar:
-                    shift = KeyIsDown(kScanLShift) || KeyIsDown(kScanRShift);
-                    item = dlg->editItem;
-                    clicked = item;
-                    if (item == 0)
-                        break;
-                    for (;;) {
-                        if (shift == 0) {
-                            if (item <= dlg->itemCount)
-                                dlg->editItem += 1;
-                            else
-                                dlg->editItem = 1;
-                        } else {
-                            if (item > 1)
-                                dlg->editItem -= 1;
-                            else
-                                dlg->editItem = dlg->itemCount;
-                        }
-                        item = dlg->editItem;
-                        if (item == clicked)
-                            break;
-                        next = &((ControlRecord *)dlg->items)[item - 1];
-                        switch (next->kind) {
-                        case 0:
-                        case 1:
-                        case 8:
-                        case kIconItem:
-                        case kPicItem:
-                            continue;
-                        }
-                        boxTop = next->box.top;
-                        boxLeft = next->box.left;
-                        boxBottom = next->box.bottom;
-                        if (next->box.right < 0)
-                            continue;
-                        if (boxLeft > dlg->portRect.right)
-                            continue;
-                        if (boxBottom < 0)
-                            continue;
-                        if (boxTop > dlg->portRect.bottom)
-                            continue;
-                        break;
-                    }
-                    dlg->needsUpdate = 1;
+                    NextTabItem(dlg, KeyIsDown(kScanLShift) || KeyIsDown(kScanRShift) ? TabDirection::Backward
+                                                                                     : TabDirection::Forward);
                     break;
                 case kReturnChar:
-                    keyItem = dlg->defaultItem;
-                    if (keyItem == 0)
-                        break;
-                    rec = (ControlRecord *)nv_GetDialogItemRecord(dlg, keyItem);
-                    itemHit = rec->itemNo;
-                    dlg->needsUpdate = 1;
+                    HitItem(dlg, dlg->defaultItem, &itemHit);
                     break;
                 case kEscapeChar:
-                    tick = dlg->cancelItem;
-                    if (tick == 0)
-                        break;
-                    esc = (ControlRecord *)nv_GetDialogItemRecord(dlg, tick);
-                    itemHit = esc->itemNo;
-                    dlg->needsUpdate = 1;
+                    HitItem(dlg, dlg->cancelItem, &itemHit);
                     break;
                 default:
-                    cur = dlg->editItem;
-                    if (cur == 0)
-                        break;
-                    editRec = (ControlRecord *)nv_GetDialogItemRecord(dlg, cur);
-                    editKind = editRec->kind;
-                    if (editKind == kEditTextItem) {
-                        EditTextKey(editRec, keyChar, mods);
-                        itemHit = editRec->itemNo;
-                        dlg->needsUpdate = 1;
-                    } else if (keyChar == 0x20) {
-                        switch (editKind) {
-                        case 4:
-                            itemHit = editRec->itemNo;
-                            break;
-                        case 5:
-                        case 6:
-                            editRec->value = (editRec->value == 0);
-                            break;
-                        }
-                        dlg->needsUpdate = 1;
-                    } else if (keyChar == kUpArrowChar) {
-                        if (editKind == kListItem && editRec->value > 1) {
-                            editRec->value -= 1;
-                            dlg->needsUpdate = 1;
-                        }
-                    } else if (keyChar == kDownArrowChar) {
-                        if (editKind == kListItem) {
-                            if (editRec->value < ((DlgListRec *)editRec->data)->count) {
-                                editRec->value += 1;
-                                dlg->needsUpdate = 1;
-                            }
-                        }
-                    }
+                    FocusKey(dlg, keyChar, mods, &itemHit);
                     break;
                 }
             }
@@ -1395,453 +689,40 @@ void SetControlTextKeepSelection(ControlPtr ctl, const char *text)
     ctl->value = caret;
 }
 
-// FUNCTION: EVNOVA 0x004d0640
-void EditTextKey(ControlRecord *rec, int32_t key, int32_t mods)
-{
-    char buf[256];
-    char prefix[256];
-    char prefix3[256];
-    char prefix2[256];
-    char dest2[256];
-    char dest[256];
-    char dest3[256];
-    int32_t len;
-    int32_t pos;
-
-    GetControlText(rec, buf);
-    len = strlen(buf);
-    switch (key) {
-    case kUpArrowChar:
-        rec->minValue = 0;
-        if ((mods & shiftKey) == 0)
-            rec->maxValue = rec->minValue;
-        break;
-    case kLeftArrowChar:
-        if (rec->minValue > 0)
-            rec->minValue -= 1;
-        if ((mods & shiftKey) == 0)
-            rec->maxValue = rec->minValue;
-        break;
-    case kDownArrowChar:
-        rec->maxValue = len;
-        if ((mods & shiftKey) == 0)
-            rec->minValue = rec->maxValue;
-        break;
-    case kRightArrowChar:
-        if (rec->maxValue < len)
-            rec->maxValue += 1;
-        if ((mods & shiftKey) == 0)
-            rec->minValue = rec->maxValue;
-        break;
-    case kBackspaceChar:
-        if (rec->maxValue != rec->minValue) {
-            memmove(buf + rec->minValue, buf + rec->maxValue,
-                    len - rec->maxValue + 1);
-            SetControlTextKeepSelection(rec, buf);
-            rec->maxValue = rec->minValue;
-        } else if (rec->minValue > 0) {
-            if (rec->minValue > len)
-                rec->minValue = len;
-            if (rec->minValue == len) {
-                len -= 1;
-                buf[len] = 0;
-                SetControlTextKeepSelection(rec, buf);
-            } else {
-                strcpy(prefix, buf);
-                pos = rec->minValue - 1;
-                prefix[pos] = 0;
-                sprintf(dest, "%s%s", prefix, buf + rec->minValue);
-                SetControlTextKeepSelection(rec, dest);
-            }
-            rec->minValue -= 1;
-            rec->maxValue = rec->minValue;
-        }
-        break;
-    case kDeleteChar:
-        if (rec->maxValue != rec->minValue) {
-            memmove(buf + rec->minValue, buf + rec->maxValue,
-                    len - rec->maxValue + 1);
-            SetControlTextKeepSelection(rec, buf);
-            rec->maxValue = rec->minValue;
-        } else if (rec->minValue < len) {
-            if (rec->minValue < 0)
-                rec->minValue = 0;
-            if (rec->minValue == len - 1) {
-                len -= 1;
-                buf[len] = 0;
-                SetControlTextKeepSelection(rec, buf);
-            } else {
-                strcpy(prefix2, buf);
-                prefix2[rec->minValue] = 0;
-                sprintf(dest2, "%s%s", prefix2, buf + (rec->minValue + 1));
-                SetControlTextKeepSelection(rec, dest2);
-            }
-            rec->maxValue = rec->minValue;
-        }
-        break;
-    default:
-        if (!isprint(key))
-            break;
-        if (len >= 0xff)
-            break;
-        if (rec->maxValue != rec->minValue) {
-            memmove(buf + rec->minValue, buf + rec->maxValue,
-                    len - rec->maxValue + 1);
-            rec->maxValue = rec->minValue;
-        }
-        if (rec->minValue == 0) {
-            sprintf(dest3, "%c%s", key, buf);
-            SetControlTextKeepSelection(rec, dest3);
-        } else if (rec->minValue <= len) {
-            strcpy(prefix3, buf);
-            prefix3[rec->minValue] = 0;
-            sprintf(dest3, "%s%c%s", prefix3, key, buf + rec->minValue);
-            SetControlTextKeepSelection(rec, dest3);
-        } else {
-            sprintf(dest3, "%s%c", buf, key);
-            SetControlTextKeepSelection(rec, dest3);
-        }
-        rec->minValue += 1;
-        rec->maxValue = rec->minValue;
-        break;
-    }
-}
-
-/* optional fill, light top and left edges, dark bottom and right */
-// FUNCTION: EVNOVA 0x004d0a50
-void DrawBevel(Rect *r, const RGBColor *fill, const RGBColor *light,
-                  const RGBColor *dark)
-{
-    if (fill != NULL) {
-        RGBForeColor(fill);
-        PaintRect(r);
-    }
-    RGBForeColor(light);
-    MoveTo(r->left + 1, r->top + 1);
-    LineTo(r->right - 1, r->top + 1);
-    MoveTo(r->left + 1, r->top + 1);
-    LineTo(r->left + 1, r->bottom - 1);
-    RGBForeColor(dark);
-    MoveTo(r->right - 2, r->bottom - 2);
-    LineTo(r->left + 1, r->bottom - 1);
-    MoveTo(r->right - 2, r->bottom - 2);
-    LineTo(r->right - 1, r->top + 1);
-}
-
-/* the box of the text on baseline `bottom' */
-// FUNCTION: EVNOVA 0x004d0b70
-void MeasureTextBox(const char *text, int left, int bottom, Rect *box)
-{
-    int32_t width;
-    int32_t height;
-
-    width = MeasureCString(text);
-    height = MeasureWrappedText(text, strlen(text), width);
-    box->top = (bottom + 3) - height;
-    box->left = left;
-    box->bottom = bottom + 3;
-    box->right = left + width;
-}
-
-// FUNCTION: EVNOVA 0x004d0bd0
-void DrawDottedFrame(Rect *r)
-{
-    int at;
-    unsigned int n;
-
-    at = r->left;
-    n = 0;
-    if (at < r->right) {
-        do {
-            if ((n & 1) != 0) {
-                MoveTo(at, r->top);
-                LineTo(at + 1, r->top);
-                MoveTo(at, r->bottom);
-                LineTo(at + 1, r->bottom);
-            }
-            at = at + 1;
-            n = n + 1;
-        } while (at < r->right);
-    }
-    at = r->top;
-    n = 0;
-    if (at < r->bottom) {
-        do {
-            if ((n & 1) == 0) {
-                if (n == 9)     // BUG (all versions): never fires
-                    n = 0;
-            } else {
-                MoveTo(r->left, at);
-                LineTo(r->left, at + 1);
-                MoveTo(r->right, at);
-                LineTo(r->right, at + 1);
-            }
-            at = at + 1;
-            n = n + 1;
-        } while (at < r->bottom);
-    }
-    MoveTo(((Point *) r)[1].h - 1, ((Point *) r)[1].v - 1);
-    LineTo(((Point *) r)[1].h, ((Point *) r)[1].v);
-}
-
 /* a dialog's world, as it is drawn now, onto the screen at the dialog's place */
 static void ShowDialogOnScreen(DialogPtr dlg)
 {
     UI::Painter(UI::Surface::Screen()).Copy(UI::Surface::Dialog(dlg), dlg->portRect, dlg->bounds);
 }
 
-// FUNCTION: EVNOVA 0x004d0d00
+/* draws the dialog on its target (paper, an ink frame, its shown items in order), then its update proc, then
+   puts it on the screen; nothing for an invisible one */
 void DrawDialog(DialogPtr dlg)
 {
-    int32_t x;
-    int32_t i;
-    int32_t y;
-    char *shown;
     void (*updateProc)(void);
-    int32_t rightBound;
-    int32_t width;
-    int32_t rowWidth;
-    int32_t titleWidth;
-    ControlRecord *item;
-    DlgListRec *list;
-    int32_t row;
-    int32_t count;
-    int32_t rowY;
-    char *entry;
-    int32_t titleX;
-    int32_t titleY;
     CGrafPtr savedPort;
-    Rect sel;
-    Rect focus;
-    Rect bevel;
-    Rect focus2;
 
     if (dlg->visible != 0) {
         if (gWind == NULL)
             SetupWind();
         GetPort(&savedPort);
-        SetPort(dlg->port);
-        dlg->needsUpdate = 0;
-        RGBForeColor(&rgbBlack);
-        BackColor(&rgbWhite);
-        EraseRect(&dlg->portRect);
-        FrameRect(&dlg->portRect);
-
-        for (i = 0; i < dlg->itemCount; i++) {
-            item = (ControlRecord *)((char *)dlg->items + i * kDialogItemSize);
-            Rect box = item->box;
-            if (item->enabled == 0)
-                continue;
-            TextFace(1);
-            TextSize(0xc);
-            TextFont(0);
-            switch (item->kind) {
-            case kListItem: {
-                Rect label;
-                Rect value;
-
-                list = (DlgListRec *)item->data;
-                label.top = box.top;
-                label.left = box.left;
-                label.bottom = box.bottom;
-                label.right = box.right;
-                value.top = box.top;
-                value.left = box.left;
-                value.bottom = box.bottom;
-                value.right = box.right;
-                label.left += 100;
-                value.left += 5;
-                value.right = label.left;
-                EraseRect(&value);
-                RGBForeColor(&rgbBlack);
-                MoveTo(value.left, value.top + (CurrentGrafPort->txSize + 20) / 2 - 1);
-                DrawCString(list->title);
-
-                if (item->minValue == 0) {
-                    if (list->count <= 0) {
-                        shown = list->title;
-                    } else {
-                        shown = list->item[item->value - 1].text;
-                    }
-                    DrawBevel(&label, &bevelGray2, &bevelGray1, &bevelGray4);
-                    RGBForeColor(&rgbBlack);
-                    width = MeasureCString(shown) + 3;
-                    MoveTo(label.right - width,
-                           label.top + (CurrentGrafPort->txSize + 20) / 2 - 1);
-                    DrawCString(shown);
-                    if (dlg->editItem == item->itemNo) {
-                        focus.top = label.top;
-                        focus.left = label.left;
-                        focus.bottom = label.bottom;
-                        focus.right = label.right;
-                        InsetRect(&focus, 3, 3);
-                        focus.right -= 1;
-                        focus.bottom -= 1;
-                        DrawDottedFrame(&focus);
-                    }
-                } else {
-                    count = list->count;
-                    label.bottom = label.top + (count * 20);
-                    EraseRect(&label);
-                    DrawBevel(&label, &bevelGray2, &bevelGray1, &bevelGray4);
-                    RGBForeColor(&rgbBlack);
-                    for (row = 0; row < list->count; row++) {
-                        entry = list->item[row].text;
-                        rowWidth = MeasureCString(entry) + 3;
-                        rowY = row * 20;
-                        MoveTo(label.right - rowWidth,
-                               label.top + rowY + (CurrentGrafPort->txSize + 20) / 2 - 1);
-                        DrawCString(list->item[row].text);
-                        if (row == item->value - 1) {
-                            Rect hilite;
-
-                            hilite.left = label.left + 2;
-                            hilite.right = label.right - 2;
-                            hilite.top = label.top + rowY + 2;
-                            hilite.bottom = hilite.top + 0x12;
-                            InvertRect(&hilite);
-                        }
-                    }
-                }
-                break;
-            }
-            case kCheckBoxItem:
-            case kRadioButtonItem: {
-                bevel.top = box.top;
-                bevel.left = box.left;
-                bevel.bottom = box.bottom;
-                bevel.right = box.right;
-                bevel.right = bevel.left + 17;
-                bevel.bottom = bevel.top + 17;
-                if (item->value != 0) {
-                    DrawBevel(&bevel, &bevelGray2, &bevelGray4, &bevelGray1);
-                    RGBForeColor(&rgbWhite);
-                    MoveTo(bevel.left + 3, bevel.top + 3);
-                    LineTo(bevel.right - 3, bevel.bottom - 3);
-                    MoveTo(bevel.right - 3, bevel.top + 3);
-                    LineTo(bevel.left + 3, bevel.bottom - 3);
-                } else {
-                    DrawBevel(&bevel, &bevelGray2, &bevelGray1, &bevelGray4);
-                }
-                RGBForeColor(&rgbBlack);
-                FrameRect(&bevel);
-                if (item->data != NULL) {
-                    x = bevel.left + 20;
-                    y = (box.top + box.bottom) / 2 + 5;
-                    MoveTo(x, y);
-                    DrawCString((char *)item->data);
-                    if (item->itemNo == dlg->editItem) {
-                        Rect label;
-
-                        MeasureTextBox((char *)item->data, x, y, &label);
-                        DrawDottedFrame(&label);
-                    }
-                }
-                break;
-            }
-            case kButtonItem: {
-                if (item->value != 0) {
-                    DrawBevel(&box, &bevelGray3, &bevelGray4, &bevelGray1);
-                    RGBForeColor(&rgbBlack);
-                    FrameRect(&box);
-                    RGBForeColor(&rgbWhite);
-                } else {
-                    DrawBevel(&box, &bevelGray2, &bevelGray1, &bevelGray4);
-                    RGBForeColor(&rgbBlack);
-                    FrameRect(&box);
-                }
-                if (item->data != NULL) {
-                    titleWidth = MeasureCString((char *)item->data);
-                    titleY = CapsCenteredPenV(box.top, box.bottom);
-                    titleX = (box.right + box.left) / 2 - titleWidth / 2;
-                    MoveTo(titleX, titleY);
-                    DrawCString((char *)item->data);
-                    if (item->itemNo == dlg->editItem) {
-                        focus2.top = box.top;
-                        focus2.left = box.left;
-                        focus2.bottom = box.bottom;
-                        focus2.right = box.right;
-                        InsetRect(&focus2, 3, 3);
-                        focus2.right -= 1;
-                        focus2.bottom -= 1;
-                        DrawDottedFrame(&focus2);
-                    }
-                }
-                RGBForeColor(&rgbBlack);
-                break;
-            }
-            case kResourceControlItem:
-                break;
-            case kStaticTextItem:
-                if (item->data != NULL) {
-                    TETextBox(item->data, strlen((char *)item->data), &box, 0);
-                    if (item->itemNo == dlg->editItem)
-                        DrawDottedFrame(&box);
-                }
-                break;
-            case kEditTextItem: {
-                bevel.top = box.top;
-                bevel.left = box.left;
-                bevel.bottom = box.bottom;
-                bevel.right = box.right;
-                InsetRect(&bevel, -1, -1);
-                DrawBevel(&bevel, &rgbWhite, &bevelGray1, &rgbWhite);
-                RGBForeColor(&rgbBlack);
-                FrameRect(&box);
-                if (item->data != NULL) {
-                    Rect inner;
-
-                    MoveTo(box.left + 3, box.bottom - 3);
-                    inner.left = box.left + 3;
-                    inner.right = box.right - 3;
-                    inner.top = box.top + 3;
-                    inner.bottom = box.bottom;
-                    DrawTextRun(item->data, strlen((char *)item->data), &inner, 0, 0);
-                }
-                /* selection and caret in device pixels, from the measured device advances */
-                if (dlg->editItem == item->itemNo) {
-                    UI::Mapping map(CurrentGrafPort->pix);
-
-                    if (item->minValue < item->maxValue) {
-                        sel.top = (short)map.Y(box.top + 1);
-                        sel.left = (short)map.X(box.left + 1);
-                        sel.bottom = (short)map.Y(box.bottom - 1);
-                        sel.right = (short)map.X(box.right - 1);
-                        if (item->maxValue < strlen((char *)item->data)) {
-                            rightBound = sel.left + TextDeviceWidth((char *)item->data, item->maxValue);
-                            if (sel.right > rightBound)
-                                sel.right = (short)rightBound;
-                        }
-                        sel.left += TextDeviceWidth((char *)item->data, item->minValue);
-                        Scaled::InvertDeviceRect(sel);
-                    } else if (gCaretPhase != 0) {
-                        /* a pen-wide line, a logical pixel left of where the next glyph starts */
-                        sel.left = (short)(map.X(box.left + 2) + TextDeviceWidth((char *)item->data, item->minValue));
-                        sel.right = (short)(sel.left + map.X(box.left + 2 + CurrentGrafPort->pnSize.h)
-                                            - map.X(box.left + 2));
-                        sel.top = (short)map.Y(box.top + 3);
-                        sel.bottom = (short)map.Y(box.bottom - 4 + CurrentGrafPort->pnSize.v);
-                        if (sel.left < map.X(box.right - 3))
-                            Scaled::FillDeviceRect(sel, CurrentGrafPort->foreColor);
-                    }
-                }
-                break;
-            }
-            case kIconItem:
-                nv_BlitImageOr(&box, (Image_t *)item->data);
-                break;
-            case kPictureItem:
-                DrawPicHandle((PicHandle)item->data, &box);
-                break;
-            }
-        }
-
-        /* the controls, drawn on the port's pixels, lie under what the update proc draws */
-        UI::Painter(UI::Surface::Dialog(dlg)).OwnPixels();
         updateProc = (void (*)(void))dlg->updateProc;
-        if (updateProc != NULL)
-            updateProc();
+        {
+            UI::Painter p(UI::Surface::Dialog(dlg));
 
+            dlg->needsUpdate = 0;
+            p.Fill(dlg->portRect, dlg->items->colours.paper);
+            p.Frame(dlg->portRect, dlg->items->colours.ink);
+            for (int32_t i = 1; i <= dlg->items->Count(); i++) {
+                ControlRecord *item = dlg->items->At(i);
+                if (item->enabled != 0)
+                    item->Draw(p);
+            }
+            RGBForeColor(&rgbBlack);
+            BackColor(&rgbWhite);
+            if (updateProc != NULL)
+                updateProc();
+        }
         ShowDialogOnScreen(dlg);
         SetPort(savedPort);
         ScreenEndScene();
@@ -1849,26 +730,25 @@ void DrawDialog(DialogPtr dlg)
 }
 
 /* the first `count' dialogs of the stack drawn and shown, the first opened first; invisible ones skipped */
-static void DrawStack(int count)
+static void DrawStack(size_t count)
 {
-    for (int i = 0; i < count; i++)
+    for (size_t i = 0; i < count && i < gDialogStack.size(); i++)
         DrawDialog(gDialogStack[i]);
 }
 
 void DrawDialogs(void)
 {
-    DrawStack(gDialogCount);
+    DrawStack(gDialogStack.size());
 }
 
 // FUNCTION: EVNOVA 0x004d16f0
 void nv_UpdateDialogWindow(int all)
 {
     DialogPtr dlg;
-    int i;
     DialogPtr cur;
 
     if (all != 0) {
-        for (i = 0; i < gDialogCount; i++) {
+        for (size_t i = 0; i < gDialogStack.size(); i++) {
             dlg = gDialogStack[i];
             if (dlg->visible != 0)
                 ShowDialogOnScreen(dlg);
@@ -1915,7 +795,8 @@ void RedrawDialogs(int all)
         MainScreenUpdate(1);
     else if (gSpriteWorld != NULL)
         RefreshSAT();
-    DrawStack(all != 0 ? gDialogCount : gDialogCount - 1);
+    if (!gDialogStack.empty())
+        DrawStack(all != 0 ? gDialogStack.size() : gDialogStack.size() - 1);
 }
 
 // FUNCTION: EVNOVA 0x004d1890
@@ -1926,12 +807,9 @@ void SetDialogVisible(DialogPtr dlg, unsigned char value)
     ScreenEndScene();
 }
 
-/* its pixels resized with it */
-// FUNCTION: EVNOVA 0x004d18b0
+/* a new target at the new size, black until the dialog is drawn again */
 void SizeDialogWindow(DialogPtr dlg, short width, short height, char update)
 {
-    CGrafPtr gw;
-
     if (dlg->portRect.right == width && dlg->portRect.bottom == height)
         return;
     dlg->bounds.right = dlg->bounds.left + width;
@@ -1941,13 +819,6 @@ void SizeDialogWindow(DialogPtr dlg, short width, short height, char update)
     dlg->portRect.bottom = dlg->bounds.bottom;
     dlg->portRect.right = dlg->bounds.right;
     OffsetRect(&dlg->portRect, -dlg->bounds.left, -dlg->bounds.top);
-    gw = dlg->port;
-    gw->pix.width = width;
-    gw->pix.height = height;
-    free(gw->pixels);
-    gw->pixels = NewPortPixels(gw->pix.width, gw->pix.height, gw->pix.pixelSize);
-    gw->pix.baseAddr = gw->pixels;
-    gw->pix.rowBytes = (gw->pix.width * gw->pix.pixelSize + 31) / 32 * 4;     /* rows padded (NewPortPixels) */
     dlg->port->pix.bounds.right = dlg->port->pix.bounds.left + width;
     dlg->port->pix.bounds.bottom = dlg->port->pix.bounds.top + height;
     dlg->port->pix.width = width;
@@ -1955,7 +826,7 @@ void SizeDialogWindow(DialogPtr dlg, short width, short height, char update)
     dlg->gwBounds.right = dlg->gwBounds.left + width;
     dlg->gwBounds.bottom = dlg->gwBounds.top + height;
     UI::ScaleUIPort(dlg->port);
-    MakeDialogCanvas(dlg);
+    UI::Canvas::MakeNewTarget(dlg->port);
     if (update)
         dlg->needsUpdate = 1;
 }

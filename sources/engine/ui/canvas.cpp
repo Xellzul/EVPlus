@@ -220,7 +220,8 @@ void TrimScratch(bool (*waiting)(const void *))
 /* the layout's glyphs as parts of the atlas in the text's colour */
 class GlyphSink : public TextLayout::Sink {
 public:
-    GlyphSink(Canvas &canvas, const RGBColor &ink) : canvas(canvas), ink(ink) {}
+    GlyphSink(Canvas &canvas, const RGBColor &ink, const Rect *deviceClip = nullptr)
+        : canvas(canvas), ink(ink), deviceClip(deviceClip) {}
 
     void Glyph(const RasterGlyph &glyph, int x, int baseline, const RGBColor *colour,
                const TextLayout::Clip &clip) override
@@ -232,6 +233,13 @@ public:
         int t = std::max(top, clip.top);
         int r = std::min(left + glyph.width, clip.right);
         int b = std::min(top + glyph.height, clip.bottom);
+
+        if (deviceClip != nullptr) {
+            l = std::max<int>(l, deviceClip->left);
+            t = std::max<int>(t, deviceClip->top);
+            r = std::min<int>(r, deviceClip->right);
+            b = std::min<int>(b, deviceClip->bottom);
+        }
 
         if (l >= r || t >= b || !GlyphAtlas::Find(glyph, &place))
             return;
@@ -251,6 +259,7 @@ public:
 private:
     Canvas &canvas;
     RGBColor ink;
+    const Rect *deviceClip;         /* device pixels the glyphs are kept to, or none */
 };
 
 } // namespace
@@ -565,6 +574,11 @@ void Canvas::Fill(const Rect &r, const RGBColor &colour)
     AddFill(d.left, d.top, d.right, d.bottom, colour, 255);
 }
 
+void Canvas::FillDevice(const Rect &device, const RGBColor &colour)
+{
+    AddFill(device.left, device.top, device.right, device.bottom, colour, 255);
+}
+
 void Canvas::Clear(const Rect &r)
 {
     Rect d = Mapping(port->pix).DeviceRect(r);
@@ -824,15 +838,16 @@ void Canvas::Picture(const Image_t *pic, const Rect &dst)
     AddImage(Art::Picture(pic, Width(d), Height(d)), NULL, NULL, d, kPlatBlendCopy, false);
 }
 
-/* an unscaled port stretches no icon: one of another size is not drawn */
-void Canvas::Icon(const Image_t *icon, const Rect &dst)
+/* on an unscaled port an icon whose size differs from dst is skipped, unless fit stretches it */
+void Canvas::Icon(const Image_t *icon, const Rect &dst, IconFit fit)
 {
     Mapping map(port->pix);
     Rect d = map.DeviceRect(dst);
 
     if (icon == NULL)
         return;
-    if (!map.Scaled() && (Width(dst) != (int)icon->Width || Height(dst) != (int)icon->Height))
+    bool sameSize = Width(dst) == (int)icon->Width && Height(dst) == (int)icon->Height;
+    if (fit == IconFit::ExactSize && !map.Scaled() && !sameSize)
         return;
     AddImage(Art::Icon(icon, Width(d), Height(d)), NULL, NULL, d, kPlatBlendMix, false);
 }
@@ -913,11 +928,6 @@ void Canvas::ComposeTarget(CGrafPtr from, const Rect &src, const Rect &dst)
     work.resize((size_t)Width(d) * Height(d));
     Art::Stretch(whole.data(), rows.w, rows.h, all, work.data(), Width(d), Height(d));
     Compose(work.data(), Width(d), d);
-}
-
-void Canvas::OwnPixels()
-{
-    CopyPixels(port->pix, NULL, port->pix.bounds, port->pix.bounds, port->pix.bounds, kPlatBlendCopy);
 }
 
 /* a port's 16-bit pixels brought to the logical size and laid into the composition */
@@ -1026,11 +1036,11 @@ void Canvas::Sprite(DrawProcPtr draw, const SWFrameRec *sprite, const Rect &src,
 /* -- text ---------------------------------------------------------------------------------------------------- */
 
 void Canvas::Text(const TextLayout::Setup &setup, TextLayout::Pen &pen, const void *text, uint32_t length,
-                  const RGBColor &colour)
+                  const RGBColor &colour, const Rect *clip, const Rect *deviceClip)
 {
-    GlyphSink sink(*this, colour);
+    GlyphSink sink(*this, colour, deviceClip);
 
-    TextLayout::Draw(&sink, Mapping(port->pix), setup, text, length, NULL, false, 0, NULL, 0, pen);
+    TextLayout::Draw(&sink, Mapping(port->pix), setup, text, length, clip, false, 0, NULL, 0, pen);
 }
 
 int Canvas::TextWrapped(const TextLayout::Setup &setup, const Rect &box, const void *text, uint32_t length,

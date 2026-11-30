@@ -61,6 +61,16 @@ void ToPascal(const std::string &text, unsigned char (&out)[256])
         out[len + 1] = 0;
 }
 
+std::string FromPascalToNul(const unsigned char *p)
+{
+    return std::string((const char *)p + 1, strnlen((const char *)p + 1, p[0]));
+}
+
+bool IsListedResourceName(const unsigned char *pascalName)
+{
+    return pascalName[0] != 0 && pascalName[1] != '.';
+}
+
 std::string UpToNul(const std::string &text, size_t maxLen)
 {
     size_t len = text.size() < maxLen ? text.size() : maxLen;

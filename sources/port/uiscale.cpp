@@ -103,7 +103,7 @@ int Mapping::LogicalY(int device) const
 
 namespace {
 
-/* an offscreen port's pixels made anew at a device size; its bounds stay logical */
+/* sets an offscreen port to a device size; its bounds stay logical and any pixels it has are made anew */
 void ResizePixels(CGrafPtr port, int width, int height)
 {
     constexpr int kRowAlignBits = 32;
@@ -111,10 +111,12 @@ void ResizePixels(CGrafPtr port, int width, int height)
 
     if (port->offscreen == 0)
         return;
-    free(port->pixels);
     port->pix.width = width;
     port->pix.height = height;
     port->pnDeviceOffset = 0;                  /* the pen's device remainder belonged to the old size */
+    if (port->pixels == NULL)
+        return;
+    free(port->pixels);
     port->pixels = NewPortPixels(width, height + 1, depth);
     port->pix.baseAddr = port->pixels;
     port->pix.rowBytes = (width * depth + kRowAlignBits - 1) / kRowAlignBits * (kRowAlignBits / 8);

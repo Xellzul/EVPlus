@@ -14,17 +14,7 @@ typedef struct Point {
 } Point;
 
 typedef struct CGrafPort *CWindowPtr;
-typedef struct ControlRecord {
-    int32_t kind;
-    int32_t itemNo;
-    int32_t value;
-    int32_t minValue;
-    int32_t maxValue;
-    Rect box;
-    void *data;
-    DialogPtr owner;
-    Boolean enabled;
-} ControlRecord;
+struct ControlRecord;                       /* dialogitems.h */
 typedef struct ControlRecord *ControlPtr;
 /* the Toolbox names the port's records answer to */
 typedef ControlPtr ControlRef;
@@ -286,6 +276,7 @@ typedef struct ScrollRec {
     Boolean drawIt;
 } ScrollRec;
 
+class DialogItems;                          /* dialogitems.h */
 typedef struct DialogRecord {
     CGrafPtr port;
     Rect gwBounds;
@@ -295,7 +286,7 @@ typedef struct DialogRecord {
     int32_t editItem;
     int32_t defaultItem;
     int32_t cancelItem;
-    void *items;
+    DialogItems *items;             /* owned; deleted by DisposeDialog */
     void *updateProc;
     void *eventProc;
     int32_t needsUpdate;
@@ -328,6 +319,10 @@ extern unsigned char *CtoPstr(char *str);
 #define kBlue555  0x001f
 #define kGreen555 0x03e0
 #define kPictType 0x50494354   /* 'PICT' */
+constexpr uint32_t kDLOGType = 0x444c4f47;     /* 'DLOG' */
+constexpr uint32_t kDITLType = 0x4449544c;     /* 'DITL' */
+constexpr uint32_t kCNTLType = 0x434e544c;     /* 'CNTL' */
+constexpr uint32_t kMENUType = 0x4d454e55;     /* 'MENU' */
 #define kSoundType 0x736e6420  /* 'snd ' */
 #define kStringType 0x53545220 /* 'STR ' */
 #define kStringListType 0x53545223UL /* 'STR#' */
@@ -369,12 +364,6 @@ extern void InitDataFiles(void);
 extern void MakeAlias(const char *path);
 extern short EVOpenResourceFile(const char *path);
 extern void SwapEndianByDescriptor(unsigned char *data, unsigned short *desc);
-extern void LoadMenuListItem(ControlRecord *rec, int32_t menuID, unsigned char *promptTitle,
-                         int32_t resType);
-extern void LoadControlResource(ControlRecord *rec, uint32_t resID);
-extern int32_t PopUpListSelect(DialogPtr dlg, ControlRecord *rec);
-extern void EditTextKey(ControlRecord *rec, int32_t key, int32_t mods);
-void DrawBevel(Rect *r, const RGBColor *fill, const RGBColor *light, const RGBColor *dark);
 extern void LUpdate(void *list);
 extern void WinGameActivate(int on);
 extern void WinGameMinimized(void);
@@ -411,14 +400,21 @@ extern void GetMouse(Point *pt);
 extern DialogPtr GetNewDialog(short dlogID, DialogUpdateProc updateProc,
                               DialogEventProc eventProc);
 
-/* one item of NewDialogFromItems, as a DITL holds it */
-#define kDitlUserItem       0
-#define kDitlButton         4
-#define kDitlCheckBox       5
-#define kDitlStaticText     8
-#define kDitlEditText       0x10
-#define kDitlPicture        0x40
+/* a dialog item's kind, numbered as a DITL numbers it; other values are kept as read */
+enum class ItemKind : unsigned char {
+    User = 0, Help = 1, Button = 4, CheckBox = 5, Radio = 6, Control = 7, StaticText = 8,
+    EditText = 0x10, Icon = 0x20, Picture = 0x40,
+};
 
+/* the kinds of a NewDialogFromItems item, as its byte */
+constexpr unsigned char kDitlUserItem = static_cast<unsigned char>(ItemKind::User);
+constexpr unsigned char kDitlButton = static_cast<unsigned char>(ItemKind::Button);
+constexpr unsigned char kDitlCheckBox = static_cast<unsigned char>(ItemKind::CheckBox);
+constexpr unsigned char kDitlStaticText = static_cast<unsigned char>(ItemKind::StaticText);
+constexpr unsigned char kDitlEditText = static_cast<unsigned char>(ItemKind::EditText);
+constexpr unsigned char kDitlPicture = static_cast<unsigned char>(ItemKind::Picture);
+
+/* one item of NewDialogFromItems, as a DITL holds it */
 typedef struct DialogItemSpec {
     unsigned char kind;             /* kDitl* */
     short top;
@@ -475,7 +471,6 @@ extern void UnsetGWorldContainer(GWorldContainer *gwc);
 extern void SetRect(Rect *r, int left, int top, int right, int bottom);
 extern Boolean StillDown(void);
 extern void SysBeep(short duration);
-extern void TETextBox(const void *text, int32_t length, Rect *box, short just);
 extern int MeasureWrappedText(const char *text, int byteCount, int width);
 extern int TextLineHeight(void);
 extern void NumToString(int32_t value, unsigned char *str);
@@ -483,6 +478,8 @@ extern void QDGetPictureBounds(PicHandle pic, Rect *r);
 extern void DisposeGWorld(CGrafPtr port);
 extern void DebugStr(const char *message);
 extern void GetMenuItemText(ControlPtr ctl, int index, unsigned char *text);
+extern void GetMenuItemCText(ControlPtr ctl, int index, char *text);
+extern int32_t CountMenuItems(ControlPtr ctl);
 extern void *GetGDevice(void);
 extern void GetListCellRect(Rect *box, Point cell, ScrollRec **h);
 extern Boolean LClick(Point where, short modifiers, ScrollRec **h);
@@ -513,7 +510,6 @@ extern SWFrameRec *floatingMapFrame;
 extern void *gClickDialog;
 extern void *gClickItem;
 extern uint32_t gClickTime;
-extern int32_t gDialogCount;
 extern DialogPtr gCurDialog;
 extern SpriteWorldPtr gSpriteWorld;
 

@@ -30,6 +30,8 @@ std::string FromNameField(const C (&field)[N])
 std::string FromField(const char *field, size_t fieldSize);
 /* text as a Pascal string, cut to 255 bytes */
 void ToPascal(const std::string &text, unsigned char (&out)[256]);
+/* the p[0] bytes after the length byte, up to the first NUL */
+std::string FromPascalToNul(const unsigned char *p);
 /* the bytes before text's first NUL, at most maxLen */
 std::string UpToNul(const std::string &text, size_t maxLen = std::string::npos);
 /* printf into a std::string; game or plug-in text goes in only as a %s argument, never as fmt */
@@ -69,6 +71,9 @@ void CopyPascalNameSigned(char *dst, const unsigned char *src, size_t count);
 void PascalToCBuffer(char *dst, size_t dstSize, const unsigned char *src);
 
 /* -- resources, numbers, dates -- */
+
+/* a resource name that lists show: not empty and not starting with '.' */
+bool IsListedResourceName(const unsigned char *pascalName);
 
 /* entry `index' of STR# `list' up to an embedded NUL; empty when the list or entry is missing */
 std::string IndString(int list, int index);
