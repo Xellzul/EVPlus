@@ -1,28 +1,60 @@
 # Escape Velocity Plus
 
-## Build (clang)
+## Build
 
-You need CMake, Ninja, and `sh`, `make`, `xz` for the first configure. Windows (cross-built): llvm-mingw (default
-`/opt/llvm-mingw`). Linux: clang and fontconfig. macOS (Apple silicon, built on a Mac): the Xcode command line tools.
+Needs CMake 3.24+, Ninja, `sh`, `make` and `xz`. The first configure downloads and builds SDL 3, FFmpeg, FreeType
+and yyjson.
 
-`cmake --preset windows` then `cmake --build build/windows` -> `build/windows/evnova64.exe` + FFmpeg DLLs
+| Platform | Build on | Compiler and extras |
+|---|---|---|
+| Linux | Linux | clang, `pkg-config`, fontconfig and SDL's X11/Wayland/audio headers (see below) |
+| Windows | Linux (cross-build) | [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) in `/opt/llvm-mingw` |
+| macOS (Apple silicon) | a Mac | Xcode command line tools, Ninja from Homebrew (`brew install ninja`) |
 
-`cmake --preset linux` then `cmake --build build/linux` -> `build/linux/evnova64` + FFmpeg libraries
+```sh
+cmake --preset linux      # or: windows, macos
+cmake --build build/linux
+```
 
-`cmake --preset macos` then `cmake --build build/macos` -> `build/macos/evnova64` + FFmpeg libraries
+The game and its libraries end up in `build/<preset>/` (`evnova64`, or `evnova64.exe` on Windows).
 
-The first configure of each downloads the pinned releases into `build/downloads` (FFmpeg 9.0.2, SDL 3.4.20,
-FreeType 2.14.3 for the text, yyjson 0.13.0 for the preferences) and builds them into that build's folder.
-Offline: pass `-DFFMPEG_TARBALL=/path/to/ffmpeg-9.0.2.tar.xz`, `-DSDL3_TARBALL=/path/to/SDL3-3.4.20.tar.gz`,
-`-DFREETYPE_TARBALL=/path/to/freetype-2.14.3.tar.xz`, `-DYYJSON_TARBALL=/path/to/yyjson-0.13.0.tar.gz`.
-Other options: `-DLLVM_MINGW=/path/to/llvm-mingw`, `-DFFMPEG_ROOT=/path/to/ffmpeg`, `-DSDL3_ROOT=/path/to/sdl3`,
-`-DFREETYPE_ROOT=/path/to/freetype`.
+<details>
+<summary>Linux packages (Debian/Ubuntu)</summary>
 
-Run the program from the game's folder (the one with `Nova Files`), its libraries beside it.
+```sh
+sudo apt install cmake ninja-build clang make xz-utils pkg-config libfontconfig-dev \
+  libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev \
+  libxkbcommon-dev libwayland-dev wayland-protocols libdecor-0-dev \
+  libegl-dev libgl-dev libgles-dev libdrm-dev libgbm-dev \
+  libasound2-dev libpulse-dev libpipewire-0.3-dev libdbus-1-dev libudev-dev
+```
+
+</details>
+
+<details>
+<summary>Build options</summary>
+
+| Option | Use |
+|---|---|
+| `-DLLVM_MINGW=/path` | llvm-mingw somewhere other than `/opt/llvm-mingw` |
+| `-DFFMPEG_TARBALL=/path/ffmpeg-9.0.2.tar.xz` | offline: use this file instead of downloading |
+| `-DSDL3_TARBALL=/path/SDL3-3.4.20.tar.gz` | offline |
+| `-DFREETYPE_TARBALL=/path/freetype-2.14.3.tar.xz` | offline |
+| `-DYYJSON_TARBALL=/path/yyjson-0.13.0.tar.gz` | offline |
+| `-DFFMPEG_ROOT=/path`, `-DSDL3_ROOT=/path`, `-DFREETYPE_ROOT=/path` | use an installed library instead of building it |
+
+</details>
+
+## Run
+
+You need the files of the Windows (Community Edition) version of EV Nova: `Nova.rez`, `Nova Files` and
+`Nova Plug-ins`. Copy the program and its libraries into that folder and start it there. On macOS the game folder is
+the one that holds the app.
 
 ## Docs
 
 - [GameBaseSettings.json](Docs/GameBaseSettings.md): gameplay numbers a scenario can change
+- [Cheats](Docs/Cheats.md): debug keys
 
 ## Credits:
 andrews05 for CE patches - https://github.com/andrews05/EV-Nova-CE
