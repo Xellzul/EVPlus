@@ -1,6 +1,7 @@
 /* gamepaths.cpp -- where the game's files are (gamepaths.h): the program's, preferences and game folders,
    and joining paths */
 #include <stdio.h>
+#include "burger.h"
 #include "gamepaths.h"
 #include "macport.h"
 #include "platform.h"
@@ -58,7 +59,8 @@ static int PrefsFolder(char *folder, int size)
 }
 #endif
 
-/* The folder `opened' names, or the one holding a file; "" when nothing is there. Leaves the current folder there. */
+/* The folder `opened' names, or the one holding a .nplay; "" for anything else (other files keep the program's
+   folder, as CE). Leaves the current folder there. */
 static std::string OpenedFolder(const char *opened)
 {
     char folder[kPlatPathMax];
@@ -69,6 +71,8 @@ static std::string OpenedFolder(const char *opened)
     if (opened[0] == 0 || PlatPathKind(opened, NULL) == kPlatNothing)
         return "";
     if (!PlatSetCurrentFolder(opened)) {
+        if (stricmp(GetFileExtension(PathTail(opened)), "nplay") != 0)
+            return "";
         for (i = 0; i < parent.size(); i++) {
 #ifdef _WIN32
             if (IsSeparator(parent[i]) || (i == 1 && parent[i] == ':'))  /* "C:x.nplay" = C:'s current folder */
