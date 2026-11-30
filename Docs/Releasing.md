@@ -100,8 +100,5 @@ Only when Release Please is broken.
 
 Release Please adds the new section on top when the release pull request is merged. It doesn't change older
 sections. Keep every section under a `## ` version heading like the one above, with nothing between the title and
-the newest version.
-
-One exception, once: the `## Unreleased` section holds the hand-written lines from before Release Please. The first
-release's section lands below it. After that release, move those lines into it and delete the `## Unreleased`
-heading (`docs: move unreleased lines into 0.2.0`).
+the newest version: Release Please inserts the new section right above the newest version heading, below anything
+there (GitHub Actions checks this).

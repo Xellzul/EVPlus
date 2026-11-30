@@ -71,6 +71,15 @@ jobs:
               echo "::warning title=Commit message::$(git log -1 --format='%h %s' "$c") -- needs a type, e.g. 'fix: ...' (Docs/Releasing.md)"
             fi
           done
+      # Release Please puts a new version's section below anything between the title and the newest version
+      - name: Check CHANGELOG.md
+        run: |
+          first=$(grep -m1 '^## ' CHANGELOG.md || true)
+          stray=$(awk '/^## /{exit} NR > 1 && NF' CHANGELOG.md)
+          if [ -n "$stray" ] || [ "${first#'## ['}" = "$first" ]; then
+            echo "::error file=CHANGELOG.md,title=Changelog::only blank lines may sit between the title and the newest version heading '## [X.Y.Z](...)' (Docs/Releasing.md)"
+            exit 1
+          fi
 
   build:
     needs: release-please
