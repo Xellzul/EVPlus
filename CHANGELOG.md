@@ -15,6 +15,13 @@
 - Hypergate and wormhole arrivals explore the system and its nebulae like a jump
 - `GameBaseSettings.json` in the game folder (optional) changes gameplay rules: fuel per jump, landing, afterburner, prices, escorts, legal record spread, spawn odds, AI tuning and more; without it the game is unchanged
 
+## [0.2.0](https://github.com/Xellzul/EVPlus/compare/v0.1.5...v0.2.0) (2026-11-30)
+
+
+### Features
+
+* show the version in the main menu; nightly builds and Release Please releases ([96fd737](https://github.com/Xellzul/EVPlus/commit/96fd7375dda818869848e29058336ba04ed72cbe))
+
 ## [0.1.5](https://github.com/Xellzul/EVPlus/releases/tag/v0.1.5) (2026-11-27)
 
 - Jump flash is always shown
