@@ -10,6 +10,7 @@
 #include "crashlog.h"
 #include "ships.h"
 #include "viewscale.h"
+#include "buildversion.h"
 #include "screen.h"
 #include "uiscale.h"
 #include "space.h"
@@ -194,7 +195,7 @@ void MainScreenIdle(void)
     }
 }
 
-#define kVersionText        "Escape Velocity Plus vDEV 1"
+#define kVersionName        "EV Plus "
 #define kVersionGrey        0x8000
 #define kVersionLeft        5
 #define kVersionRaise       6           /* baseline above the backdrop's bottom edge */
@@ -203,8 +204,9 @@ void MainScreenIdle(void)
 static void DrawVersion(void)
 {
     const RGBColor grey = { kVersionGrey, kVersionGrey, kVersionGrey };
+    std::string text = std::string(kVersionName) + BuildVersion();
 
-    UI::Painter(UI::Surface::Load()).Text(kVersionLeft, loadPort.bounds.bottom - kVersionRaise, kVersionText,
+    UI::Painter(UI::Surface::Load()).Text(kVersionLeft, loadPort.bounds.bottom - kVersionRaise, text,
                                           { UI::Style::Version, grey });
 }
 

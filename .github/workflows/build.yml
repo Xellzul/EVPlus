@@ -1,5 +1,9 @@
-# Builds the game for Windows, Linux and macOS (Apple silicon) on every push and pull request, and makes a
-# GitHub Release from a pushed tag "v*". No game data here: the builds are not run.
+# Builds the game for Windows, Linux and macOS (Apple silicon) on every push and pull request (Docs/Releasing.md):
+# - a push to main: Release Please updates its release pull request; when that pull request was just merged, the
+#   release it made gets the builds, otherwise the builds replace the `nightly` pre-release;
+# - a pushed tag "v*" (by hand): a release with the builds;
+# - run by hand with a tag: the builds of that release are made again; without a tag: the nightly again.
+# No game data here: the builds are not run.
 name: build
 
 on:
@@ -8,15 +12,70 @@ on:
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Rebuild the downloads of this release (e.g. v0.2.0); empty = rebuild the nightly'
+        required: false
+        default: ''
 
 permissions:
   contents: read
+
+# a newer push to a pull request replaces its older run; runs on main and tags always finish (a cancelled run could
+# leave a release without its downloads)
+concurrency:
+  group: build-${{ inputs.tag || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   LLVM_MINGW_TAG: '20260826'           # the llvm-mingw release the Windows build uses (UCRT)
 
 jobs:
+  release-please:
+    if: >-
+      github.repository == 'Xellzul/EVPlus' && github.ref == 'refs/heads/main'
+      && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' && !inputs.tag)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    outputs:
+      release_created: ${{ steps.rp.outputs.release_created }}
+      tag_name: ${{ steps.rp.outputs.tag_name }}
+      version: ${{ steps.rp.outputs.version }}
+    steps:
+      - id: rp
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7   # v5.0.0
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  # commit messages should be Conventional Commits (.githooks/commit-msg); only a warning here
+  commits:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Check commit messages
+        env:
+          BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          AFTER: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then range="$BEFORE..$AFTER"; else range="-1 $AFTER"; fi
+          for c in $(git rev-list $range); do
+            git log -1 --format=%B "$c" > "$RUNNER_TEMP/msg"
+            if ! sh .githooks/commit-msg "$RUNNER_TEMP/msg" 2>/dev/null; then
+              echo "::warning title=Commit message::$(git log -1 --format='%h %s' "$c") -- needs a type, e.g. 'fix: ...' (Docs/Releasing.md)"
+            fi
+          done
+
   build:
+    needs: release-please
+    # also when Release Please was skipped (pull requests, tags) or failed (then: no release, a nightly)
+    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
@@ -29,8 +88,21 @@ jobs:
             os: macos-15
     runs-on: ${{ matrix.os }}
     name: ${{ matrix.preset }}
+    env:
+      # the tag being released, if any: just made by Release Please, pushed by hand, or asked for by hand
+      RELEASE_TAG: ${{ needs.release-please.outputs.release_created == 'true' && needs.release-please.outputs.tag_name || startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.tag || '' }}
     steps:
+      # the whole history and the tags: the version comes from them (cmake/version.cmake)
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+          fetch-depth: 0
+
+      - name: Release at this commit
+        if: env.RELEASE_TAG == '' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh .github/release-at-head.sh
 
       - name: Tools (Linux host)
         if: runner.os == 'Linux'
@@ -77,7 +149,11 @@ jobs:
           key: libs-${{ matrix.preset }}-${{ steps.libs.outputs.key }}${{ matrix.preset == 'windows' && format('-{0}', env.LLVM_MINGW_TAG) || '' }}
 
       - name: Configure
-        run: cmake --preset ${{ matrix.preset }}
+        run: |
+          if [ -n "$RELEASE_TAG" ]; then channel=release
+          elif [ "${{ github.event_name }}" = pull_request ]; then channel=pr
+          else channel=nightly; fi
+          EVPLUS_CHANNEL=$channel cmake --preset ${{ matrix.preset }}
 
       - name: Build
         run: cmake --build build/${{ matrix.preset }}
@@ -85,6 +161,17 @@ jobs:
       - name: Show the logs of the library builds
         if: failure()
         run: cat build/${{ matrix.preset }}/*-build.log 2>/dev/null || true
+
+      # EVPLUS_VERSION, EVPLUS_SHORT_VERSION, EVPLUS_BUILD as the build made them; a release must be its tag's version
+      - name: Version
+        run: |
+          cat build/${{ matrix.preset }}/version/evplus_version.env >> "$GITHUB_ENV"
+          . build/${{ matrix.preset }}/version/evplus_version.env
+          echo "version $EVPLUS_VERSION"
+          if [ -n "$RELEASE_TAG" ] && [ "$EVPLUS_VERSION" != "${RELEASE_TAG#v}" ]; then
+            echo "::error::the build says $EVPLUS_VERSION, the release is $RELEASE_TAG"
+            exit 1
+          fi
 
       - name: Package
         run: |
@@ -94,13 +181,12 @@ jobs:
           case ${{ matrix.preset }} in
             windows) cp evnova64.exe *.dll "../../$out/" ;;
             linux)   cp evnova64 *.so.* "../../$out/" ;;
-            macos)   ver=0.0.0
-                     case "$GITHUB_REF" in refs/tags/v*) ver=${GITHUB_REF_NAME#v} ;; esac
-                     sh ../../cmake/make-macos-app.sh . "../../$out" "$ver" ;;
+            macos)   sh ../../cmake/make-macos-app.sh . "../../$out" "$EVPLUS_SHORT_VERSION" "$EVPLUS_BUILD" ;;
           esac
           cp FFmpeg-COPYING.LGPLv2.1.txt "../../$out/"
           cd ../..
           cp README.md CHANGELOG.md dist/GameBaseSettings.json "$out/"
+          echo "$EVPLUS_VERSION" > "$out/VERSION.txt"
           if [ ${{ matrix.preset }} = macos ]; then
             # ditto keeps the app's signature and attributes, which tar from a Linux-style archive can lose
             ditto -c -k --keepParent "$out" "$out.zip"
@@ -114,26 +200,108 @@ jobs:
           path: evplus-${{ matrix.preset }}.${{ matrix.preset == 'macos' && 'zip' || 'tar.gz' }}
           if-no-files-found: error
 
-      # the FFmpeg source the builds were made from, published with a release (LGPL)
+      # the FFmpeg source the builds were made from, published with every release and nightly (LGPL)
       - uses: actions/upload-artifact@v7
-        if: matrix.preset == 'linux' && startsWith(github.ref, 'refs/tags/v')
+        if: matrix.preset == 'linux' && github.event_name != 'pull_request'
         with:
           name: ffmpeg-source
           path: build/downloads/ffmpeg-*.tar.xz
           if-no-files-found: error
 
-  release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+  # the builds go to the release (when there is one) or to the nightly; only when all three built
+  publish:
+    needs: [release-please, build]
+    if: >-
+      !cancelled() && needs.build.result == 'success' && github.event_name != 'pull_request'
+      && github.repository == 'Xellzul/EVPlus'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ needs.release-please.outputs.release_created == 'true' && needs.release-please.outputs.tag_name || startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.tag || '' }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+          fetch-depth: 0
+
+      - name: Release at this commit
+        if: env.RELEASE_TAG == ''
+        run: sh .github/release-at-head.sh
+
+      # outside the checkout: the repository has its own dist/ folder
       - uses: actions/download-artifact@v8
         with:
-          path: dist
+          path: ${{ runner.temp }}/assets
           merge-multiple: true
+
+      # the three builds must be one version, and a release's builds that release (a run on main can find its commit
+      # tagged and released by hand only after its builds were made as a nightly: then it stays a nightly)
+      - name: Builds' version
+        run: |
+          a=$RUNNER_TEMP/assets
+          linux=$(tar -xzOf "$a/evplus-linux.tar.gz" evplus-linux/VERSION.txt)
+          windows=$(tar -xzOf "$a/evplus-windows.tar.gz" evplus-windows/VERSION.txt)
+          macos=$(unzip -p "$a/evplus-macos.zip" evplus-macos/VERSION.txt)
+          if [ "$linux" != "$windows" ] || [ "$linux" != "$macos" ]; then
+            echo "::error::the builds differ: linux $linux, windows $windows, macos $macos"
+            exit 1
+          fi
+          if [ -n "$RELEASE_TAG" ] && [ "$linux" != "${RELEASE_TAG#v}" ]; then
+            echo "the builds are $linux, not $RELEASE_TAG: published as the nightly"
+            echo "RELEASE_TAG=" >> "$GITHUB_ENV"
+          fi
+
       - name: Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* -R "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
+        if: env.RELEASE_TAG != ''
+        run: |
+          if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+            # made by Release Please (or a rebuild): only the downloads
+            gh release upload "$RELEASE_TAG" "$RUNNER_TEMP"/assets/* --clobber
+          else
+            # a tag pushed by hand: the release too, its notes = the commits since the previous release
+            if ! git merge-base --is-ancestor "$RELEASE_TAG" origin/main; then
+              echo "::error::$RELEASE_TAG is not on main"
+              exit 1
+            fi
+            prev=$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude 'v*-*' "$RELEASE_TAG^" 2>/dev/null || true)
+            git log --format='- %s' ${prev:+$prev..}"$RELEASE_TAG" > "$RUNNER_TEMP/notes.md"
+            gh release create "$RELEASE_TAG" "$RUNNER_TEMP"/assets/* --verify-tag --title "$RELEASE_TAG" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
+
+      - name: Nightly
+        if: env.RELEASE_TAG == '' && github.ref == 'refs/heads/main'
+        run: |
+          # a newer push is on its way and will publish its own nightly
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "main moved on to $head; this run's nightly is not published"
+            exit 0
+          fi
+          version=$(tar -xzOf "$RUNNER_TEMP"/assets/evplus-linux.tar.gz evplus-linux/VERSION.txt)
+          prev=$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude 'v*-*' HEAD 2>/dev/null || true)
+          {
+            echo "Built from $GITHUB_SHA. Not a release: the newest state of main."
+            echo
+            echo "Commits since ${prev:-the start}:"
+            echo
+            git log --format='- %s' ${prev:+$prev..}HEAD
+          } > "$RUNNER_TEMP/notes.md"
+          if gh release view nightly > /dev/null 2>&1; then
+            # the tag first: if moving it is refused, the old nightly stays as it was
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/nightly" -f sha="$GITHUB_SHA" -F force=true > /dev/null
+            gh release upload nightly "$RUNNER_TEMP"/assets/* --clobber
+            # downloads left from an older nightly that this one has not replaced
+            for asset in $(gh release view nightly --json assets --jq '.assets[].name'); do
+              [ -e "$RUNNER_TEMP/assets/$asset" ] || gh release delete-asset nightly "$asset" --yes
+            done
+            gh release edit nightly --prerelease --title "Nightly $version" --notes-file "$RUNNER_TEMP/notes.md"
+          else
+            # the first nightly; a `nightly` tag left without its release is moved first
+            if gh api "repos/$GITHUB_REPOSITORY/git/refs/tags/nightly" > /dev/null 2>&1; then
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/nightly" -f sha="$GITHUB_SHA" -F force=true > /dev/null
+            fi
+            gh release create nightly "$RUNNER_TEMP"/assets/* --prerelease --target "$GITHUB_SHA" --title "Nightly $version" \
+              --notes-file "$RUNNER_TEMP/notes.md"
+          fi

@@ -2,6 +2,7 @@
 
 #include "crashlog.h"
 #include "platform.h"
+#include "buildversion.h"
 
 // GLOBAL: EVNOVA 0x007cdab0
 static FILE *logfile;
@@ -18,7 +19,7 @@ void crashlog_open(char *name)
     fclose(logfile);
     logfile = PlatFileOpen(name, "w");
     if (logfile) {
-        fprintf(logfile, "EV Nova debug log\n\n");
+        fprintf(logfile, "EV Plus %s debug log\n\n", BuildVersion());
         GetTime(&dtr);
         fprintf(logfile, "Output on %i/%i/%i at ", dtr.month, dtr.day, dtr.year);
         if (dtr.hour < 12)

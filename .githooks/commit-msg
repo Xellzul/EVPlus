@@ -1,0 +1,17 @@
+#!/bin/sh
+# commit-msg hook: the first line must be a Conventional Commit, `type(scope): summary` (Docs/Releasing.md).
+# Turn it on with: git config core.hooksPath .githooks
+# Also run by GitHub Actions on pushed commits (there it only warns).
+subject=$(grep -v '^#' "$1" | sed -n '/./{p;q;}')
+pattern='^(feat|fix|perf|refactor|docs|build|ci|test|chore|revert)(\([A-Za-z0-9._/-]+\))?!?: [^ ]'
+if printf '%s\n' "$subject" | grep -Eq "$pattern"; then
+    exit 0
+fi
+# git's own messages for commits that get squashed away later
+if printf '%s\n' "$subject" | grep -Eq '^(fixup|squash|amend)! '; then
+    exit 0
+fi
+echo "commit message: \"$subject\"" >&2
+echo "needs a type first, for example:  feat(map): show commodity prices on the galaxy map" >&2
+echo "types: feat fix perf refactor docs build ci test chore revert (see Docs/Releasing.md)" >&2
+exit 1

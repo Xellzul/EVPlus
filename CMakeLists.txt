@@ -308,5 +308,22 @@ set_target_properties(evnova_ce PROPERTIES OUTPUT_NAME "evnova64" LINKER_LANGUAG
 target_link_libraries(evnova_ce PRIVATE ${FFMPEG_IMPORT} SDL3::SDL3-static ${FREETYPE_ROOT}/lib/libfreetype.a yyjson
     ${SYSTEM_LIBS})
 target_link_options(evnova_ce PRIVATE ${SYSTEM_LINK} ${DEAD_CODE_LINK})
+
+# -- the version (Docs/Releasing.md): from the git tags at every build; only version.cpp and the .rc use it
+set(EVPLUS_CHANNEL "$ENV{EVPLUS_CHANNEL}" CACHE STRING "dev, nightly, pr or release (empty: dev)")
+set(EVPLUS_VERSION "" CACHE STRING "the version, for a source tree without git (empty: from git)")
+set(VERSION_DIR ${CMAKE_BINARY_DIR}/version)
+add_custom_target(evplus_version ALL
+  COMMAND ${CMAKE_COMMAND} -DSOURCE_DIR=${CMAKE_SOURCE_DIR} -DOUT_DIR=${VERSION_DIR} -DCHANNEL=${EVPLUS_CHANNEL}
+          -DOVERRIDE=${EVPLUS_VERSION} -P ${CMAKE_SOURCE_DIR}/cmake/version.cmake
+  BYPRODUCTS ${VERSION_DIR}/evplus_version.h ${VERSION_DIR}/evplus_version.txt ${VERSION_DIR}/evplus_version.env
+  COMMENT "Version")
+add_dependencies(evnova_ce evplus_version)
+set_source_files_properties(${SRC}/engine/core/version.cpp PROPERTIES INCLUDE_DIRECTORIES ${VERSION_DIR}
+    OBJECT_DEPENDS ${VERSION_DIR}/evplus_version.h)
+if(WIN32)
+  set_source_files_properties(${SRC}/rsrc/evnova.rc PROPERTIES INCLUDE_DIRECTORIES ${VERSION_DIR}
+      OBJECT_DEPENDS ${VERSION_DIR}/evplus_version.h)
+endif()
 add_custom_command(TARGET evnova_ce POST_BUILD
   COMMAND ${CMAKE_COMMAND} -E copy_if_different ${FFMPEG_DLLS} ${FFMPEG_LICENSE} $<TARGET_FILE_DIR:evnova_ce>)

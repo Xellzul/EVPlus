@@ -1,11 +1,12 @@
 #!/bin/sh
-# make-macos-app.sh <build dir> <out dir> [version]: wraps <build dir>/evnova64 and its FFmpeg dylibs into
+# make-macos-app.sh <build dir> <out dir> [version] [build number]: wraps <build dir>/evnova64 and its FFmpeg dylibs into
 # "<out dir>/EV Nova Plus.app" (ad-hoc signed). Runs on macOS. The game's data stays beside the .app
 # (PlatExeFolder looks there); the app opens .nplay files.
 set -e
 build=$1
 out=$2
-version=${3:-0.0.0}
+version=${3:-0.0.0}         # X.Y.Z (CFBundleShortVersionString)
+build_number=${4:-0}        # the commit count (CFBundleVersion: Apple wants plain numbers)
 app="$out/EV Nova Plus.app"
 
 rm -rf "$app"
@@ -26,7 +27,7 @@ cat > "$app/Contents/Info.plist" <<EOF
     <key>CFBundleDisplayName</key>          <string>EV Nova Plus</string>
     <key>CFBundlePackageType</key>          <string>APPL</string>
     <key>CFBundleShortVersionString</key>   <string>$version</string>
-    <key>CFBundleVersion</key>              <string>$version</string>
+    <key>CFBundleVersion</key>              <string>$build_number</string>
     <key>LSMinimumSystemVersion</key>       <string>11.0</string>
     <key>NSHighResolutionCapable</key>      <true/>
     <key>LSApplicationCategoryType</key>    <string>public.app-category.games</string>
