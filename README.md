@@ -1,5 +1,13 @@
 # Escape Velocity Plus
 
+## How to install
+
+- Download the game for your OS from [releases](https://github.com/Xellzul/EVPlus/releases)
+- Extract into a folder containing [Escape Velocity Nova: Community Edition](https://escape-velocity.games/)
+
+- The game will fight with EV Nova CE on nplay target - last one wins
+- Open last pilot is not transferable between CE and EV Plus
+
 ## Build
 
 Needs CMake 3.24+, Ninja, `sh`, `make` and `xz`. The first configure downloads and builds SDL 3, FFmpeg, FreeType
