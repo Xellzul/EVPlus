@@ -1,0 +1,106 @@
+{
+  "jump": {
+    "fuelPerJump": 100,
+    "safeDistance": 1000,
+    "arrivalDistance": 1350.0,
+    "daysMassStep1": 100,
+    "daysMassStep2": 200
+  },
+  "landing": {
+    "maxSpeed": 0.75,
+    "rangeScale": 1.75,
+    "rangeFallback": 75,
+    "autoClearRange": 250
+  },
+  "combat": {
+    "repairInhibitFrames": 300.0,
+    "nonStrictSpeedBonus": 1.5,
+    "afterburnerSpeed": 1.8,
+    "afterburnerAccel": 2.75,
+    "fighterStatBonus": 1.333
+  },
+  "economy": {
+    "priceMult": 1.25,
+    "priceMultBadRecord": 1.1,
+    "priceMultDominated": 1.5,
+    "minPrice": 5,
+    "tradeInShip": 0.25,
+    "tradeInOutfit": 0.5,
+    "outfitSellBack": 0.5,
+    "escortHire": 0.1,
+    "escortDailyPay": 0.01,
+    "maxHiredEscorts": 6,
+    "captureOddsMax": 75
+  },
+  "legal": {
+    "spreadFactor": 0.65,
+    "statusSteps": [
+      1,
+      4,
+      16,
+      64,
+      256,
+      1024,
+      4096
+    ],
+    "combatRatingKills": [
+      100,
+      200,
+      400,
+      800,
+      1600,
+      3200,
+      6400,
+      12800,
+      25600
+    ],
+    "dominateKills": 12800,
+    "missionSpill": 0.5,
+    "failDivisor": 2,
+    "abortFactor": 5
+  },
+  "mission": {
+    "takesFuel": 100.0
+  },
+  "time": {
+    "escapePodDaysMin": 15,
+    "escapePodDaysRange": 30
+  },
+  "ids": {
+    "bountyHunterPers": 1150,
+    "antiEscortFleetLight": 382,
+    "antiEscortFleetHeavy": 383,
+    "antiEscortCargoLight": 50,
+    "antiEscortCargoHeavy": 200,
+    "escapePodText": 13999
+  },
+  "spawn": {
+    "spawnOdds": 7,
+    "inFlightFleetOdds": 500,
+    "bountyHunterOddsOne": 10,
+    "bountyHunterOddsMany": 5
+  },
+  "ai": {
+    "respawnDelayTicks": 45,
+    "scanRange": 100.0,
+    "scanChance": 75,
+    "escortRange": 1250,
+    "boardCashInDelay": 100.0,
+    "backOffDelay": 120.0,
+    "escortRangeSq": 408375.0,
+    "playFieldLimit": 1000,
+    "rangeMargin": 0.95,
+    "rangeScale": 2.5,
+    "rangeSlack": 32,
+    "minShieldWeight": 0.25,
+    "maxShieldWeight": 1.0,
+    "cloakDistance": 165.0,
+    "killsPerStrength": 6400,
+    "formDeadband": 8.0,
+    "formAccelScale": 10.0,
+    "formDampCap": 0.8,
+    "rangePad": 32.0,
+    "dockRange": 16.0,
+    "jumpDistance": 1000
+  }
+}

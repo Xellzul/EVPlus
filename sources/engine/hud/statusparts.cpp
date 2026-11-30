@@ -13,6 +13,7 @@
 #include "burgermath.h"
 #include "text.h"
 #include "painter.h"
+#include "gamerules.h"
 
 // FUNCTION: EVNOVA 0x0045e400
 // MAC: _DrawStatusNav i386 0x00049f43 ppc 0x00052bcc
@@ -74,7 +75,7 @@ void DrawStatusNav(void)
                 }
             }
             const UI::TextSpec &ready =
-                (safe != 0 && shipData[0].fuel >= kHyperFuelUnit) || shipData[0].jumpTimer > 0.0f ? bright : dim;
+                (safe != 0 && shipData[0].fuel >= (double)gameRules.jump.fuelPerJump) || shipData[0].jumpTimer > 0.0f ? bright : dim;
             i = systemData[shipData[0].curSystem].links[shipData[0].targetStellar];
             if (systemData[i].exploreLevel > 0)
                 load.Text(dstRect.left, dstRect.right, dstRect.top + 0x1d, SystName(i), ready, UI::Align::Center);
@@ -204,16 +205,16 @@ void DrawStatusFuel(void)
                 barRect.top = dstRect.top;
         }
         load.Fill(barRect, *fuelStatusColor[0]);
-        jumps = (shipData[0].fuel / kHyperFuelUnit);
+        jumps = (shipData[0].fuel / (double)gameRules.jump.fuelPerJump);
         partial = (shipData[0].fuel - jumps);
         if (partial > 0) {
             CopyRect(&jumpRect, &barRect);
             if (srcRect.right - srcRect.left > srcRect.bottom - srcRect.top) {
                 jumpRect.left += (dstRect.right - dstRect.left) *
-                                 (jumps * 100 / (float)shipData->FuelCapacity());
+                                 (jumps * gameRules.jump.fuelPerJump / (float)shipData->FuelCapacity());
             } else {
                 jumpRect.bottom -= (dstRect.bottom - dstRect.top) *
-                                   (jumps * 100 / (float)shipData->FuelCapacity());
+                                   (jumps * gameRules.jump.fuelPerJump / (float)shipData->FuelCapacity());
             }
             load.Fill(jumpRect, *fuelStatusColor[1]);
         }

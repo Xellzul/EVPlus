@@ -17,6 +17,7 @@
 #include "screen.h"
 #include "viewdraw.h"
 #include "text.h"
+#include "gamerules.h"
 
 /* The jump, hypergate and wormhole flash: the view white for a moment, black when the Hyperspace Effects
    preference is off. */
@@ -409,16 +410,16 @@ void HandlePlayerDockRequest(void)
         fdy = FloatAbs(ship->vel.y);
         if (dockPermission >= 0x2ee &&
             ship->aiTimer <= 0.0f &&
-            fdx <= 0.75 &&
-            fdy <= 0.75) {
+            fdx <= gameRules.landing.maxSpeed &&
+            fdy <= gameRules.landing.maxSpeed) {
             distX = abs((short)(ship->pos.x
                     - stellarData[ship->targetStellar].pos.h));
             distY = abs((short)(ship->pos.y
                     - stellarData[ship->targetStellar].pos.v));
             if (stellarData[ship->targetStellar].sprite->curFrameP) {
-                sVal = GetStellarSpriteXSize(ship->targetStellar) * 1.75;
+                sVal = GetStellarSpriteXSize(ship->targetStellar) * gameRules.landing.rangeScale;
             } else {
-                sVal = 0x4b;
+                sVal = gameRules.landing.rangeFallback;
             }
             if ((short)distX < sVal && (short)distY < sVal) {
 
@@ -512,9 +513,9 @@ void HandlePlayerDockRequest(void)
             if (ship->targetStellar < 0 || ship->targetStellar >= kMaxStellars)
                 goto done;
             if (!stellarData[ship->targetStellar].sprite->curFrameP) {
-                sVal = 0x4b;
+                sVal = gameRules.landing.rangeFallback;
             } else {
-                sVal = GetStellarSpriteXSize(ship->targetStellar) * 1.75;
+                sVal = GetStellarSpriteXSize(ship->targetStellar) * gameRules.landing.rangeScale;
             }
             distX = abs((short)(ship->pos.x
                     - stellarData[ship->targetStellar].pos.h));
@@ -580,7 +581,7 @@ void HandlePlayerDockRequest(void)
         PlayerBlessedByGovt(stellarData[dockTarget].govt, 1))
         granted = 1;
     if (granted) {
-        if ((short)distX < 0xfa && (short)distY < 0xfa) {
+        if ((short)distX < gameRules.landing.autoClearRange && (short)distY < gameRules.landing.autoClearRange) {
             dockPermission = 0x2ed;
             goto done;
         }
@@ -730,7 +731,7 @@ void HandlePlayerDockApproach(void)
                 dockPermission++;
             dx = abs((short)(me->pos.x - stellarData[shipData[0].targetStellar].pos.h));
             dy = abs((short)(me->pos.y - stellarData[shipData[0].targetStellar].pos.v));
-            if (dx < 250 && dy < 250 && dockPermission < 750)
+            if (dx < gameRules.landing.autoClearRange && dy < gameRules.landing.autoClearRange && dockPermission < 750)
                 dockPermission = 750;
             if (dockPermission != 750) ;
             else {
@@ -804,7 +805,7 @@ void HandlePlayerDockApproach(void)
                 dockPermission++;
             dx = abs((short)(me->pos.x - stellarData[dockTarget].pos.h));
             dy = abs((short)(me->pos.y - stellarData[dockTarget].pos.v));
-            if (dx < 250 && dy < 250 && dockPermission < 750)
+            if (dx < gameRules.landing.autoClearRange && dy < gameRules.landing.autoClearRange && dockPermission < 750)
                 dockPermission = 750;
             if (dockPermission == 750 && dockTryFlag) {
                 PlaySound(beepSnd[0], 1, gSoundVolume, gSoundVolume);
@@ -976,7 +977,7 @@ reject:
             j = 1;
         else if (currentMissionObjectives[m].active && currentMissionObjectives[m].failed)
             j = 1;
-        if (j == 1 && (j = shipData[me->targetShip].persType) != kPersBountyHunter) {
+        if (j == 1 && (j = shipData[me->targetShip].persType) != gameRules.ids.bountyHunterPers) {
             SlapWithPenalty(shipData[0].curSystem, shipData[me->targetShip].govt, 2, m);
             if (shipData[me->targetShip].persType != -1) {
                 if (personData[shipData[me->targetShip].persType].linkMission != -1) {

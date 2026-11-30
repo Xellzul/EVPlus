@@ -13,6 +13,7 @@
 #include "text.h"
 #include "missionlist.h"
 #include "painter.h"
+#include "gamerules.h"
 
 #define kDateCaptionIdx     0x168
 
@@ -167,7 +168,7 @@ void MissionInfoDialog::Hit(short item)
                     for (i = 0; i < kMaxSystems; i++) {
                         if (systemData[i].govt == currentMissions[activeMissions[selMissionInfoListItem]].compGovt)
                             playerRecord[i] -=
-                                currentMissions[activeMissions[selMissionInfoListItem]].compReward * 5;
+                                currentMissions[activeMissions[selMissionInfoListItem]].compReward * gameRules.legal.abortFactor;
                     }
                 }
                 AbortMission(activeMissions[selMissionInfoListItem], 1);

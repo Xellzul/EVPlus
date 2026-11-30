@@ -302,7 +302,7 @@ endif()
 target_include_directories(evnova_ce PRIVATE ${FFMPEG_ROOT}/include)
 set_source_files_properties(${SRC}/port/fontraster.cpp PROPERTIES
     INCLUDE_DIRECTORIES ${FREETYPE_ROOT}/include/freetype2)
-set_source_files_properties(${SRC}/port/prefsjson.cpp PROPERTIES
+set_source_files_properties(${SRC}/port/prefsjson.cpp ${SRC}/port/rulesjson.cpp PROPERTIES
     COMPILE_DEFINITIONS "${YYJSON_DEFS}" INCLUDE_DIRECTORIES ${YYJSON_DIR}/src)
 set_target_properties(evnova_ce PROPERTIES OUTPUT_NAME "evnova64" LINKER_LANGUAGE CXX)
 target_link_libraries(evnova_ce PRIVATE ${FFMPEG_IMPORT} SDL3::SDL3-static ${FREETYPE_ROOT}/lib/libfreetype.a yyjson

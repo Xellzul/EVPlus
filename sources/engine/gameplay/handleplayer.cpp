@@ -19,6 +19,7 @@
 #include "outfitmods.h"
 #include "profiler.h"
 #include "text.h"
+#include "gamerules.h"
 
 /* the cheat keys HandlePlayer reads by code */
 #define kScanExploreCheat   kScanLang1
@@ -348,7 +349,7 @@ static bool PlayerEscapePod(ShipObj *player)
             ShowTheCursor();
             BlackScreen();
             ShowTheCursor();
-            LoadDescription(textShowString, 0x36af);
+            LoadDescription(textShowString, gameRules.ids.escapePodText);
             ShowTextDialog(0, 1);
             BlackScreen();
             FadeScreenOut();
@@ -389,7 +390,7 @@ static bool PlayerEscapePod(ShipObj *player)
             player->fuel = player->FuelCapacity();
             player->shield = player->ShieldCapacity();
             player->armor = player->ArmorCapacity();
-            n = Rand(0x1e) + 15;
+            n = Rand(gameRules.time.escapePodDaysRange) + gameRules.time.escapePodDaysMin;
             for (i = 0; i < n; i++)
                 IncrementGameTime();
             EnterSystem(Arrival::Pod, -1);
@@ -1079,7 +1080,7 @@ static Boolean PlayerJumpKey(ShipObj *player, Boolean disabled, Boolean &turned,
         if (player->navTargetKind == kNavTargetLink
                 && player->targetStellar != -1
                 && -999.0f != player->jumpTimer
-                && player->fuel >= 100.0f) {
+                && player->fuel >= (float)gameRules.jump.fuelPerJump) {
             canJump = 1;
             for (i = 0; i < kNavSlots; i++) {
                 if (systemData[player->curSystem].navDefault[i] != -1
@@ -1211,7 +1212,7 @@ static Boolean PlayerJumpKey(ShipObj *player, Boolean disabled, Boolean &turned,
             } else if (player->navTargetKind == kNavTargetLink
                     && player->targetStellar != -1
                     && -999.0f != player->jumpTimer
-                    && player->fuel < 100.0f) {
+                    && player->fuel < (float)gameRules.jump.fuelPerJump) {
                 PlaySound(beepSnd[3], 1, gSoundVolume, gSoundVolume);
                 DisplayComm(fuelString[7], kCommFrames);
             }
@@ -1264,7 +1265,7 @@ static bool PlayerJumpSequence(ShipObj *player, Boolean jumping, Boolean disable
             dest.x = systemData[player->curSystem].pos.h;
             dest.y = systemData[player->curSystem].pos.v;
             Accel(((CalcInterceptAngle(&dest, &pos) + kHalfCircle) % kFullCircle),
-                  1350.0f, &player->pos);
+                  gameRules.jump.arrivalDistance, &player->pos);
             player->vel.x = player->vel.y = 0;
             if (player->IsInertialess())
                 player->accelMag = player->MaxSpeed();
@@ -1294,7 +1295,7 @@ static bool PlayerJumpSequence(ShipObj *player, Boolean jumping, Boolean disable
             ExploreNebulaeFromSystem(player->curSystem);
             player->navTargetKind = -1;
             player->targetStellar = -1;
-            player->fuel = player->fuel - 100.0f;
+            player->fuel = player->fuel - (float)gameRules.jump.fuelPerJump;
             FlashView();
             PropagateMissionBitEffects();
             RollSystemChances();
@@ -1453,7 +1454,7 @@ static void PlayerSteeringAndThrust(ShipObj *player, Boolean disabled, Boolean &
             AdjustedAccel(player->heading,
                           player->AccelRate() * gSpeedMult,
                           &player->vel,
-                          player->MaxSpeed() * 1.8);
+                          player->MaxSpeed() * gameRules.combat.afterburnerSpeed);
         } else {
             AdjustedAccel(player->heading,
                           player->AccelRate() * gSpeedMult,
@@ -1603,7 +1604,7 @@ static void PlayerMoveAndRecharge(ShipObj *player, Boolean disabled, Boolean dyi
         }
         if (canJump) {
             if (!lastJumpDistOk && player->jumpTimer <= 0.0f
-                    && player->fuel >= kHyperFuelUnit) {
+                    && player->fuel >= (double)gameRules.jump.fuelPerJump) {
                 PlaySound(beepSnd[4], 1, gSoundVolume, gSoundVolume);
                 statusRedraw[kRedrawNav] = 1;
                 if (commMsg[0] > 0) {
@@ -2060,7 +2061,7 @@ static void PlayerToggleAndCheatKeys(ShipObj *player)
                 while (!player->IsDisabled() && !player->IsDying())
                     player->armor = player->armor - 1.0f;
                 player->armor = 1.0f;
-                playerRepairInhibit = 300.0f;
+                playerRepairInhibit = gameRules.combat.repairInhibitFrames;
                 statusRedraw[kRedrawShield] = 1;
             }
             PlaySound(beepSnd[0], 1, gSoundVolume, gSoundVolume);
@@ -2338,18 +2339,18 @@ static void PlayerAfterburner(ShipObj *player)
 
     if (abOn) {
         if (!gravitySourcesPresent) {
-            playerMaxVel.x = player->MaxSpeed() * 1.8;
-            playerMaxVel.y = player->MaxSpeed() * 1.8;
+            playerMaxVel.x = player->MaxSpeed() * gameRules.combat.afterburnerSpeed;
+            playerMaxVel.y = player->MaxSpeed() * gameRules.combat.afterburnerSpeed;
         }
         if (player->IsInertialess()) {
-            player->accelMag = player->accelMag + player->AccelRate() * 2.75;
-            if (player->accelMag > player->MaxSpeed() * 1.8)
-                player->accelMag = player->MaxSpeed() * 1.8;
+            player->accelMag = player->accelMag + player->AccelRate() * gameRules.combat.afterburnerAccel;
+            if (player->accelMag > player->MaxSpeed() * gameRules.combat.afterburnerSpeed)
+                player->accelMag = player->MaxSpeed() * gameRules.combat.afterburnerSpeed;
         } else {
             pos.x = pos.y = 0;
             dest.x = dest.y = 0;
-            Accel(player->heading, player->AccelRate() * 2.75, &pos);
-            Accel(player->heading, player->MaxSpeed() * 1.8, &dest);
+            Accel(player->heading, player->AccelRate() * gameRules.combat.afterburnerAccel, &pos);
+            Accel(player->heading, player->MaxSpeed() * gameRules.combat.afterburnerSpeed, &dest);
             if ((pos.y > 0.0f && player->vel.y < dest.y)
                     || (pos.y <= 0.0f && player->vel.y > dest.y))
                 player->vel.y = player->vel.y + pos.y;

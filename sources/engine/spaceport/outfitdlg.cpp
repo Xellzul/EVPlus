@@ -17,6 +17,7 @@
 #include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
+#include "gamerules.h"
 
 DialogPtr outfitDialog;
 char dialogDescTextPtr[kLongTextSize];
@@ -990,7 +991,7 @@ void OutfitDialog::Hit(short item)
                                         &shipClass[shipData->type]);
                 if (shipSystems[selOutfitItem]
                     <= savedOutfits[selOutfitItem])
-                    cost *= 0.5;
+                    cost *= gameRules.economy.outfitSellBack;
                 have = ShipFreeMass();
                 shipSystems[selOutfitItem] -= 1;
                 if (ShipFreeMass() < 0 && have >= 0) {

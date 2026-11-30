@@ -64,3 +64,4 @@
 - Escape pod: the new ship starts with its full armour and a fresh asteroid field
 - Plug-in missions that move the player in flight (`M`/`N`): the new system gets its own ships, stars and asteroids
 - Hypergate and wormhole arrivals explore the system and its nebulae like a jump
+- `GameBaseSettings.json` in the game folder (optional) changes gameplay rules: fuel per jump, landing, afterburner, prices, escorts, legal record spread, spawn odds, AI tuning and more; without it the game is unchanged

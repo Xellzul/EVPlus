@@ -20,6 +20,10 @@ Other options: `-DLLVM_MINGW=/path/to/llvm-mingw`, `-DFFMPEG_ROOT=/path/to/ffmpe
 
 Run the program from the game's folder (the one with `Nova Files`), its libraries beside it.
 
+## Docs
+
+- [GameBaseSettings.json](Docs/GameBaseSettings.md): gameplay numbers a scenario can change
+
 ## Credits:
 andrews05 for CE patches - https://github.com/andrews05/EV-Nova-CE
 

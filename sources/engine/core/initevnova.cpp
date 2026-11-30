@@ -18,6 +18,7 @@
 #include "screen.h"
 #include "viewdraw.h"
 #include "gamepaths.h"
+#include "gamerules.h"
 #include "prototypes.h"
 #include "outfitmods.h"
 #include "text.h"
@@ -325,6 +326,9 @@ void InitEVNova(void)
     crashlog("opening data files & loading prefs");
     InitDataFiles();
     LoadPrefs();
+    RulesJsonLoad(JoinPath(paths.root, "GameBaseSettings.json"));
+    if (getenv("EVPLUS_WRITE_RULES") != NULL)
+        RulesJsonWriteReference(getenv("EVPLUS_WRITE_RULES"));
     ViewDraw::Install();
 
     crashlog("initializing monitor");
@@ -832,7 +836,6 @@ void PrepareAllSprites(void)
 #define kDisableArmorFraction   0.3333
 #define kTenthArmorFraction     0.1
 #define kShieldOvershoot        0.1
-#define kPlayerKnockbackScale   1.8
 #define kProvocationScale       1.75
 #define kAnnoyanceThreshold     50.0f
 
@@ -892,7 +895,7 @@ void DamageShip(ShipObj *ship, FloatPoint *from, short impact, short armorDmg,
             AdjustedAccel(angle, impact / (float)shipClass[ship->type].mass,
                           &ship->vel, shipClass[ship->type].maxSpeed);
             if (ship->index == 0 && abOn != 0 && gravitySourcesPresent == 0)
-                SpeedLimit(&ship->vel, ship->MaxSpeed() * kPlayerKnockbackScale);
+                SpeedLimit(&ship->vel, ship->MaxSpeed() * gameRules.combat.afterburnerSpeed);
             else
                 SpeedLimit(&ship->vel, ship->MaxSpeed());
         }
@@ -984,7 +987,7 @@ void DamageShip(ShipObj *ship, FloatPoint *from, short impact, short armorDmg,
             PlaySound(beepSnd[1], 1, gSoundVolume, gSoundVolume);
             GetIndString((unsigned char *)msg, kGameStrList, kStrShipDestroyed);
             DisplayComm((PStrChar *)msg, kCommFrames);
-            playerRepairInhibit = 300.0f;
+            playerRepairInhibit = gameRules.combat.repairInhibitFrames;
             ship->armor = (int32_t)ship->armor;
             for (i = 0; i < kMaxActiveMissions; i++) {
                 if (currentMissionObjectives[i].active != 0 && currentMissionObjectives[i].failed == 0
@@ -1291,7 +1294,6 @@ void DeleteAllComputerShips(Boolean force, Boolean keepPlayer)
 #define kMissionShipCloaked     2       /* mïsn +0x0e */
 #define kNavStelFirst           (-1)    /* mïsn +0x0e: -1..-16 index navDefault */
 #define kNavStelLast            (-16)
-#define kSpawnOdds              7
 #define kRandomSpawnReserve     8
 
 
@@ -1437,7 +1439,7 @@ void SetupShipsInSystem(short sys, unsigned char arriving)
 
     for (i = 0; i < systemData[sys].avgShips; i++) {
         slot = -1;
-        if (Rand(kSpawnOdds) == 0) {
+        if (Rand(gameRules.spawn.spawnOdds) == 0) {
             slot = SpawnPerson(shipData->curSystem, 0, -1);
             if (slot != -1) {
                 govt = shipData[slot].govt;
@@ -1448,7 +1450,7 @@ void SetupShipsInSystem(short sys, unsigned char arriving)
                     shipData[slot].vel.y = 0.0f;
                 }
             }
-        } else if (Rand(kSpawnOdds) == 0) {
+        } else if (Rand(gameRules.spawn.spawnOdds) == 0) {
             SpawnFleet(shipData->curSystem, 0);
         } else {
             slot = RandomShipSpawn(sys, kRandomSpawnReserve);
@@ -1636,9 +1638,9 @@ short HyperShipSpawn(short sys)
     float dist;
     FloatPoint pt;
 
-    if (Rand(7) == 0) {
+    if (Rand(gameRules.spawn.spawnOdds) == 0) {
         slot = SpawnPerson(sys, 1, -1);
-    } else if (Rand(7) == 0) {
+    } else if (Rand(gameRules.spawn.spawnOdds) == 0) {
         slot = -1;
         SpawnFleet(sys, 1);
     } else {
@@ -1798,12 +1800,7 @@ none:
 #define kSysHere            (-6)
 #define kMisnTimerMax       32000
 
-#define kFleetOdds          500
 #define kFleetProbRange     100
-#define kEscortFleetHeavy   0xff
-#define kEscortFleetLight   0xfe
-#define kEscortCargoHeavy   200
-#define kEscortCargoLight   50
 #define kDefWaveModulus     10
 
 #define kEntryHeadings      360
@@ -1969,7 +1966,7 @@ void EnterMoreShips(short sys)
             && shipData[n].parentShip != 0)
             count++;
     if (count < systemData[sys].avgShips) {
-        roll = Rand(kFleetOdds);
+        roll = Rand(gameRules.spawn.inFlightFleetOdds);
         if (roll == 1) {
             if (systemData[sys].fleetCount > 0
                 && Rand(kFleetProbRange) + 1 <= systemData[sys].fleetProbTotal) {
@@ -2015,11 +2012,11 @@ void EnterMoreShips(short sys)
                 && shipData[n].aiType == kAIEscort && shipData[n].specialMission == -1
                 && AIIsTrader(shipClass[shipData[n].type].inherentAI))
                 cargo += shipClass[shipData[n].type].cargo;
-        if (cargo >= kEscortCargoHeavy)
-            HyperSpawnFleet(shipData[0].curSystem, kEscortFleetHeavy,
+        if (cargo >= gameRules.ids.antiEscortCargoHeavy)
+            HyperSpawnFleet(shipData[0].curSystem, gameRules.ids.antiEscortFleetHeavy,
                             kAIInterceptor, 1);
-        else if (cargo >= kEscortCargoLight)
-            HyperSpawnFleet(shipData[0].curSystem, kEscortFleetLight,
+        else if (cargo >= gameRules.ids.antiEscortCargoLight)
+            HyperSpawnFleet(shipData[0].curSystem, gameRules.ids.antiEscortFleetLight,
                             kAIInterceptor, 1);
     } else {
         antiEscortDelay -= 1;
@@ -3340,7 +3337,7 @@ void DoEscortPayment(short days)
                 }
             }
             if (skip == 0 && shipData[i].hired) {
-            cost = (0.01 * shipClass[shipData[i].type].cost);
+            cost = (gameRules.economy.escortDailyPay * shipClass[shipData[i].type].cost);
 
             if (shipData[0].credits >= cost) {
                 shipData[0].credits -= cost;
@@ -3467,6 +3464,8 @@ short SpawnPerson(short sys, unsigned char noDisabled, short person)
             personData[pick].loaded = 1;
         } else {
             pick = Rand(0x3fe); /* BUG: Rand never returns 0x3fe, so person 1150 never spawns at random */
+            if (pick == gameRules.ids.bountyHunterPers)
+                eligible[pick] = 0;   /* the hunter comes only from SpawnBountyHunter */
         }
         if (eligible[pick] != 0) {
             slot = GenericRandomShipSpawn(sys, kSpawnReserve);
@@ -4175,7 +4174,7 @@ void SpawnBountyHunter(void)
     Boolean doHail;
     short shipIndex;
 
-    if (personData[kPersBountyHunter].loaded == 0 || personData[kPersBountyHunter].prepared == 0)
+    if (personData[gameRules.ids.bountyHunterPers].loaded == 0 || personData[gameRules.ids.bountyHunterPers].prepared == 0)
         return;
 
     eligible = 0;
@@ -4187,16 +4186,16 @@ void SpawnBountyHunter(void)
     }
 
     if (eligible == 1) {
-        if (Rand(10) == 0)
+        if (Rand(gameRules.spawn.bountyHunterOddsOne) == 0)
             doHail = 1;
     }
     if (eligible > 1) {
-        if (Rand(5) == 0)
+        if (Rand(gameRules.spawn.bountyHunterOddsMany) == 0)
             doHail = 1;
     }
 
     if (doHail) {
-        shipIndex = SpawnPerson(shipData->curSystem, 1, kPersBountyHunter);
+        shipIndex = SpawnPerson(shipData->curSystem, 1, gameRules.ids.bountyHunterPers);
         if (shipIndex != -1) {
             commCount = -1;
             AIMakeShipAttackPlayer(&shipData[shipIndex]);

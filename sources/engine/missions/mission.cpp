@@ -14,6 +14,7 @@
 #include "endianswap.h"
 #include "gamedialog.h"
 #include "text.h"
+#include "gamerules.h"
 
 #define kDudeResName "d\x9f" "de"
 #define kSpobResName "sp\x9a" "b"
@@ -589,9 +590,9 @@ void DoMissionSuccess(short mission)
                 playerRecord[i] += currentMissions[mission].compReward;
             else if (systemData[i].govt != -1) {
                 if (GovtEnemies(systemData[i].govt, currentMissions[mission].compGovt))
-                    playerRecord[i] -= currentMissions[mission].compReward * 0.5;
+                    playerRecord[i] -= currentMissions[mission].compReward * gameRules.legal.missionSpill;
                 else if (GovtAllies(systemData[i].govt, currentMissions[mission].compGovt))
-                    playerRecord[i] += currentMissions[mission].compReward * 0.5;
+                    playerRecord[i] += currentMissions[mission].compReward * gameRules.legal.missionSpill;
             }
         }
     }
@@ -653,7 +654,7 @@ void DoMissionFailure(short mission)
     if (currentMissions[mission].compGovt != -1) {
         for (i = 0; i < kMaxSystems; i++) {
             if (systemData[i].govt == currentMissions[mission].compGovt)
-                playerRecord[i] -= currentMissions[mission].compReward / 2;
+                playerRecord[i] -= currentMissions[mission].compReward / gameRules.legal.failDivisor;
         }
     }
     currentMissionObjectives[mission].active = 0;
@@ -728,8 +729,6 @@ void QuickMissionFailure(short mission)
 #define kAvailClassBase      30000
 #define kAvailNotClassBase   31000
 
-#define kMinFuelForMission 100.0f
-
 /* mïsn ship-type requirement classes (ResClassBase) */
 #define kReqNotShipType     1
 #define kReqShipGovt        2
@@ -793,7 +792,7 @@ Boolean IsMissionAvailable(short mission, Boolean offer)
     }
 
     if ((missionAvailData[mission].flags & kMissionTakesFuel) != 0
-        && shipData->fuel < kMinFuelForMission)
+        && shipData->fuel < gameRules.mission.takesFuel)
         return 0;
 
     for (n = 0; n < kMissionConds; n++)
@@ -1313,7 +1312,7 @@ void AutoAbortMission(short mission)
             IncrementGameTime();
     }
     if (currentMissions[mission].flags & kMissionTakesFuel) {
-        shipData[0].fuel -= 100.0f;
+        shipData[0].fuel -= gameRules.mission.takesFuel;
         statusRedraw[kRedrawFuel] = 1;
     }
     if (currentMissions[mission].flags2 & kMissionPaysOnAbort)

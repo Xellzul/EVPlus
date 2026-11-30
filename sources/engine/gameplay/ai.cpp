@@ -1107,7 +1107,7 @@ void InterceptorAI(ShipObj *ship)
 }
 
 #define kVoiceMsgAttack     1
-#define kNoTarget           0x226     /* FindNearestThreatToParent: any threat */
+#define kNoTarget           0x226     /* FindNearestThreatToParent: threats within this of the leader */
 
 // FUNCTION: EVNOVA 0x004048a0
 // MAC: _EscortAI i386 0x000838d2 ppc 0x0008ddf4
@@ -1300,6 +1300,8 @@ void EscortAI(ShipObj *ship)
     }
 }
 
+#define kDefenseTargetRangeSq 36000000.0f   /* 6000 squared (exe 0x00575060) */
+
 // FUNCTION: EVNOVA 0x00405120
 // MAC: _DefenseShipAI i386 0x0007f7ed ppc 0x00089384
 void DefenseShipAI(ShipObj *ship)
@@ -1327,7 +1329,7 @@ void DefenseShipAI(ShipObj *ship)
             if (!shipData[i].VisibleTo(ship))
                 continue;
             distAbs = FloatAbs(XYFloatSquaredDist(&ship->pos, &shipData[i].pos));
-            if (distAbs <= aiTune.maxTargetRangeSq || pass == 1) {
+            if (distAbs <= kDefenseTargetRangeSq || pass == 1) {
                 if (i != 0)
                     target = i;
                 if (distAbs < bestDist || bestDist == -1) {
@@ -1606,7 +1608,7 @@ void HighLevelAIHandler(ShipObj *ship)
         farOut = 1;
         pt.x = pt.y = 0.0f;
         if (FloatAbs(XYFloatSquaredDist(&pt, &ship->pos))
-                <= 1000000.0)
+                <= (double)aiTune.jumpDistance * aiTune.jumpDistance)
             farOut = 0;
         if (farOut) {
             if (!ship->CanExpediteJumps()
@@ -1659,7 +1661,7 @@ void HighLevelAIHandler(ShipObj *ship)
             farOut = 1;
             pt.x = pt.y = 0.0f;
             if (FloatAbs(XYFloatSquaredDist(&pt, &ship->pos))
-                    <= 1000000.0)
+                    <= (double)aiTune.jumpDistance * aiTune.jumpDistance)
                 farOut = 0;
             if (farOut) {
                 ship->aiSubstate = kSubHypJmp;
@@ -1687,7 +1689,7 @@ void HighLevelAIHandler(ShipObj *ship)
                 farOut = 1;
                 pt.x = pt.y = 0.0f;
                 if (FloatAbs(XYFloatSquaredDist(&pt, &ship->pos))
-                        <= 1000000.0)
+                        <= (double)aiTune.jumpDistance * aiTune.jumpDistance)
                     farOut = 0;
                 if (farOut && AIShipHasFuelForJump(ship)) {
                     if (!ship->CanExpediteJumps()
@@ -2022,7 +2024,7 @@ void HighLevelAIHandler(ShipObj *ship)
                 ship->aiSubstate = kSubKillSpd;
             } else {
                 ship->vel.x = ship->vel.y = 0.0f;
-                if (shipData[ship->targetShip].fuel <= kHyperFuelUnit) {
+                if (shipData[ship->targetShip].fuel <= (double)gameRules.jump.fuelPerJump) {
                     shipData[ship->targetShip].fuel += 1.0;
                     if (ship->targetShip == 0)
                         statusRedraw[kRedrawFuel] = 1;
@@ -2449,8 +2451,8 @@ void LowLevelAIHandler(ShipObj *ship)
 
     if (ship->aiSubstate == kSubAfterBurn && ship->targetShip != -1 &&
             disabled == 0) {
-        ship->thrust = (ship->AccelRate() * 2.75);
-        ship->speedLimit = (ship->MaxSpeed() * 1.8);
+        ship->thrust = (ship->AccelRate() * gameRules.combat.afterburnerAccel);
+        ship->speedLimit = (ship->MaxSpeed() * gameRules.combat.afterburnerSpeed);
         ship->desiredHeading = CalcInterceptAngle(
             &ship->pos,
             &shipData[ship->targetShip].pos);
@@ -3620,7 +3622,7 @@ void SelectWarshipTarget(ShipObj *ship)
         return;
 
     if (ship->persType != -1) {
-        if (ship->persType == kPersBountyHunter) {
+        if (ship->persType == gameRules.ids.bountyHunterPers) {
             AIMakeShipAttackPlayer(ship);
             return;
         }
@@ -4281,7 +4283,7 @@ void DoGoodSamaritan(ShipObj *victim, ShipObj *attacker)
 
     if (victim == NULL || attacker == NULL)
         return;
-    if (attacker->persType == kPersBountyHunter)
+    if (attacker->persType == gameRules.ids.bountyHunterPers)
         return;
     if (victim->govt >= 0 && victim->govt < kMaxGovts &&
         (govtData[victim->govt].flags & kGovtAlwaysDisabled))
@@ -6249,13 +6251,13 @@ Boolean AIShipIsDockedWithShip(ShipObj *ship, ShipObj *other)
 // MAC: _AIShipHasFuelForJump i386 0x0007f48f ppc 0x00088f68
 Boolean AIShipHasFuelForJump(ShipObj *ship)
 {
-    if (shipClass[ship->type].fuel < aiTune.jumpFuel)
+    if (shipClass[ship->type].fuel < gameRules.jump.fuelPerJump)
         return 0;
     if (ship->tractorShip != -1 && ship->tractorShip != ship->index)
         return 0;
     if (ship->persType != -1) {
         if ((personData[ship->persType].flags2 & kPersStartsNoFuel) != 0) {
-            if (ship->fuel < 100.0f)
+            if (ship->fuel < (float)gameRules.jump.fuelPerJump)
                 return 0;
         }
     }

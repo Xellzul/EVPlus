@@ -12,6 +12,7 @@
 #include "buttons.h"
 #include "text.h"
 #include "painter.h"
+#include "gamerules.h"
 
 #define kFirstRowItem  4
 #define kLastRowItem   11
@@ -64,13 +65,13 @@ void TradeDialog::Run()
 
     savedStellar = shipData->targetStellar;
     savedRoute = shipData->navTargetKind;
-    mult = 1.25;
+    mult = gameRules.economy.priceMult;
     if (dockedPort->govt != -1
         && playerRecord[dockedPort->system] < 0) {
-        mult = 1.1;
+        mult = gameRules.economy.priceMultBadRecord;
     }
     if (dockedPort->dominated != 0) {
-        mult = 1.5;
+        mult = gameRules.economy.priceMultDominated;
     }
     for (i = 0; i <= kLastCommodity; i++) {
         portDemand[i] = CalcPortDemand(i, dockedPort->flags);
@@ -82,8 +83,8 @@ void TradeDialog::Run()
                 tradePrice[i] = basePrice[i];
             else if (portDemand[i] == kPortEmbargo)
                 tradePrice[i] = basePrice[i] * mult;
-            if (tradePrice[i] < 5)
-                tradePrice[i] = 5;
+            if (tradePrice[i] < gameRules.economy.minPrice)
+                tradePrice[i] = gameRules.economy.minPrice;
         }
     }
     for (i = 0; i < kMaxDisasters; i++) {
@@ -92,8 +93,8 @@ void TradeDialog::Run()
             tradePrice[disasterData[i].commodity] =
                 basePrice[disasterData[i].commodity];
             tradePrice[disasterData[i].commodity] += disasterData[i].amount;
-            if (tradePrice[disasterData[i].commodity] < 5)
-                tradePrice[disasterData[i].commodity] = 5;
+            if (tradePrice[disasterData[i].commodity] < gameRules.economy.minPrice)
+                tradePrice[disasterData[i].commodity] = gameRules.economy.minPrice;
         }
     }
     tradePrice[6] = tradePrice[7] = 0;

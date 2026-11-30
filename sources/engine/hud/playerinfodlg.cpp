@@ -12,6 +12,7 @@
 #include "buttons.h"
 #include "text.h"
 #include "painter.h"
+#include "gamerules.h"
 
 DialogPtr infoDialog;
 short selPlayerInfoMode;
@@ -446,7 +447,7 @@ void PlayerInfoDialogUpdate(void)
         } else {
             p.Text(NumText(shipData->fuel / shipData->FuelCapacity() * 100.0), white);
             p.Text("%", white);
-            jumps = (shipData->fuel / 100.0);
+            jumps = (shipData->fuel / (double)gameRules.jump.fuelPerJump);
             if (jumps > 0) {
                 p.Text("  (", white);
                 p.Text(NumText(jumps), white);
@@ -455,7 +456,7 @@ void PlayerInfoDialogUpdate(void)
                     p.Text(IndStringRaw(kGameStrList, 0xf0), white);
                 else
                     p.Text(IndStringRaw(kGameStrList, 0xef), white);
-                if ((short)shipData->fuel % 100 > 0) {
+                if ((short)shipData->fuel % gameRules.jump.fuelPerJump > 0) {
                     p.Text(" ", white);
                     p.Text(IndStringRaw(kGameStrList, 0x106), white);
                     p.Text(" ", white);
@@ -488,7 +489,7 @@ void PlayerInfoDialogUpdate(void)
                 continue;
             if (shipData[i].hired == 0)
                 continue;
-            escortWorth += shipClass[shipData[i].type].cost * 0.01;
+            escortWorth += shipClass[shipData[i].type].cost * gameRules.economy.escortDailyPay;
         }
 
         for (i = 0; i < kMaxStellars; i++) {

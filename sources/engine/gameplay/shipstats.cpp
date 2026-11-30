@@ -7,6 +7,7 @@
 #include "ships.h"
 #include "gameutil.h"
 #include "stellar.h"
+#include "gamerules.h"
 
 // FUNCTION: EVNOVA 0x00462ec0
 // MAC: _ShipStatsToSystemInfo i386 0x0000caee ppc 0x0000fc04
@@ -164,7 +165,7 @@ float ShipObj::ShieldCapacity()
         }
     }
     if (!IsPlayer() && aiType == kAIFighter)
-        cap *= 1.333;
+        cap *= gameRules.combat.fighterStatBonus;
     return cap;
 }
 
@@ -192,7 +193,7 @@ float ShipObj::ShieldRechargeRate()
     if (cap < 0.0f)
         cap = 0.0f;
     if (!IsPlayer() && aiType == kAIFighter)
-        cap *= 1.333;
+        cap *= gameRules.combat.fighterStatBonus;
     return cap;
 }
 
@@ -226,7 +227,7 @@ float ShipObj::ArmorCapacity()
         }
     }
     if (!IsPlayer() && aiType == kAIFighter)
-        cap *= 1.333;
+        cap *= gameRules.combat.fighterStatBonus;
     return cap;
 }
 
@@ -446,7 +447,7 @@ float ShipObj::MaxSpeed()
     }
     if (IsPlayer() || parentShip == 0) {
         if (strictPlay == 0)
-            v *= 1.5;
+            v *= gameRules.combat.nonStrictSpeedBonus;
     }
     if (v < 0.0f)
         v = 0.0f;
@@ -622,9 +623,9 @@ short ShipObj::HyperTransitTime()
     short count;
 
     count = 1;
-    if (Class().mass >= 100)
+    if (Class().mass >= gameRules.jump.daysMassStep1)
         count++;
-    if (Class().mass >= 200)
+    if (Class().mass >= gameRules.jump.daysMassStep2)
         count++;
     if (IsPlayer()) {
         ForEachPlayerMod(OutfMod::DaysPerJump, [&](short val, short owned) {
@@ -648,7 +649,7 @@ int32_t ShipObj::HyperSafeDist()
 {
     int32_t range;
 
-    range = 1000;
+    range = gameRules.jump.safeDistance;
     if (IsPlayer()) {
         ForEachPlayerMod(OutfMod::HyperSafeDist, [&](short val, short owned) {
             range += val * owned;

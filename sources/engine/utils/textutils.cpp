@@ -4,6 +4,7 @@
 #include "gameutil.h"
 #include "missions.h"
 #include "text.h"
+#include "gamerules.h"
 
 // FUNCTION: EVNOVA 0x004665f0
 // MAC: _CullNameString i386 0x0000dbe2 ppc 0x00011150
@@ -56,33 +57,33 @@ std::string LegalStatusText(short sys)
 
     if (status < 0)
         rating = 2;
-    if (status < -base)
+    if (status < -base * gameRules.legal.statusSteps[0])
         rating = 3;
-    if (status < -base * 4)
+    if (status < -base * gameRules.legal.statusSteps[1])
         rating = 4;
-    if (status < -base * 16)
+    if (status < -base * gameRules.legal.statusSteps[2])
         rating = 5;
-    if (status < -base * 64)
+    if (status < -base * gameRules.legal.statusSteps[3])
         rating = 6;
-    if (status < -base * 256)
+    if (status < -base * gameRules.legal.statusSteps[4])
         rating = 7;
-    if (status < -base * 1024)
+    if (status < -base * gameRules.legal.statusSteps[5])
         rating = 8;
-    if (status < -base * 4096)
+    if (status < -base * gameRules.legal.statusSteps[6])
         rating = 9;
     if (status == 0)
         rating = 1;
     if (status > 0)
         rating = 0xa;
-    if (status > base * 4)
+    if (status > base * gameRules.legal.statusSteps[1])
         rating = 0xb;
-    if (status > base * 16)
+    if (status > base * gameRules.legal.statusSteps[2])
         rating = 0xc;
-    if (status > base * 64)
+    if (status > base * gameRules.legal.statusSteps[3])
         rating = 0xd;
-    if (status > base * 256)
+    if (status > base * gameRules.legal.statusSteps[4])
         rating = 0xe;
-    if (status > base * 1024)
+    if (status > base * gameRules.legal.statusSteps[5])
         rating = 0xf;
 
     haven = clean = 0;
@@ -121,23 +122,23 @@ std::string CombatRatingText(void)
     rating = 0;
     if (playerKills > 0)
         rating = 1;
-    if (playerKills >= 100)
+    if (playerKills >= gameRules.legal.combatRatingKills[0])
         rating = 2;
-    if (playerKills >= 200)
+    if (playerKills >= gameRules.legal.combatRatingKills[1])
         rating = 3;
-    if (playerKills >= 400)
+    if (playerKills >= gameRules.legal.combatRatingKills[2])
         rating = 4;
-    if (playerKills >= 800)
+    if (playerKills >= gameRules.legal.combatRatingKills[3])
         rating = 5;
-    if (playerKills >= 1600)
+    if (playerKills >= gameRules.legal.combatRatingKills[4])
         rating = 6;
-    if (playerKills >= 3200)
+    if (playerKills >= gameRules.legal.combatRatingKills[5])
         rating = 7;
-    if (playerKills >= 6400)
+    if (playerKills >= gameRules.legal.combatRatingKills[6])
         rating = 8;
-    if (playerKills >= 12800)
+    if (playerKills >= gameRules.legal.combatRatingKills[7])
         rating = 9;
-    if (playerKills >= 25600)
+    if (playerKills >= gameRules.legal.combatRatingKills[8])
         rating = 10;
     return ratingStrings[rating];
 }

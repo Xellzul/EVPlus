@@ -19,6 +19,7 @@
 #include "outfitmods.h"
 #include "text.h"
 #include "painter.h"
+#include "gamerules.h"
 
 DialogPtr commDialog;
 DialogPtr haggleDialog;
@@ -290,7 +291,7 @@ void CommDialog::Hit(short item)
                     if (!missionPending) {
                         if (commShip->defenseStellar != -1)
                             LoadResponse(0x13);
-                        else if (commShip->persType == kPersBountyHunter)
+                        else if (commShip->persType == gameRules.ids.bountyHunterPers)
                             LoadResponse(0x13);
                         else if (willTakeBribe) {
                             if (bribeFlux < 0.8)
@@ -378,7 +379,7 @@ void CommDialog::Hit(short item)
                         } else
                             LoadResponse(0x13);
                     } else {
-                        if ((shipData->fuel < 100 && shipData->FuelCapacity() > 0)
+                        if ((shipData->fuel < gameRules.jump.fuelPerJump && shipData->FuelCapacity() > 0)
                             || shipData->IsDisabled()) {
                             if (commShipXeno)
                                 LoadResponse(0x13);
@@ -802,7 +803,7 @@ void PlanetCommDialog::Hit(short item)
                             stellarData[shipData->targetStellar].minStatus - 1;
                     SlapWithPenalty(shipData->curSystem,
                                  stellarData[shipData->targetStellar].govt, 3, -1);
-                    if (playerKills < 0x3200 && !cheatsActive) {
+                    if (playerKills < gameRules.legal.dominateKills && !cheatsActive) {
                         LoadStellarResponse(1);
                         RedrawDialog(commDialog);
                     } else if (hasDemandedTribute
@@ -1411,7 +1412,6 @@ void LoadStellarResponse(short which)
 
 
 #define kMinShipCredits      1000
-#define kMaxCaptureOdds        75
 #define kOddsJitter            11
 #define kOddsJitterMid          5
 
@@ -1917,8 +1917,8 @@ void SetPlunderValues(void)
     captureOdds += kOddsJitterMid - Rand(kOddsJitter);
     if (captureOdds < 1)
         captureOdds = 1;
-    if (captureOdds > kMaxCaptureOdds)
-        captureOdds = kMaxCaptureOdds;
+    if (captureOdds > gameRules.economy.captureOddsMax)
+        captureOdds = gameRules.economy.captureOddsMax;
 
     if (shipData[shipData->targetShip].govt != -1
         && (govtData[shipData[shipData->targetShip].govt].flags & kGovtAlwaysDisabled) != 0)
@@ -2225,9 +2225,9 @@ void EscortDialogUpdate(void)
     if (commShip->hired != 0) {
         p.Text(box.left, (box.top + 0x2a), IndStringRaw(kGameStrList, 0x129), grey);
         p.Text(" ", grey);
-        p.Text((box.left + 0x1e), (box.top + 0x2a), CommaNumber((shipClass[commShip->type].cost * 0.01)), white);
+        p.Text((box.left + 0x1e), (box.top + 0x2a), CommaNumber((shipClass[commShip->type].cost * gameRules.economy.escortDailyPay)), white);
         p.Text(" ", white);
-        if (shipClass[commShip->type].cost * 0.01 == 1.0)
+        if (shipClass[commShip->type].cost * gameRules.economy.escortDailyPay == 1.0)
             p.Text(creditString, white);
         else
             p.Text(creditsString, white);

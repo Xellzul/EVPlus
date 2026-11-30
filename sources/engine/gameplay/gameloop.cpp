@@ -17,6 +17,7 @@
 #include "text.h"
 #include "platform.h"
 #include "viewdraw.h"
+#include "gamerules.h"
 
 #define kFullHilite         0x20
 #define kNoHilite           (-32)
@@ -758,7 +759,7 @@ void HandleShipDisplay(ShipObj *ship)
                     statusRedraw[kRedrawCargo] = 1;
                 }
                 if (ship->persType != -1) {
-                    if (ship->persType == kPersBountyHunter) {
+                    if (ship->persType == gameRules.ids.bountyHunterPers) {
                         if (Rand(8) == 0)
                             personData[ship->persType].loaded = 0;
                     } else if ((personData[ship->persType].flags & kPersEscapePod) == 0) {

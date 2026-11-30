@@ -7,6 +7,7 @@
 #include "dialogs.h"
 #include "missions.h"
 #include "outfitmods.h"
+#include "gamerules.h"
 
 // FUNCTION: EVNOVA 0x004656a0
 // MAC: _HasMaxOfItem i386 0x00004512 ppc 0x000058b4
@@ -162,8 +163,6 @@ Boolean CanSellGoods(short item)
     return 0;
 }
 
-#define kMaxHiredEscorts 6
-
 // FUNCTION: EVNOVA 0x00468920
 // MAC: _CanHireEscorts i386 0x00005795 ppc 0x00006df0
 Boolean CanHireEscorts(void)
@@ -177,7 +176,7 @@ Boolean CanHireEscorts(void)
             shipData[i].aiType == kAIEscort && shipData[i].specialMission == -1)
             escorts++;
     }
-    if (escorts < kMaxHiredEscorts)
+    if (escorts < gameRules.economy.maxHiredEscorts)
         return 1;
     return 0;
 }
@@ -190,11 +189,11 @@ int32_t PlayerShipTradeInPrice(void)
     int32_t value;
     int32_t cost;
 
-    value = (shipClass[shipData->type].cost * 0.25);
+    value = (shipClass[shipData->type].cost * gameRules.economy.tradeInShip);
     for (i = 0; i < kMaxOutfits; i++) {
         if (shipSystems[i] > 0 && outfitSystem[i].persistent == 0) {
             cost = AdjustedItemCost(&outfitSystem[i], &shipClass[shipData->type]);
-            value = value + cost * shipSystems[i] * 0.5;
+            value = value + cost * shipSystems[i] * gameRules.economy.tradeInOutfit;
         }
     }
     if (value < 0)

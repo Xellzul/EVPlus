@@ -7,6 +7,7 @@
 #include "stellar.h"
 #include "missions.h"
 #include "crashlog.h"
+#include "gamerules.h"
 
 // FUNCTION: EVNOVA 0x00466030
 // MAC: _ColorCodeStellar i386 0x0000aa26 ppc 0x0000d1ac
@@ -376,7 +377,7 @@ void RecursivePenaltySlap(short sys, short govt, short type, double amount)
     }
 
     if (dirty) {
-        amount *= 0.65;
+        amount *= gameRules.legal.spreadFactor;
         for (i = 0; i < kMaxSystemLinks; i++) {
             if (systemData[startSys].links[i] != -1)
                 RecursivePenaltySlap(FindFirstCoLocatedSystem(systemData[startSys].links[i]),

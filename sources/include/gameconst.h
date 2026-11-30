@@ -96,7 +96,6 @@ enum {
 #define kHalfCircle             180
 #define kHalfTurn               180.0f
 #define kHiliteFull         0x20
-#define kHyperFuelUnit      100.0   /* one jump costs this much fuel */
 #define kItemAccept                    1
 #define kMaxJunks           128
 #define kMainButtons     6

@@ -14,6 +14,7 @@
 #include "buttons.h"
 #include "text.h"
 #include "painter.h"
+#include "gamerules.h"
 
 DialogPtr shipyardDialog;
 DialogPtr shipDescDialog;
@@ -265,7 +266,7 @@ void ShipyardDialog::Hit(short item)
                                                priceFluxMult[1],
                                                shipClass[selShipyardItem].techLevel,
                                                stellarData[shipData->targetStellar].techLevel);
-                    shipData->credits -= hireCost * 0.1;
+                    shipData->credits -= hireCost * gameRules.economy.escortHire;
                     statusRedraw[kRedrawCargo] = 1;
                     SpawnEscort(selShipyardItem, shipData->targetStellar);
                     shipClass[selShipyardItem].dailyHireRoll = Rand(100) + 1;
@@ -678,10 +679,10 @@ void ShipyardDialogUpdate(void)
                 shipClass[selShipyardItem].cost, priceFluxMult[1],
                 shipClass[selShipyardItem].techLevel,
                 stellarData[shipData->targetStellar].techLevel);
-            load.Text((box.left + 0x46), (box.top + 12), CommaNumber(0.1 * tradeIn), white);
+            load.Text((box.left + 0x46), (box.top + 12), CommaNumber(gameRules.economy.escortHire * tradeIn), white);
             load.Text(" ", white);
             load.Text(IndStringRaw(kGameStrList, 0x22), white);
-            DrawEscortPay(load, box, (int32_t)(0.01 * shipClass[selShipyardItem].cost), white);
+            DrawEscortPay(load, box, (int32_t)(gameRules.economy.escortDailyPay * shipClass[selShipyardItem].cost), white);
             load.Text(box.left, (box.top + 0x30), IndStringRaw(kGameStrList, 0xd9), white);
             load.Text((box.left + 0x46), (box.top + 0x30), CommaNumber(shipData->credits), white);
             load.Text(" ", white);
@@ -1069,7 +1070,7 @@ static void StatOf(StatText *s, short stat, short type, short wordType)
         if (ship->fuel == 0) {
             s->num = IndString(kGameStrList, 335);
         } else {
-            s->value = ship->fuel / 100;
+            s->value = ship->fuel / gameRules.jump.fuelPerJump;
             s->num = NumText(s->value);
             s->post = " " + IndString(kGameStrList, s->value == 1 ? 239 : 240);
         }
@@ -1409,7 +1410,7 @@ void CalcShipCanBuy(void)
                         shipClass[selShipyardItem].cost, priceFluxMult[1],
                         shipClass[selShipyardItem].techLevel,
                         stellarData[shipData[0].targetStellar].techLevel);
-            need = need * 0.1;
+            need = need * gameRules.economy.escortHire;
             if (shipData[0].credits >= need)
                 canBuy = 1;
             else

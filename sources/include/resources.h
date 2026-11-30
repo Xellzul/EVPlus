@@ -799,8 +799,6 @@ typedef struct PersRecord {
     char pad792[2];
 } PersRecord;
 
-#define kPersBountyHunter  1022
-
 typedef struct SystRecord {
     MapScroll pos;
     short influenceX;
@@ -1132,7 +1130,7 @@ typedef struct CharRecord {
 #define kMissionAutoAbort       0x0001
 #define kMissionNoDestArrows    0x0002
 #define kMissionCantRefuse      0x0004
-#define kMissionTakesFuel       0x0008  /* takes 100 units of fuel on success */
+#define kMissionTakesFuel       0x0008  /* takes 100 units of fuel on auto-abort */
 #define kMissionInfiniteAuxShips 0x0010
 #define kMissionFailIfScanned   0x0020
 #define kMissionAbortPenalty    0x0040  /* -5x CompReward on abort */
