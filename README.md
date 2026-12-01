@@ -17,7 +17,7 @@ and yyjson.
 |---|---|---|
 | Linux | Linux | clang, `pkg-config`, fontconfig and SDL's X11/Wayland/audio headers (see below) |
 | Windows | Linux (cross-build) | [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) in `/opt/llvm-mingw` |
-| macOS (Apple silicon) | a Mac | Xcode command line tools, Ninja from Homebrew (`brew install ninja`) |
+| macOS | a Mac | Xcode command line tools, Ninja from Homebrew (`brew install ninja`) |
 
 ```sh
 cmake --preset linux      # or: windows, macos

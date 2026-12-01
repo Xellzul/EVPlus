@@ -2,7 +2,7 @@
 #
 #   cmake --preset windows && cmake --build build/windows    -> build/windows/evnova64.exe (llvm-mingw)
 #   cmake --preset linux && cmake --build build/linux        -> build/linux/evnova64 (clang)
-#   cmake --preset macos && cmake --build build/macos        -> build/macos/evnova64 (Apple silicon, on a Mac)
+#   cmake --preset macos && cmake --build build/macos        -> build/macos/evnova64 (on a Mac)
 #
 # Needs: llvm-mingw (default /opt/llvm-mingw) or clang; sh, make and xz once, to build FFmpeg (downloaded, or
 # -DFFMPEG_TARBALL=/path offline; or pass -DFFMPEG_ROOT=/path). The FFmpeg libraries and its licence are copied next
@@ -46,6 +46,14 @@ function(pinned_tarball OUT URL NAME SHA256 USER_TARBALL HINT)
   set(${OUT} ${tar} PARENT_SCOPE)
 endfunction()
 
+# macOS: the libraries are built for the game's processors and oldest macOS. A cache file (-C): a list like
+# "arm64;x86_64" passed as -D would be split by the _sdl_run/_ft_run macros.
+if(APPLE)
+  set(OSX_CACHE ${CMAKE_BINARY_DIR}/osx-target.cmake)
+  file(WRITE ${OSX_CACHE} "set(CMAKE_OSX_ARCHITECTURES \"${CMAKE_OSX_ARCHITECTURES}\" CACHE STRING \"\")\n"
+                          "set(CMAKE_OSX_DEPLOYMENT_TARGET \"${CMAKE_OSX_DEPLOYMENT_TARGET}\" CACHE STRING \"\")\n")
+endif()
+
 # -- FFmpeg
 # Built once by cmake/build-ffmpeg.sh into <build>/ffmpeg from the pinned release: downloaded into build/downloads, or
 # -DFFMPEG_TARBALL=/path/to/ffmpeg-<ver>.tar.xz (offline); either is checked against the SHA256. Or take an
@@ -72,8 +80,9 @@ if(NOT FFMPEG_ROOT)
     pinned_tarball(_ff_tar https://ffmpeg.org/releases/${_ff_name} ${_ff_name} ${FFMPEG_SHA256} "${FFMPEG_TARBALL}"
                    "pass -DFFMPEG_TARBALL=/path/to/${_ff_name} or -DFFMPEG_ROOT=/path/to/ffmpeg")
     message(STATUS "building FFmpeg from ${_ff_tar} (once, a few minutes)")
+    string(REPLACE ";" " " _ff_archs "${CMAKE_OSX_ARCHITECTURES}")
     execute_process(COMMAND ${CMAKE_COMMAND} -E env MACOSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET}
-                    "FFMPEG_ARCH=${CMAKE_OSX_ARCHITECTURES}" sh ${CMAKE_SOURCE_DIR}/cmake/build-ffmpeg.sh ${_ff_tar} ${FFMPEG_ROOT} ${_ff_target}
+                    "FFMPEG_ARCH=${_ff_archs}" sh ${CMAKE_SOURCE_DIR}/cmake/build-ffmpeg.sh ${_ff_tar} ${FFMPEG_ROOT} ${_ff_target}
                     RESULT_VARIABLE rc OUTPUT_FILE ${CMAKE_BINARY_DIR}/ffmpeg-build.log
                     ERROR_FILE ${CMAKE_BINARY_DIR}/ffmpeg-build.log)
     if(rc OR NOT EXISTS ${FFMPEG_ROOT}/lib/libavformat${_ff_lib})
@@ -158,8 +167,7 @@ if(NOT SDL3_ROOT)
       list(APPEND _sdl_args -DCMAKE_MAKE_PROGRAM=${CMAKE_MAKE_PROGRAM})
     endif()
     if(APPLE)
-      list(APPEND _sdl_args "-DCMAKE_OSX_ARCHITECTURES=${CMAKE_OSX_ARCHITECTURES}"
-           -DCMAKE_OSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET})
+      list(APPEND _sdl_args -C ${OSX_CACHE})
     endif()
     _sdl_run(-S ${_sdl_work}/SDL3-${SDL3_VERSION} -B ${_sdl_work}/build ${_sdl_args})
     _sdl_run(--build ${_sdl_work}/build)
@@ -218,8 +226,7 @@ if(NOT FREETYPE_ROOT)
       list(APPEND _ft_args -DCMAKE_MAKE_PROGRAM=${CMAKE_MAKE_PROGRAM})
     endif()
     if(APPLE)
-      list(APPEND _ft_args "-DCMAKE_OSX_ARCHITECTURES=${CMAKE_OSX_ARCHITECTURES}"
-           -DCMAKE_OSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET})
+      list(APPEND _ft_args -C ${OSX_CACHE})
     endif()
     _ft_run(-S ${_ft_work}/freetype-${FREETYPE_VERSION} -B ${_ft_work}/build ${_ft_args})
     _ft_run(--build ${_ft_work}/build)

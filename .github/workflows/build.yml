@@ -1,4 +1,4 @@
-# Builds the game for Windows, Linux and macOS (Apple silicon) on every push and pull request (Docs/Releasing.md):
+# Builds the game for Windows, Linux and macOS on every push and pull request (Docs/Releasing.md):
 # - a push to main: Release Please updates its release pull request; when that pull request was just merged, the
 #   release it made gets the builds, otherwise the builds replace the `nightly` pre-release;
 # - a pushed tag "v*" (by hand): a release with the builds;
@@ -140,12 +140,12 @@ jobs:
           sudo mkdir -p /opt/llvm-mingw
           sudo tar -xJf "$RUNNER_TEMP"/llvm-mingw-*.tar.xz -C /opt/llvm-mingw --strip-components=1
 
-      # the pinned releases and what is built from them, kept until a version in CMakeLists.txt or the FFmpeg
-      # script changes
+      # the pinned releases and what is built from them, kept until a version in CMakeLists.txt, the FFmpeg
+      # script or the presets (the macOS processors) change
       - name: Library key
         id: libs
         run: |
-          key=$(grep -E '^set\((FFMPEG|SDL3|FREETYPE|YYJSON)_(VERSION|SHA256) ' CMakeLists.txt | cat - cmake/build-ffmpeg.sh | shasum -a 256 | cut -c1-16)
+          key=$(grep -E '^set\((FFMPEG|SDL3|FREETYPE|YYJSON)_(VERSION|SHA256) ' CMakeLists.txt | cat - cmake/build-ffmpeg.sh CMakePresets.json | shasum -a 256 | cut -c1-16)
           echo "key=$key" >> "$GITHUB_OUTPUT"
 
       - uses: actions/cache@v6
@@ -190,7 +190,10 @@ jobs:
           case ${{ matrix.preset }} in
             windows) cp evnova64.exe *.dll "../../$out/" ;;
             linux)   cp evnova64 *.so.* "../../$out/" ;;
-            macos)   sh ../../cmake/make-macos-app.sh . "../../$out" "$EVPLUS_SHORT_VERSION" "$EVPLUS_BUILD" ;;
+            macos)   sh ../../cmake/make-macos-app.sh . "../../$out" "$EVPLUS_SHORT_VERSION" "$EVPLUS_BUILD"
+                     for f in "../../$out/EV Nova Plus.app/Contents/MacOS/evnova64" "../../$out/EV Nova Plus.app/Contents/Frameworks/"*.dylib; do
+                       lipo "$f" -verify_arch arm64 x86_64 || { echo "::error::not arm64 + x86_64: $f"; lipo -info "$f"; exit 1; }
+                     done ;;
           esac
           cp FFmpeg-COPYING.LGPLv2.1.txt "../../$out/"
           cd ../..
