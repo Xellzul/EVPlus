@@ -121,8 +121,8 @@ file(GLOB FFMPEG_LICENSE ${FFMPEG_ROOT}/share/licenses/FFmpeg-COPYING.LGPLv2.1.t
 # Built once into <build>/sdl3 from the pinned release, as a static library, with this build's generator and
 # toolchain: downloaded into build/downloads, or -DSDL3_TARBALL=/path/to/SDL3-<ver>.tar.gz (offline); either is checked
 # against the SHA256. Or take an install with -DSDL3_ROOT=/path (one that has the static library).
-set(SDL3_VERSION 3.4.20)
-set(SDL3_SHA256 f3bb06f55bed9557227a700af2ea62e49497ebdf58037732a731a5fb3ef8581f)
+set(SDL3_VERSION 3.4.22)
+set(SDL3_SHA256 60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427)
 set(SDL3_TARBALL "" CACHE FILEPATH "SDL3-${SDL3_VERSION}.tar.gz for offline builds (empty: download it)")
 set(SDL3_ROOT "" CACHE PATH "SDL3 install (empty: build SDL ${SDL3_VERSION} from its release tarball)")
 if(NOT SDL3_ROOT)

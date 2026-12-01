@@ -46,7 +46,7 @@ sudo apt install cmake ninja-build clang make xz-utils pkg-config libfontconfig-
 |---|---|
 | `-DLLVM_MINGW=/path` | llvm-mingw somewhere other than `/opt/llvm-mingw` |
 | `-DFFMPEG_TARBALL=/path/ffmpeg-9.0.2.tar.xz` | offline: use this file instead of downloading |
-| `-DSDL3_TARBALL=/path/SDL3-3.4.20.tar.gz` | offline |
+| `-DSDL3_TARBALL=/path/SDL3-3.4.22.tar.gz` | offline |
 | `-DFREETYPE_TARBALL=/path/freetype-2.14.3.tar.xz` | offline |
 | `-DYYJSON_TARBALL=/path/yyjson-0.13.0.tar.gz` | offline |
 | `-DFFMPEG_ROOT=/path`, `-DSDL3_ROOT=/path`, `-DFREETYPE_ROOT=/path` | use an installed library instead of building it |
