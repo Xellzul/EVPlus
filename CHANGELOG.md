@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0](https://github.com/Xellzul/EVPlus/compare/v0.2.0...v0.3.0) (2026-12-01)
+
+
+### Features
+
+* macOS Intel builds ([62e1e27](https://github.com/Xellzul/EVPlus/commit/62e1e274d18923c733bb0a6488465e1e4b51f9e8))
+
+
+### Bug Fixes
+
+* crashes with malformed plug-in dialogs and on Tab past the last item ([4c02876](https://github.com/Xellzul/EVPlus/commit/4c0287613c6b790934e808c9b5d6e595a763d164))
+
 ## [0.2.0](https://github.com/Xellzul/EVPlus/compare/v0.1.5...v0.2.0) (2026-11-30)
 
 - The main menu shows the game's version; nightly builds of the newest code are on GitHub
