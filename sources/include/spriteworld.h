@@ -113,7 +113,7 @@ extern void (*gSWDraw)(SpriteWorldRec *spriteWorldP);   /* the game's drawing of
 extern void (*gSWFrameGone)(SWFrameRec *frameP);        /* set: told of each frame freed (spriteframe.cpp) */
 extern void SWFreeFrameRecord(SWFrameRec *frameP);
 
-/* --- how BlitPixieRLETranslucentDrawProc draws a sprite, from its translucency and tint --- */
+/* --- how a sprite drawn with BlitPixieRLETranslucentDrawProc is blended, from its translucency and tint --- */
 struct SpriteBlend {
     enum class Kind { Plain, AddOver, Translucent, Hidden };
     Kind kind;
@@ -134,31 +134,6 @@ extern Boolean BlitPixieRLECollisionWithPoint(unsigned char *rleData, Point *pt,
 extern short BlitPixieRLEParsePixels(unsigned char *srcPixels, unsigned char *maskPixels,
         uint32_t rowBytes, unsigned short byteWidth, unsigned short numRows,
         unsigned short depth, void ***frameData);        /* 0x00472510 */
-
-/* --- the RLE blitters: token stream in, one sprite each --- */
-extern void BlitPixieRLE(unsigned char *rleTokens, unsigned char *dstPixel,
-                         int32_t dstRowBytes);              /* 0x00471e10 */
-extern void BlitPixieRLEClipped(unsigned char *rleTokens, unsigned char *dstPixel,
-                                int32_t dstRowBytes, Rect *srcBlitRect); /* 0x00471e90 */
-extern void BlitPixieRLETranslucent(unsigned char *rleTokens, unsigned char *dstPixel,
-                            int32_t dstRowBytes, const SpriteBlend &blend);  /* 0x00472900 */
-extern void BlitPixieRLEAddOver(unsigned char *rleTokens, unsigned char *dstPixel,
-                            int32_t dstRowBytes);           /* 0x00472b30 */
-extern void BlitPixieRLETranslucentClipped(unsigned char *rleTokens, unsigned char *dstPixel,
-                            int32_t dstRowBytes, Rect *srcBlitRect,
-                            const SpriteBlend &blend);      /* 0x00472d70 */
-extern void BlitPixieRLEAddOverClipped(unsigned char *rleTokens, unsigned char *dstPixel,
-                            int32_t dstRowBytes, Rect *srcBlitRect);    /* 0x004730d0 */
-
-/* --- the pixie blitters: one scanline each, dst first --- */
-extern void BlitPixieMemCopy(unsigned char *dstPixels, unsigned char *srcPixels,
-                             int32_t byteWidth);            /* 0x00474350 */
-extern void BlitPixieMemSet(unsigned char *dstPixels, uint32_t value,
-                            int32_t byteWidth);             /* 0x00474410 */
-extern void BlitPixieAddOverCopy(unsigned char *dstPixels, unsigned char *srcPixels,
-                                 int32_t byteWidth);        /* 0x00473b60 */
-extern void BlitPixieTranslucentCopy(unsigned char *dstPixels, unsigned char *srcPixels,
-                                     int32_t byteWidth, const SpriteBlend &blend); /* 0x004736c0 */
 
 /* --- errors --- */
 /* an SW_ASSERT site: the fork file's name and line, which differ per build (the win port's

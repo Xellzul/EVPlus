@@ -91,12 +91,6 @@ extern void CopyBitsOr8(PixMapPtr src, PixMapPtr dst,
 extern void CopyBitsCopy16(PixMapPtr src, PixMapPtr dst,
         Rect *srcRect, Rect *dstRect,
         int32_t xStep, int32_t yStep, int32_t xFrac, int32_t yFrac);
-extern void CopyBitsAddOver16(PixMapPtr src, PixMapPtr dst,
-        Rect *srcRect, Rect *dstRect,
-        int32_t xStep, int32_t yStep, int32_t xFrac, int32_t yFrac);
-extern void CopyBitsAdMax16(PixMapPtr src, PixMapPtr dst,
-        Rect *srcRect, Rect *dstRect,
-        int32_t xStep, int32_t yStep, int32_t xFrac, int32_t yFrac);
 extern void CopyBitsScale8(PixMapPtr src, PixMapPtr dst, Rect *srcRect, Rect *dstRect,
         int32_t xStep, int32_t yStep, int32_t xStart, int32_t yStart);
 /* blitdirect.cpp: CopyBits procs for direct-colour sources, at the same size or stretched */

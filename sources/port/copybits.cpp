@@ -208,110 +208,6 @@ void CopyBitsScale8(PixMapPtr src, PixMapPtr dst, Rect *srcRect, Rect *dstRect,
     }
 }
 
-#define kRedBlue555 0x7c1f
-
-// FUNCTION: EVNOVA 0x004b8300
-void CopyBitsAddOver16(PixMapPtr src, PixMapPtr dst, Rect *srcRect, Rect *dstRect,
-                       int32_t xStep, int32_t yStep, int32_t xFrac, int32_t yFrac)
-{
-    int32_t width;
-    int32_t height;
-    int32_t srcRow;
-    int32_t dstRow;
-    unsigned short *srcP;
-    unsigned short *dstP;
-    int32_t n;
-    int32_t srcPixel;
-
-    width = dstRect->right - dstRect->left;
-    height = dstRect->bottom - dstRect->top;
-    srcP = (unsigned short *)((unsigned char *)src->baseAddr
-        + (srcRect->top - src->bounds.top) * src->rowBytes
-        + (srcRect->left - src->bounds.left) * 2);
-    srcRow = src->rowBytes;
-    srcRow -= width * 2;
-    dstP = (unsigned short *)((unsigned char *)dst->baseAddr
-        + (dstRect->top - dst->bounds.top) * dst->rowBytes
-        + (dstRect->left - dst->bounds.left) * 2);
-    dstRow = dst->rowBytes - width * 2;
-    if (width != 0 && height != 0) {
-        do {
-            n = width;
-            do {
-                srcPixel = *srcP;
-                *dstP = (((srcPixel & kRedBlue555) + (*dstP & kRedBlue555)) & kRedBlue555)
-                      + (((srcPixel & kGreen555) + (*dstP & kGreen555)) & kGreen555);
-                srcP++;
-                dstP++;
-                n--;
-            } while (n != 0);
-            srcP = (unsigned short *)((char *)srcP + srcRow);
-            dstP = (unsigned short *)((char *)dstP + dstRow);
-            height--;
-        } while (height != 0);
-    }
-}
-
-// FUNCTION: EVNOVA 0x004b8400
-void CopyBitsAdMax16(PixMapPtr src, PixMapPtr dst, Rect *srcRect, Rect *dstRect,
-                     int32_t xStep, int32_t yStep, int32_t xFrac, int32_t yFrac)
-{
-    int32_t width;
-    int32_t height;
-    int32_t srcRow;
-    int32_t dstRow;
-    unsigned short *srcP;
-    unsigned short *dstP;
-    int32_t n;
-    uint32_t d;
-    uint32_t dr;
-    uint32_t dg;
-    uint32_t db;
-    uint32_t g;
-    uint32_t r;
-    uint32_t b;
-    uint32_t s;
-
-    width = dstRect->right - dstRect->left;
-    height = dstRect->bottom - dstRect->top;
-    srcP = (unsigned short *)((unsigned char *)src->baseAddr
-        + (srcRect->top - src->bounds.top) * src->rowBytes
-        + (srcRect->left - src->bounds.left) * 2);
-    srcRow = src->rowBytes - width * 2;
-    dstP = (unsigned short *)((unsigned char *)dst->baseAddr
-        + (dstRect->top - dst->bounds.top) * dst->rowBytes
-        + (dstRect->left - dst->bounds.left) * 2);
-    dstRow = dst->rowBytes - width * 2;
-    if (width != 0 && height != 0) {
-        do {
-            n = width;
-            do {
-                d = *dstP;
-                s = *srcP;
-                g = s & kGreen555;
-                dg = d & kGreen555;
-                r = s & kRed555;
-                dr = d & kRed555;
-                b = s & kBlue555;
-                db = d & kBlue555;
-                if (g <= dg)
-                    g = dg;
-                if (r <= dr)
-                    r = dr;
-                if (b <= db)
-                    b = db;
-                *dstP = r + g + b;
-                srcP++;
-                dstP++;
-                n--;
-            } while (n != 0);
-            srcP = (unsigned short *)((char *)srcP + srcRow);
-            dstP = (unsigned short *)((char *)dstP + dstRow);
-            height--;
-        } while (height != 0);
-    }
-}
-
 // FUNCTION: EVNOVA 0x004b8520
 void CopyBitsNone(PixMapPtr src, PixMapPtr dst, Rect *srcRect, Rect *dstRect,
                   int32_t xStep, int32_t yStep, int32_t xFrac, int32_t yFrac)
@@ -338,22 +234,6 @@ BlitProc scaleBitsCopyProcs[5][5] = {        /* 0x00575b8c scaled srcCopy */
     { NULL, CopyBitsNone, BlitDirect, CopyBitsNone, BlitDirect }
 };
 
-BlitProc copyBitsAddOverProcs[5][5] = {      /* 0x00575bf0 same-size addOver */
-    { NULL, NULL, NULL, NULL, NULL },
-    { NULL, CopyBitsNone, CopyBitsNone, CopyBitsNone, CopyBitsNone },
-    { NULL, CopyBitsNone, CopyBitsAddOver16, CopyBitsNone, CopyBitsNone },
-    { NULL, CopyBitsNone, CopyBitsNone, CopyBitsNone, CopyBitsNone },
-    { NULL, CopyBitsNone, CopyBitsNone, CopyBitsNone, CopyBitsNone }
-};
-
-BlitProc copyBitsAdMaxProcs[5][5] = {        /* 0x00575c54 same-size adMax */
-    { NULL, NULL, NULL, NULL, NULL },
-    { NULL, CopyBitsNone, CopyBitsNone, CopyBitsNone, CopyBitsNone },
-    { NULL, CopyBitsNone, CopyBitsAdMax16, CopyBitsNone, CopyBitsNone },
-    { NULL, CopyBitsNone, CopyBitsNone, CopyBitsNone, CopyBitsNone },
-    { NULL, CopyBitsNone, CopyBitsNone, CopyBitsNone, CopyBitsNone }
-};
-
 /* a pixel map without pixels (a port drawn through its GPU target): no copy, said once in the log */
 static bool NoPixels(const PixMap *pix)
 {
@@ -367,8 +247,6 @@ static bool NoPixels(const PixMap *pix)
 
 #define transfer_srcCopy 0
 #define transfer_srcOr   1
-#define transfer_addOver 34
-#define transfer_adMax   37
 
 // FUNCTION: EVNOVA 0x004b8530
 void CopyBits(BitMapPtr srcBits, BitMapPtr dstBits, const Rect *srcRect,
@@ -434,12 +312,6 @@ void CopyBits(BitMapPtr srcBits, BitMapPtr dstBits, const Rect *srcRect,
             break;
         case transfer_srcOr:
             proc = CopyBitsOr8;
-            break;
-        case transfer_addOver:
-            proc = copyBitsAddOverProcs[srcPix->pixelSize / 8][dstPix->pixelSize / 8];
-            break;
-        case transfer_adMax:
-            proc = copyBitsAdMaxProcs[srcPix->pixelSize / 8][dstPix->pixelSize / 8];
             break;
         }
     }

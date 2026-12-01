@@ -120,9 +120,6 @@ void PaintOval(const Rect &r, const RGBColor &color)
 
 namespace {
 
-constexpr int kModeCopy = 0;
-constexpr int kModeOr = 1;
-
 /* the pixel map as an unscaled one of its device pixels, for the original blitters */
 PixMap DeviceView(const PixMap &pix)
 {
@@ -134,28 +131,6 @@ PixMap DeviceView(const PixMap &pix)
 
 int Width(const Rect &r) { return r.right - r.left; }
 int Height(const Rect &r) { return r.bottom - r.top; }
-
-/* srcOr from an 8-bit icon to 16-bit, stretched to the nearest pixel (sharp, as small icons should be);
-   colour 0 is left out */
-void StretchOr8(const PixMap &src, const PixMap &dst, const Rect &s, Rect d)
-{
-    Rect full = d;
-
-    if (src.pixelSize != 8 || dst.pixelSize != 16 || !ClipToPixels(dst, d))
-        return;
-    for (int y = d.top; y < d.bottom; y++) {
-        int sy = s.top + (y - full.top) * Height(s) / Height(full);
-        const unsigned char *in = (const unsigned char *)src.baseAddr + (size_t)sy * src.rowBytes;
-        unsigned short *out = Pixel::Row(dst, y);
-        for (int x = d.left; x < d.right; x++) {
-            unsigned idx = in[s.left + (x - full.left) * Width(s) / Width(full)];
-            if (idx == 0)
-                continue;
-            const unsigned char *rgb = src.ctab + idx * 3;
-            out[x] = Pixel::From8(rgb[0], rgb[1], rgb[2]);
-        }
-    }
-}
 
 /* two scales close enough to be one rounded differently */
 bool SameScale(double a, double b)
@@ -194,24 +169,7 @@ void CopyBits(const PixMap &src, const PixMap &dst, const Rect &srcRect, const R
     Rect d;
 
     DeviceRects(src, dst, srcRect, dstRect, s, d);
-    bool stretched = Width(s) != Width(d) || Height(s) != Height(d);
-    if (!stretched || mode == kModeCopy) {
-        ::CopyBits((BitMapPtr)&from, (BitMapPtr)&to, &s, &d, mode, NULL);
-        return;
-    }
-    if (mode == kModeOr) {
-        StretchOr8(from, to, s, d);
-        return;
-    }
-    /* a blend mode: the source stretched into a scratch page first, then blended at the same size */
-    CGrafPtr scratch;
-    Rect area;
-    SetRect(&area, 0, 0, Width(d), Height(d));
-    if (NewGWorld(&scratch, 16, &area, NULL) != 0)
-        return;
-    ::CopyBits((BitMapPtr)&from, (BitMapPtr)&scratch->pix, &s, &area, kModeCopy, NULL);
-    ::CopyBits((BitMapPtr)&scratch->pix, (BitMapPtr)&to, &area, &d, mode, NULL);
-    DisposeGWorld(scratch);
+    ::CopyBits((BitMapPtr)&from, (BitMapPtr)&to, &s, &d, mode, NULL);
 }
 
 } // namespace Scaled
