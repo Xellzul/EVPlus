@@ -494,7 +494,6 @@ extern void nv_BlitImageOr(Rect *dstRect, Image_t *icon);
 extern RGBColor *whiteColor;
 extern RGBColor brightGreen;
 extern RGBColor dimGreen;
-extern RGBColor rgbWhite;
 extern RGBColor playerPaint;
 extern RGBColor rgbLightGrey;
 extern RGBColor rgbMedGrey;

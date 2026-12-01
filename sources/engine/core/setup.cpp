@@ -615,7 +615,6 @@ void InitColors(void)
     dimGreen.green = 0x9900;
     brightGreen.red = brightGreen.blue = 0;
     brightGreen.green = 0xffff;
-    rgbWhite.red = rgbWhite.green = rgbWhite.blue = 0xffff;
     rgbDarkGrey.red = rgbDarkGrey.green = rgbDarkGrey.blue = 0x4000;
     rgbRealDarkGrey.red = rgbRealDarkGrey.green = rgbRealDarkGrey.blue = 0xfa0;
     rgbMedGrey.red = rgbMedGrey.green = rgbMedGrey.blue = 0x8000;
