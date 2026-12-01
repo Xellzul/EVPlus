@@ -134,12 +134,11 @@ void DrawSources(const Sources &sources)
         }
     }
     {
-        /* a mask as a decoded picture's pixels: its oval painted by QuickDraw */
+        /* a mask as a decoded picture's pixels: its oval painted on its pixels */
         UI::Painter p(sources.mask.Surface());
         p.Fill(all, UI::kWhite);
         SetRect(&band, 10, 10, 110, 50);
-        RGBForeColor(&UI::kBlack);
-        PaintOval(&band);
+        Scaled::PaintOval(band, UI::kBlack);
         SetRect(&band, 0, 0, 30, 30);
         p.Fill(band, UI::kBlack);
     }
@@ -975,10 +974,10 @@ void TestDialogUpdate(void)
     p.EditSetText(test.scrolled, kLong, (int32_t)strlen(kLong), UI::Style::Small);
     (*test.scrolled)->destRect = (*test.scrolled)->viewRect;
     p.EditScroll(test.scrolled, -14, white, Colour(0x1000, 0x3000, 0x1000));
-    p.List(test.list, UI::Style::Small);
+    p.List(test.list);
     cell.h = 0;
     cell.v = 2;
-    p.ListSelect(test.list, true, cell, UI::Style::Small);
+    p.ListSelect(test.list, true, cell);
 
     SetRect(&r, 140, 222, 412, 258);
     {

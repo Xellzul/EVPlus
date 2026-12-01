@@ -32,12 +32,6 @@ constexpr size_t kCntlTitle = 0x16;
 constexpr size_t kMenuTitle = 0x0e;
 constexpr size_t kMenuEntryTail = 4;            /* icon, key, mark, style after each entry's text */
 
-/* the font a click on an edit field is measured in: font 0 at 12, bold; Style::System bold draws in the same font
-   while font 0 has a face */
-constexpr short kItemFont = 0;
-constexpr short kItemFontSize = 12;
-constexpr short kItemFace = 1;
-
 /* a check box */
 constexpr short kCheckBoxSize = 17;
 constexpr short kCheckMarkInset = 3;
@@ -49,6 +43,7 @@ constexpr short kEditTextInset = 3;             /* the text from the box's left,
 constexpr short kEditSelectionInset = 1;
 constexpr short kEditCaretInset = 2;            /* the caret's left, before the text's own advance */
 constexpr short kEditCaretBottom = 4;           /* the caret's bottom above the box's, before the pen's height */
+constexpr short kEditCaretPen = 1;              /* the caret pen's width and height */
 
 /* a pop-up */
 constexpr short kPopUpTitleWidth = 100;         /* the title's part of the box; the menu part is right of it */
@@ -158,42 +153,6 @@ int DeviceX(int logical)
     return CurrentGrafPort != nullptr ? UI::Mapping(CurrentGrafPort->pix).X(logical) : logical;
 }
 
-/* while it lives the dialog's port is current and set to the items' font; both are put back after */
-class ItemFontScope {
-public:
-    explicit ItemFontScope(DialogPtr dlg) : port(dlg->port)
-    {
-        GetPort(&previous);
-        if (port == nullptr)
-            return;
-        SetPort(port);
-        font = port->txFont;
-        face = port->txFace;
-        size = port->txSize;
-        TextFace(kItemFace);
-        TextSize(kItemFontSize);
-        TextFont(kItemFont);
-    }
-    ~ItemFontScope()
-    {
-        if (port != nullptr) {
-            TextFace(face);
-            TextSize(size);
-            TextFont(font);
-        }
-        SetPort(previous);
-    }
-    ItemFontScope(const ItemFontScope &) = delete;
-    ItemFontScope &operator=(const ItemFontScope &) = delete;
-
-private:
-    CGrafPtr port;
-    CGrafPtr previous;
-    short font = 0;
-    short face = 0;
-    short size = 0;
-};
-
 /* a button or check box held down: drawn as pressed while the mouse is inside; true when released inside */
 bool TrackPress(ControlRecord &item, Point where, int32_t pressed)
 {
@@ -231,10 +190,10 @@ const DialogColours &Colours(const ControlRecord &item)
 
 /* the box of text on a baseline */
 // FUNCTION: EVNOVA 0x004d0b70
-Rect MeasureTextBox(const std::string &text, short left, short baseline)
+Rect MeasureTextBox(UI::Painter &p, const std::string &text, const UI::TextSpec &spec, short left, short baseline)
 {
-    int32_t width = MeasureCString(text.c_str());
-    int32_t height = MeasureWrappedText(text.c_str(), (int)strlen(text.c_str()), width);
+    int32_t width = p.Measure(text, spec);
+    int32_t height = p.WrappedHeight(text.c_str(), (int32_t)strlen(text.c_str()), width, spec);
     Rect box;
     box.top = (baseline + kTextDescent) - height;
     box.left = left;
@@ -301,7 +260,7 @@ void DrawPopUpMenu(UI::Painter &p, const DialogColours &colours, const std::vect
     for (int32_t row = 0; row < (int32_t)entries.size(); row++) {
         short width = p.Measure(entries[row], spec) + kPopUpMenuEntryMargin;
         short rowTop = (short)(menu.top - scroll + row * kPopUpRowHeight);
-        short v = (short)(rowTop + PopUpRowBaseline(CurrentGrafPort->txSize));
+        short v = (short)(rowTop + PopUpRowBaseline(p.FontSize(spec)));
         p.Text(menu.right - width, v, entries[row], spec);
         if (row == litEntry - 1) {
             Rect hilite = PopUpRowHilite(menu, rowTop);
@@ -447,8 +406,9 @@ bool EditText::Track(Point where, bool doubleClick)
 {
     if (!hasText)
         return true;
-    /* measured on the dialog's port, at its scale */
-    ItemFontScope measuring(owner);
+    /* measured in the font and at the scale the field is drawn in */
+    UI::Painter measuring(UI::Surface::Dialog(owner));
+    UI::TextSpec spec = ItemText(Colours(*this).ink);
     int32_t &selStart = minValue;
     int32_t &selEnd = maxValue;
     int32_t x = DeviceX(where.h - owner->bounds.left) - DeviceX(box.left + kEditCaretInset);
@@ -461,7 +421,7 @@ bool EditText::Track(Point where, bool doubleClick)
     selStart = length;
     selEnd = length;
     for (int32_t pos = 0; pos < length; pos++) {
-        if (x < TextDeviceWidth(text.c_str(), pos + 1)) {
+        if (x < measuring.DeviceWidth(text, pos + 1, spec)) {
             selStart = pos;
             selEnd = pos;
             break;
@@ -611,14 +571,17 @@ int32_t PopUp::SelectFromMenu()
         return 0;
     Rect *portRect = GetCWindowPortRect(gWind);
     GWorldContainer gw;
-    /* as wide as the widest entry, measured in a new world's font */
+    /* as wide as the widest entry, measured on a new unscaled world */
     CreateGWorldContainer(&gw, 0, &menu);
     if (gw.world != nullptr) {
         SetGWorldContainer(&gw);
-        for (const std::string &entry : entries) {
-            int32_t width = MeasureCString(entry.c_str()) + kPopUpEntryMargin;
-            if (width > menu.right - menu.left + kPopUpMenuWidthPad)
-                menu.right = menu.left + width + kPopUpMenuWidthPad;
+        {
+            UI::Painter measuring{ UI::Surface(gw) };
+            for (const std::string &entry : entries) {
+                int32_t width = measuring.Measure(entry, UI::Style::Small) + kPopUpEntryMargin;
+                if (width > menu.right - menu.left + kPopUpMenuWidthPad)
+                    menu.right = menu.left + width + kPopUpMenuWidthPad;
+            }
         }
         UnsetGWorldContainer(&gw);
         DisposeGWorldContainer(&gw);
@@ -701,7 +664,7 @@ void PushButton::Draw(UI::Painter &p) const
     p.Frame(box, colours.ink);
     if (hasText) {
         short width = p.Measure(text, spec);
-        short v = CapsCenteredPenV(box.top, box.bottom);
+        short v = p.CapsCenteredV(box.top, box.bottom, spec);
         p.Text((short)((box.right + box.left) / 2 - width / 2), v, text, spec);
         if (itemNo == owner->editItem)
             DrawFocusInside(p, box, title);
@@ -729,10 +692,8 @@ void CheckBox::Draw(UI::Painter &p) const
         short x = bevel.left + kCheckBoxLabelX;
         short y = (box.top + box.bottom) / 2 + kCheckBoxBaselineDrop;
         p.Text(x, y, text, spec);
-        if (itemNo == owner->editItem) {
-            p.SetFont(spec);
-            DrawDottedFrame(p, MeasureTextBox(text, x, y), colours.ink);
-        }
+        if (itemNo == owner->editItem)
+            DrawDottedFrame(p, MeasureTextBox(p, text, spec, x, y), colours.ink);
     }
 }
 
@@ -761,7 +722,6 @@ void EditText::Draw(UI::Painter &p) const
         p.Text(box.left + kEditTextInset, box.bottom - kEditTextInset, text, ItemText(colours.ink), inner);
     }
     if (owner->editItem == itemNo) {
-        p.SetFont(ItemText(colours.ink));
         if (minValue < maxValue)
             DrawSelection(p);
         else if (gCaretPhase != 0)
@@ -773,6 +733,7 @@ void EditText::Draw(UI::Painter &p) const
 void EditText::DrawSelection(UI::Painter &p) const
 {
     const DialogColours &colours = Colours(*this);
+    UI::TextSpec spec = ItemText(colours.ink);
     UI::Mapping map(CurrentGrafPort->pix);
     Rect selection;
 
@@ -781,11 +742,11 @@ void EditText::DrawSelection(UI::Painter &p) const
     selection.bottom = (short)map.Y(box.bottom - kEditSelectionInset);
     selection.right = (short)map.X(box.right - kEditSelectionInset);
     if ((size_t)maxValue < text.size()) {
-        int32_t rightBound = selection.left + TextDeviceWidth(text.c_str(), maxValue);
+        int32_t rightBound = selection.left + p.DeviceWidth(text, maxValue, spec);
         if (selection.right > rightBound)
             selection.right = (short)rightBound;
     }
-    selection.left += TextDeviceWidth(text.c_str(), minValue);
+    selection.left += p.DeviceWidth(text, minValue, spec);
     p.FillDevice(selection, colours.ink);
     if (hasText) {
         Rect inner;
@@ -802,11 +763,11 @@ void EditText::DrawCaret(UI::Painter &p) const
     UI::Mapping map(CurrentGrafPort->pix);
     Rect caret;
 
-    caret.left = (short)(map.X(box.left + kEditCaretInset) + TextDeviceWidth(text.c_str(), minValue));
-    caret.right = (short)(caret.left + map.X(box.left + kEditCaretInset + CurrentGrafPort->pnSize.h)
+    caret.left = (short)(map.X(box.left + kEditCaretInset) + p.DeviceWidth(text, minValue, ItemText(colours.ink)));
+    caret.right = (short)(caret.left + map.X(box.left + kEditCaretInset + kEditCaretPen)
                           - map.X(box.left + kEditCaretInset));
     caret.top = (short)map.Y(box.top + kEditTextInset);
-    caret.bottom = (short)map.Y(box.bottom - kEditCaretBottom + CurrentGrafPort->pnSize.v);
+    caret.bottom = (short)map.Y(box.bottom - kEditCaretBottom + kEditCaretPen);
     if (caret.left < map.X(box.right - kEditTextInset))
         p.FillDevice(caret, colours.ink);
 }
@@ -834,8 +795,7 @@ void PopUp::Draw(UI::Painter &p) const
     titleBox.left += kPopUpTitleInset;
     titleBox.right = MenuPart().left;
     p.Fill(titleBox, colours.paper);
-    p.SetFont(spec);
-    p.Text(titleBox.left, titleBox.top + PopUpRowBaseline(CurrentGrafPort->txSize), text, spec);
+    p.Text(titleBox.left, titleBox.top + PopUpRowBaseline(p.FontSize(spec)), text, spec);
     if (!ShowsAllRows())
         DrawClosed(p);
     else
@@ -852,7 +812,7 @@ void PopUp::DrawClosed(UI::Painter &p) const
 
     DrawBevel(p, menuPart, &colours.face, colours.light, colours.dark);
     short width = p.Measure(shown, spec) + kPopUpEntryMargin;
-    p.Text(menuPart.right - width, menuPart.top + PopUpRowBaseline(CurrentGrafPort->txSize), shown, spec);
+    p.Text(menuPart.right - width, menuPart.top + PopUpRowBaseline(p.FontSize(spec)), shown, spec);
     if (owner->editItem == itemNo)
         DrawFocusInside(p, menuPart, colours.ink);
 }
@@ -864,7 +824,7 @@ void PopUp::DrawAllRows(UI::Painter &p) const
     UI::TextSpec spec = ItemText(colours.ink);
     Rect menuPart = MenuPart();
     int32_t count = (int32_t)entries.size();
-    short baseline = PopUpRowBaseline(CurrentGrafPort->txSize);
+    short baseline = PopUpRowBaseline(p.FontSize(spec));
 
     menuPart.bottom = menuPart.top + (count * kPopUpRowHeight);
     p.Fill(menuPart, colours.paper);

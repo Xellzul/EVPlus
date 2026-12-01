@@ -22,6 +22,7 @@ typedef Image_t *CIconHandle;
 typedef Image_t *PixPatHandle;
 
 struct PlatTarget;
+namespace TextLayout { struct Font; }        /* textlayout.h */
 
 typedef struct PixMap {
     Rect bounds;
@@ -38,18 +39,7 @@ typedef struct CGrafPort {
     PixMap pix;
     int32_t depth;
     void *pixels;                   /* the port's own pixel memory; NULL for a port over pixels it does not own */
-    short lastFont;                 /* the font, size and style text was last drawn or measured with here: */
-    short lastSize;                 /* what an unknown font number leaves in use (port/qdtext.cpp) */
-    short lastFace;
-    Boolean hasLastFont;
-    RGBColor foreColor;
-    RGBColor backColor;
-    Point pnLoc;
-    Point pnSize;
-    short txFont;
-    short txFace;
-    short txSize;
-    int32_t pnDeviceOffset;         /* text: the pen's device x minus pnLoc.h's; 0 after any pen move */
+    RGBColor backColor;             /* what EraseRect fills with */
     struct PlatTarget *target;      /* the Painter's GPU canvas for this port, pix its size; NULL: its pixels */
 } CGrafPort, *CGrafPtr;
 typedef CWindowPtr WindowRef;
@@ -64,22 +54,17 @@ extern void GetIndString(unsigned char *str, int strListID, int index);
 extern void nv_UpdateDialogWindow(int all);
 extern GWorldContainer iconsPort;
 extern void SelectDialogItemText(DialogPtr dlg, int32_t item, int32_t start, int32_t end);
-extern void FrameRect(const Rect *r);
 extern void GetFNum(const unsigned char *name, short *familyID);
 #if EVPLUS_TEST_PAGES
 extern void DebugSoundTest(void);                 /* port/soundtest.cpp: the mixer capture */
 extern void DebugGpuTest(void);                   /* port/gputest.cpp: runs when EVPLUS_GPUTEST is set */
-extern void PaintOval(Rect *r);                   /* the GPU test's mask */
 #endif
-extern void DrawTextRun(const void *text, uint32_t byteCount, Rect *box,
-                        Boolean clipped, int height);
 /* bytes start..end - 1 of a text drawn in `color' */
 struct TextSpan {
     uint32_t start;
     uint32_t end;
     RGBColor color;
 };
-extern int MeasureTextSpans(const void *text, uint32_t byteCount, Rect *box);
 extern CGrafPtr CurrentGrafPort;
 extern void CopyBits(BitMapPtr srcBits, BitMapPtr dstBits,
                      const Rect *srcRect, const Rect *dstRect,
@@ -245,8 +230,6 @@ struct SpriteRec {
 typedef struct TERec {
     char                  *text;
     int32_t                   textLength;
-    short                  txFont;
-    short                  txSize;
     Rect                   destRect;
     Rect                   viewRect;
     int32_t                   height;
@@ -350,12 +333,10 @@ extern void *NewPortPixels(int width, int rows, int bits);
 extern void DropPortPixels(CGrafPtr port);       /* an offscreen port drawn through its GPU target alone */
 extern short Alert(short alertID, void *filterProc);
 #define StopAlert(id, filter) Alert(id, filter)
-extern void BackColor(const RGBColor *color);
 extern Boolean Button(void);
 extern void BusyIdle(void);
 extern void Delay(uint32_t numTicks, uint32_t *finalTicks);
 extern void DisposeCIcon(Image_t *icon);
-extern void DrawCString(const char *text);
 extern void DrawPicHandle(PicHandle pic, Rect *dstRect);
 extern void EraseRect(Rect *r);
 extern void ExitToShell(void);
@@ -439,10 +420,6 @@ extern void KeyboardScanCodeToString(char *buf, uint32_t size, ScanCode code);
 extern unsigned int KeyIsDown(ScanCode scanCode);
 extern bool AnyKeyIsDown(void);
 extern bool KeyboardGet2(int *ch);
-extern void LineTo(short h, short v);
-extern short MeasureCString(const char *text);
-extern short CapsCenteredPenV(short top, short bottom);
-extern void MoveTo(short h, short v);
 extern void OffsetRect(Rect *r, int dh, int dv);
 extern void OpenDataFiles(void);
 extern void PStr2CStr(char *dst, const unsigned char *src);
@@ -451,7 +428,6 @@ extern void PStr2CStr(char *dst, const unsigned char *src);
 #define PtInRect QD_PtInRect
 extern int PtInRect(int h, int v, Rect *r);
 extern void QDReleaseResource(PicHandle pic);
-extern void RGBForeColor(const RGBColor *color);
 #define TickCount() ReadTick()
 #define QDFlushPortBuffer(port, region) ScreenEndScene()
 extern void RedrawDialog(DialogPtr dlg);
@@ -471,8 +447,6 @@ extern void UnsetGWorldContainer(GWorldContainer *gwc);
 extern void SetRect(Rect *r, int left, int top, int right, int bottom);
 extern Boolean StillDown(void);
 extern void SysBeep(short duration);
-extern int MeasureWrappedText(const char *text, int byteCount, int width);
-extern int TextLineHeight(void);
 extern void NumToString(int32_t value, unsigned char *str);
 extern void QDGetPictureBounds(PicHandle pic, Rect *r);
 extern void DisposeGWorld(CGrafPtr port);
@@ -491,11 +465,6 @@ extern char gParamText2[];
 extern char gParamText3[];
 extern void FadeGammaTo(void);
 extern bool SplitTwoLineString(const std::string &src, std::string &line1, std::string &line2);
-extern void TextFace(short face);
-extern void TextFont(short font);
-extern void TextSize(short size);
-extern short TextWidthMacRoman(const char *text, int byteCount);
-extern int TextDeviceWidth(const char *text, int byteCount);
 extern unsigned AnsiToUnicode(unsigned char c);             /* code page 1252, the typed text's */
 /* port/utf8text.cpp: the game's text (a typed name, an alert) as UTF-8 for a path or the system, and a
    file's name as game text */
@@ -566,7 +535,6 @@ extern void SetDialogItem(DialogPtr dlg, int32_t item, short type, void *handle,
                           const Rect *box);
 extern void SetControlTitle(ControlPtr ctl, const unsigned char *text);
 
-extern void PaintRect(Rect *r);
 extern Boolean gameLoaded;
 extern Boolean gameInProgress;
 extern Boolean inBackground;
@@ -590,8 +558,9 @@ extern ScrollRec **nv_NewDialog(const Rect *rView, const Rect *dataBounds,
                                 unsigned char hasScrollBar);     /* 0x004d1a60 */
 
 extern TEHandle TENew(const Rect *destRect, const Rect *viewRect);
-extern void TESetText(const void *text, int32_t length, TEHandle hTE);
-extern void TECalText(TEHandle hTE);
+/* the record's text height is measured in font on pix */
+extern void TESetText(const void *text, int32_t length, TEHandle hTE, const TextLayout::Font &font, const PixMap &pix);
+extern void TECalText(TEHandle hTE, const TextLayout::Font &font, const PixMap &pix);
 extern void TEPinScroll(int dh, int dv, TEHandle hTE);
 extern void TEDispose(TEHandle hTE);
 extern CWindowPtr gWind;
@@ -600,8 +569,5 @@ extern GWorldContainer loadPort;
 extern char *GetPixBaseAddr(PixMapPtr pm);
 extern short GetPixRowBytes(PixMapPtr pm);
 extern short GetPixDepth(PixMapPtr pm);
-
-/* the port's BackColor takes the RGBColor */
-#define RGBBackColor(c) BackColor(c)
 
 #endif

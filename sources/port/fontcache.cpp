@@ -230,7 +230,7 @@ FontFamily *GetFontFamily(short familyID)
 }
 
 /* What text of this family, size and style is drawn with. 0 = no such font number, or no font file at
-   all: the exe's GetFont (0x004bc670) answers NULL then and GDI keeps the font the port had before. */
+   all, where the exe's GetFont (0x004bc670) answers NULL. */
 int GetFont(short familyID, short size, short style, FontSpec *spec)
 {
     FontFamily *family;

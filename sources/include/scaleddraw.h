@@ -1,4 +1,4 @@
-/* scaleddraw.h -- the drawing primitives (rects, lines, ovals, copies) in logical coordinates, drawn in
+/* scaleddraw.h -- the drawing primitives (rects, copies) in logical coordinates, drawn in
    device pixels (uiscale.h); at scale 1 the two are the same. QuickDraw's calls in the port layer use these. */
 #pragma once
 
@@ -12,12 +12,10 @@ void InvertRect(const Rect &r);
 /* a rect in the current port's device pixels */
 void InvertDeviceRect(Rect device);
 
-void FrameRect(const Rect &r, const RGBColor &color);
 /* a pen's logical size in device pixels at a scale, at least one */
 int DevicePen(int logical, double scale);
-void LineTo(short h, short v);
 #if EVPLUS_TEST_PAGES
-void PaintOval(const Rect &r);
+void PaintOval(const Rect &r, const RGBColor &color);
 #endif
 /* a copy's rects in the two pixel maps' device pixels */
 void DeviceRects(const PixMap &src, const PixMap &dst, const Rect &srcRect, const Rect &dstRect, Rect &s, Rect &d);

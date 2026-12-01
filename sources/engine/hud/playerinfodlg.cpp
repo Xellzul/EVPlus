@@ -180,8 +180,6 @@ void PlayerInfoDialog::Run()
     GetDialogItem(infoDialog, 1, &itemType, &item, &buttonBox[0]);
     GetDialogItem(infoDialog, 7, &itemType, &item, &buttonBox[1]);
     measured = TENew(&box6, &box6);
-    (*measured)->txFont = smallTextFont;
-    (*measured)->txSize = smallTextSize;
     tallest = -1;
     {
         UI::Painter measure(UI::Surface::Dialog(infoDialog));

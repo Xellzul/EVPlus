@@ -181,7 +181,7 @@ void MissionInfoDialog::Hit(short item)
                     {
                         UI::Painter p(UI::Surface::Dialog(missionInfoDialog));
                         while (cell.v < (*missionInfoList)->dataBounds.bottom) {
-                            p.ListSelect(missionInfoList, false, cell, UI::Style::Small);
+                            p.ListSelect(missionInfoList, false, cell);
                             cell.v++;
                         }
                     }

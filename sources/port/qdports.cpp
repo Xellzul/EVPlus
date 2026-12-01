@@ -52,8 +52,6 @@ CGrafPort gGamePort;                    /* its device pixels are the screen's la
 // FUNCTION: EVNOVA 0x004b8ae0
 CGrafPtr OpenGamePort(Rect *bounds, const unsigned char *title)
 {
-    gGamePort.pnSize.v = 1;
-    gGamePort.pnSize.h = gGamePort.pnSize.v;
     gGamePort.pix.bounds.top = bounds->top;
     gGamePort.pix.bounds.left = bounds->left;
     gGamePort.pix.bounds.bottom = bounds->bottom;
@@ -101,14 +99,6 @@ short NewGWorld(CGrafPtr *out, int depth, const Rect *bounds, void *theGDH)
     gw->backColor.green = -1;
     gw->backColor.blue = gw->backColor.green;
     gw->backColor.red = gw->backColor.blue;
-    gw->foreColor.green = 0;
-    gw->foreColor.blue = gw->foreColor.green;
-    gw->foreColor.red = gw->foreColor.blue;
-    gw->pnSize.v = 1;
-    gw->pnSize.h = gw->pnSize.v;
-    gw->txFont = 0;
-    gw->txFace = 0;
-    gw->txSize = 9;
     gw->offscreen = 1;
     gw->pix.ctab = NULL;
     gw->pix.width = bounds->right - bounds->left;

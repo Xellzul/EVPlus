@@ -34,12 +34,6 @@ void FillDevice(const PixMap &pix, Rect device, unsigned short pixel)
     }
 }
 
-void PlotDevice(const PixMap &pix, int x, int y, unsigned short pixel)
-{
-    if (pix.pixelSize == 16 && x >= 0 && y >= 0 && x < pix.width && y < pix.height)
-        Pixel::Row(pix, y)[x] = pixel;
-}
-
 } // namespace
 
 int DevicePen(int logical, double scale)
@@ -74,75 +68,14 @@ void InvertDeviceRect(Rect device)
     }
 }
 
-/* one logical pixel wide on each side, as the original (it ignores the pen size) */
-void FrameRect(const Rect &r, const RGBColor &color)
-{
-    Rect side;
-
-    if (r.right <= r.left || r.bottom <= r.top)
-        return;
-    SetRect(&side, r.left, r.top, r.right, r.top + 1);
-    FillRect(side, color);
-    SetRect(&side, r.left, r.bottom - 1, r.right, r.bottom);
-    FillRect(side, color);
-    SetRect(&side, r.left, r.top + 1, r.left + 1, r.bottom - 1);
-    FillRect(side, color);
-    SetRect(&side, r.right - 1, r.top + 1, r.right, r.bottom - 1);
-    FillRect(side, color);
-}
-
-/* From the pen to (h, v), the end point left out, as the original. Straight lines are rects (no seams with
-   rects drawn beside them); slanted ones are drawn in device pixels with the pen as a block. */
-void LineTo(short h, short v)
-{
-    CGrafPort &port = *CurrentGrafPort;
-    UI::Mapping map(port.pix);
-    int x0 = port.pnLoc.h;
-    int y0 = port.pnLoc.v;
-    int x1 = h;
-    int y1 = v;
-    int penW = port.pnSize.h;
-    int penH = port.pnSize.v;
-
-    port.pnLoc.h = h;
-    port.pnLoc.v = v;
-    port.pnDeviceOffset = 0;
-    if (x0 > x1)
-        x0--;
-    else if (x0 != x1)
-        x1--;
-    if (y0 > y1)
-        y0--;
-    else if (y0 != y1)
-        y1--;
-
-    if (x0 == x1 || y0 == y1) {
-        Rect r;
-        SetRect(&r, x0 < x1 ? x0 : x1, y0 < y1 ? y0 : y1, (x0 > x1 ? x0 : x1) + penW, (y0 > y1 ? y0 : y1) + penH);
-        FillRect(r, port.foreColor);
-        return;
-    }
-
-    unsigned short pixel = Pixel::FromColor(port.foreColor);
-    int blockW = DevicePen(penW, map.ScaleX());
-    int blockH = DevicePen(penH, map.ScaleY());
-    int dx0 = map.X(x0);
-    int dy0 = map.Y(y0);
-    int dx1 = map.X(x1);
-    int dy1 = map.Y(y1);
-    int steps = abs(dx1 - dx0) > abs(dy1 - dy0) ? abs(dx1 - dx0) : abs(dy1 - dy0);
-
-    for (int i = 0; i <= steps; i++) {
-        int x = steps == 0 ? dx0 : dx0 + (int)floor((double)(dx1 - dx0) * i / steps + 0.5);
-        int y = steps == 0 ? dy0 : dy0 + (int)floor((double)(dy1 - dy0) * i / steps + 0.5);
-        for (int by = 0; by < blockH; by++)
-            for (int bx = 0; bx < blockW; bx++)
-                PlotDevice(port.pix, x + bx, y + by, pixel);
-    }
-}
-
 #if EVPLUS_TEST_PAGES
 namespace {
+
+void PlotDevice(const PixMap &pix, int x, int y, unsigned short pixel)
+{
+    if (pix.pixelSize == 16 && x >= 0 && y >= 0 && x < pix.width && y < pix.height)
+        Pixel::Row(pix, y)[x] = pixel;
+}
 
 /* the original's circle: centred in the rect, its radius half the rect's height */
 struct Circle {
@@ -160,10 +93,10 @@ Circle DeviceCircle(const Rect &r)
 }
 
 /* the pixels whose centres lie within the circle */
-void DrawCircle(const Circle &c)
+void DrawCircle(const Circle &c, const RGBColor &color)
 {
     const PixMap &pix = CurrentGrafPort->pix;
-    unsigned short pixel = Pixel::FromColor(CurrentGrafPort->foreColor);
+    unsigned short pixel = Pixel::FromColor(color);
 
     for (int y = (int)floor(c.cy - c.radius); y <= (int)ceil(c.cy + c.radius); y++) {
         for (int x = (int)floor(c.cx - c.radius); x <= (int)ceil(c.cx + c.radius); x++) {
@@ -178,9 +111,10 @@ void DrawCircle(const Circle &c)
 
 } // namespace
 
-void PaintOval(const Rect &r)
+// FUNCTION: EVNOVA 0x004bb260
+void PaintOval(const Rect &r, const RGBColor &color)
 {
-    DrawCircle(DeviceCircle(r));
+    DrawCircle(DeviceCircle(r), color);
 }
 #endif
 

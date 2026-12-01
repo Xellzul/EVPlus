@@ -1,6 +1,7 @@
 /* painter.cpp -- UI::Painter through the port's GPU canvas; a port of pixels alone takes fills, pictures, copies */
 #include "painter.h"
 
+#include <algorithm>
 #include <vector>
 #include "canvas.h"
 #include "dialogs.h"
@@ -21,45 +22,48 @@ constexpr short kTitleSize = 18;
 constexpr short kSystemSize = 12;
 constexpr short kVersionSize = 9;
 
-struct FontChoice {
-    short font;
-    short size;
-};
-
-FontChoice Lookup(Style style)
+/* the style's font and size, plain */
+TextLayout::Font Lookup(Style style)
 {
     switch (style) {
     case Style::Small:
         break;
     case Style::Status:
-        return { statusFontID, statusFontSize[0] };
+        return { statusFontID, statusFontSize[0], 0 };
     case Style::StatusLarge:
-        return { statusFontID, statusFontSize[1] };
+        return { statusFontID, statusFontSize[1], 0 };
     case Style::Menu:
-        return { menuFontID, menuTextSize };
+        return { menuFontID, menuTextSize, 0 };
     case Style::Button:
-        return { buttonFontID, buttonFontSize };
+        return { buttonFontID, buttonFontSize, 0 };
     case Style::Title:
-        return { gTimesFont, kTitleSize };
+        return { gTimesFont, kTitleSize, 0 };
     case Style::System:
-        return { 0, kSystemSize };
+        return { 0, kSystemSize, 0 };
     case Style::Comm:
-        return { 0, kCommTextSize };
+        return { 0, kCommTextSize, 0 };
     case Style::Version:
-        return { smallTextFont, kVersionSize };
+        return { smallTextFont, kVersionSize, 0 };
     }
-    return { smallTextFont, smallTextSize };
+    return { smallTextFont, smallTextSize, 0 };
 }
 
-/* the style's font and size, Small's when the font cache has no such font */
-FontChoice Resolve(Style style, short face)
+/* the style's font as the layout takes it: its own, Small's when the font cache has no such font */
+TextLayout::Font FontOf(Style style, bool bold)
 {
-    FontChoice choice = Lookup(style);
-    FontSpec spec;
+    short face = bold ? kBoldFace : 0;
+    TextLayout::Font font = Lookup(style);
+    FontSpec found;
 
-    if (!GetFont(choice.font, choice.size, face, &spec))
-        choice = Lookup(Style::Small);
-    return choice;
+    if (!GetFont(font.id, font.size, face, &found))
+        font = Lookup(Style::Small);
+    font.face = face;
+    return font;
+}
+
+TextLayout::Font FontOf(const TextSpec &spec)
+{
+    return FontOf(spec.style, spec.bold);
 }
 
 /* the port of the list List or ListSelect is drawing */
@@ -103,22 +107,6 @@ Surface Surface::Dialog(DialogPtr dlg)
     return Surface(dlg != NULL ? GetDialogPort(dlg) : nullptr);
 }
 
-void Surface::Prepare() const
-{
-    CGrafPtr current;
-
-    if (port == nullptr)
-        return;
-    GetPort(&current);
-    SetPort(port);
-    RGBForeColor(&kBlack);
-    RGBBackColor(&kWhite);
-    TextFont(smallTextFont);
-    TextFace(0);
-    TextSize(smallTextSize);
-    SetPort(current);
-}
-
 /* -- Painter -- */
 
 Painter::Painter(const Surface &target) : port(target.port), canvas(Canvas::Open(target.port))
@@ -145,34 +133,6 @@ bool Painter::Bind()
     return true;
 }
 
-void Painter::Ink(const RGBColor &colour)
-{
-    RGBForeColor(&colour);
-}
-
-void Painter::Font(Style style, bool bold)
-{
-    short face = bold ? kBoldFace : 0;
-    FontChoice choice = Resolve(style, face);
-
-    TextFont(choice.font);
-    TextSize(choice.size);
-    TextFace(face);
-}
-
-void Painter::Apply(const TextSpec &spec)
-{
-    Font(spec.style, spec.bold);
-    Ink(spec.colour);
-}
-
-void Painter::KeepPen()
-{
-    pen = port->pnLoc;
-    penOffset = port->pnDeviceOffset;
-    penSet = true;
-}
-
 /* -- shapes -- */
 
 void Painter::Fill(const Rect &r, const RGBColor &colour)
@@ -187,8 +147,8 @@ void Painter::Fill(const Rect &r, const RGBColor &colour)
     }
     if (!OnPixels(port))
         return;
-    Ink(colour);
-    PaintRect(&box);
+    RGBColor ink = colour;
+    FillRectWithColor(&box, &ink);
 }
 
 void Painter::FillDevice(const Rect &device, const RGBColor &colour)
@@ -305,28 +265,27 @@ Painter::Composition::~Composition()
 
 /* -- text -- */
 
-/* from the port's pen, in the port's font, onto the canvas; the pen ends after the text */
-void Painter::CanvasText(const std::string &text, const RGBColor &colour, const Rect *clip, const Rect *deviceClip)
+/* text from the pen in spec's font; the pen moves to its end */
+void Painter::CanvasText(const std::string &text, const TextSpec &spec, const Rect *clip, const Rect *deviceClip)
 {
     TextLayout::Setup setup;
-    TextLayout::Pen at;
 
-    if (!PortTextSetup(&setup, &at))
+    if (!TextLayout::SetupFor(FontOf(spec), port->pix, &setup))
         return;
-    canvas->Text(setup, at, text.data(), (uint32_t)text.size(), colour, clip, deviceClip);
-    port->pnLoc.h = at.h;
-    port->pnDeviceOffset = at.deviceOffset;
+    TextLayout::Pen at = { pen.h, pen.v, penOffset };
+    canvas->Text(setup, at, text.data(), (uint32_t)text.size(), spec.colour, clip, deviceClip);
+    pen.h = at.h;
+    penOffset = at.deviceOffset;
 }
 
-int Painter::CanvasWrapped(const Rect &box, const void *text, uint32_t length, const RGBColor &colour, int scroll,
+int Painter::CanvasWrapped(const Rect &box, const void *text, uint32_t length, const TextSpec &spec, int scroll,
                            const TextSpan *spans, int spanCount)
 {
     TextLayout::Setup setup;
-    TextLayout::Pen at;
 
-    if (!PortTextSetup(&setup, &at))
+    if (!TextLayout::SetupFor(FontOf(spec), port->pix, &setup))
         return 0;
-    return canvas->TextWrapped(setup, box, text, length, colour, scroll, spans, spanCount);
+    return canvas->TextWrapped(setup, box, text, length, spec.colour, scroll, spans, spanCount);
 }
 
 /* from h on in spec, clipped when the clips are given; the pen is kept after the text */
@@ -335,10 +294,8 @@ short Painter::TextAt(short h, short v, const std::string &text, const TextSpec 
 {
     if (!Drawn())
         return h;
-    Apply(spec);
-    MoveTo(h, v);
-    CanvasText(text, spec.colour, clip, deviceClip);
-    KeepPen();
+    Pen(h, v);
+    CanvasText(text, spec, clip, deviceClip);
     return pen.h;
 }
 
@@ -353,16 +310,35 @@ short Painter::Text(short h, short v, const std::string &text, const TextSpec &s
     return TextAt(h, v, text, spec, &clip, deviceClip);
 }
 
-void Painter::SetFont(const TextSpec &spec)
-{
-    if (Bind())
-        Apply(spec);
-}
-
 short Painter::Measure(const std::string &text, const TextSpec &spec)
 {
-    SetFont(spec);
-    return MeasureCString(text.c_str());
+    if (!Bind())
+        return 0;
+    return TextLayout::MeasureAnsi(FontOf(spec), port->pix, text.c_str());
+}
+
+int Painter::DeviceWidth(const std::string &text, int count, const TextSpec &spec)
+{
+    if (!Bind())
+        return 0;
+    return TextLayout::MacRomanDeviceWidth(FontOf(spec), port->pix, text.data(), std::min(count, (int)text.size()));
+}
+
+int Painter::WrappedHeight(const void *text, int32_t length, int width, const TextSpec &spec)
+{
+    if (!Bind())
+        return 0;
+    return TextLayout::WrappedHeight(FontOf(spec), port->pix, (const char *)text, length, width);
+}
+
+short Painter::FontSize(const TextSpec &spec)
+{
+    return FontOf(spec).size;
+}
+
+short Painter::CapsCenteredV(short top, short bottom, const TextSpec &spec)
+{
+    return TextLayout::CapsCenteredV(FontOf(spec), top, bottom);
 }
 
 // FUNCTION: EVNOVA 0x004cd1f0
@@ -371,11 +347,7 @@ short Painter::Text(const std::string &text, const TextSpec &spec)
 {
     if (!penSet || !Drawn())
         return pen.h;
-    Apply(spec);
-    port->pnLoc = pen;
-    port->pnDeviceOffset = penOffset;
-    CanvasText(text, spec.colour);
-    KeepPen();
+    CanvasText(text, spec);
     return pen.h;
 }
 
@@ -394,14 +366,13 @@ short Painter::Text(short left, short right, short v, const std::string &text, c
 
     if (!Drawn())
         return h;
-    Apply(spec);
+    short width = TextLayout::MeasureAnsi(FontOf(spec), port->pix, text.c_str());
     if (align == Align::Center)
-        h = (short)((left + right) / 2 - MeasureCString(text.c_str()) / 2);
+        h = (short)((left + right) / 2 - width / 2);
     else
-        h = (short)(right - MeasureCString(text.c_str()));
-    MoveTo(h, v);
-    CanvasText(text, spec.colour);
-    KeepPen();
+        h = (short)(right - width);
+    Pen(h, v);
+    CanvasText(text, spec);
     return pen.h;
 }
 
@@ -410,9 +381,8 @@ void Painter::TextBox(const Rect &box, const void *text, int32_t length, const T
 {
     if (!Drawn())
         return;
-    Apply(spec);
     canvas->Fill(box, background);
-    CanvasWrapped(box, text, (uint32_t)length, spec.colour, 0, NULL, 0);
+    CanvasWrapped(box, text, (uint32_t)length, spec, 0, NULL, 0);
 }
 
 int Painter::TextSpans(const Rect &box, const void *text, uint32_t length, const TextSpec &spec, int scroll,
@@ -420,68 +390,58 @@ int Painter::TextSpans(const Rect &box, const void *text, uint32_t length, const
 {
     if (!Drawn())
         return 0;
-    Apply(spec);
-    return CanvasWrapped(box, text, length, spec.colour, scroll, spans, spanCount);
+    return CanvasWrapped(box, text, length, spec, scroll, spans, spanCount);
 }
 
 short Painter::Measure(const std::string &text, Style style)
 {
     if (!Bind())
         return 0;
-    Font(style, false);
-    return MeasureCString(text.c_str());
+    return TextLayout::MeasureAnsi(FontOf(style, false), port->pix, text.c_str());
 }
 
 short Painter::DrawnWidth(const void *text, int length, Style style)
 {
     if (!Bind())
         return 0;
-    Font(style, false);
-    return TextWidthMacRoman((const char *)text, length);
+    return TextLayout::MeasureMacRoman(FontOf(style, false), port->pix, (const char *)text, length);
 }
 
 int Painter::WrappedHeight(const void *text, int32_t length, int width, Style style)
 {
     if (!Bind())
         return 0;
-    Font(style, false);
-    return MeasureWrappedText((const char *)text, length, width);
+    return TextLayout::WrappedHeight(FontOf(style, false), port->pix, (const char *)text, length, width);
 }
 
 int Painter::SpansHeight(const Rect &box, const void *text, uint32_t length, Style style)
 {
-    Rect r = box;
-
     if (!Bind())
         return 0;
-    Font(style, false);
-    return MeasureTextSpans(text, length, &r);
+    return TextLayout::SpansHeight(FontOf(style, false), port->pix, text, length, box);
 }
 
 int Painter::LineHeight(Style style)
 {
     if (!Bind())
         return 0;
-    Font(style, false);
-    return TextLineHeight();
+    return TextLayout::LineHeight(FontOf(style, false));
 }
 
-/* -- Toolbox records: measured through the current port, drawn here -- */
+/* -- Toolbox records: measured in the style's font on this surface, drawn here -- */
 
 void Painter::EditSetText(TEHandle te, const void *text, int32_t length, Style style)
 {
     if (!Bind())
         return;
-    Font(style, false);
-    TESetText(text, length, te);
+    TESetText(text, length, te, FontOf(style, false), port->pix);
 }
 
 void Painter::EditMeasure(TEHandle te, Style style)
 {
     if (!Bind())
         return;
-    Font(style, false);
-    TECalText(te);
+    TECalText(te, FontOf(style, false), port->pix);
 }
 
 // FUNCTION: EVNOVA 0x004bcf30
@@ -504,21 +464,19 @@ void Painter::EditScroll(TEHandle te, short dv, const TextSpec &spec, const RGBC
     nv_UpdateDialogWindow(0);
 }
 
-void Painter::List(ScrollRec **list, Style style)
+void Painter::List(ScrollRec **list)
 {
     if (!Bind())
         return;
-    Font(style, false);
     listPort = port;
     LUpdate(list);
     listPort = nullptr;
 }
 
-void Painter::ListSelect(ScrollRec **list, bool on, Point cell, Style style)
+void Painter::ListSelect(ScrollRec **list, bool on, Point cell)
 {
     if (!Bind())
         return;
-    Font(style, false);
     listPort = port;
     LSetSelect(on, cell, list);
     listPort = nullptr;

@@ -146,8 +146,6 @@ short SingleMissionDialog::Run(short offered)
     GetDialogItem(missionDialog, kItemBriefText, &itemType, (Handle *)&itemHandle, &box);
     offerTextHandle = TENew(&box, &box);
     if (offerTextHandle != NULL) {
-        (*offerTextHandle)->txFont = smallTextFont;
-        (*offerTextHandle)->txSize = smallTextSize;
         UI::Painter(UI::Surface::Dialog(missionDialog))
             .EditSetText(offerTextHandle, briefingTextPtr, strlen(briefingTextPtr), UI::Style::Small);
 

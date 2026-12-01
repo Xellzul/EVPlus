@@ -113,7 +113,6 @@ void ResizePixels(CGrafPtr port, int width, int height)
         return;
     port->pix.width = width;
     port->pix.height = height;
-    port->pnDeviceOffset = 0;                  /* the pen's device remainder belonged to the old size */
     if (port->pixels == NULL)
         return;
     free(port->pixels);
@@ -217,13 +216,11 @@ MenuScale::MenuScale() : switched(false)
     gScreenHeight = gMenuHeight;
     gMenuActive = true;
     SetLogicalSize(gGamePort.pix.bounds, gMenuWidth, gMenuHeight);
-    gGamePort.pnDeviceOffset = 0;
     if (loadWorld != NULL) {
         loadBounds = loadPort.bounds;
         loadPixBounds = loadWorld->pix.bounds;
         SetLogicalSize(loadPort.bounds, gMenuWidth, gMenuHeight);
         SetLogicalSize(loadWorld->pix.bounds, gMenuWidth, gMenuHeight);
-        loadWorld->pnDeviceOffset = 0;
     }
 }
 
@@ -236,11 +233,9 @@ MenuScale::~MenuScale()
     gScreenHeight = screenHeight;
     gMenuActive = false;
     gGamePort.pix.bounds = windowBounds;
-    gGamePort.pnDeviceOffset = 0;
     if (loadWorld != NULL && loadPort.world == loadWorld) {
         loadPort.bounds = loadBounds;
         loadWorld->pix.bounds = loadPixBounds;
-        loadWorld->pnDeviceOffset = 0;
     }
 }
 

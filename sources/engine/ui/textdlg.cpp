@@ -119,8 +119,6 @@ void ShowTextDialog(Boolean allowMap, Boolean showMovie)
     }
     GetDialogItem(textDialog, 3, &itemType, &item, &box);
     textDialogTextHandle = TENew(&box, &box);
-    (*textDialogTextHandle)->txFont = smallTextFont;
-    (*textDialogTextHandle)->txSize = smallTextSize;
     {
         UI::Painter p(UI::Surface::Dialog(textDialog));
         p.EditSetText(textDialogTextHandle, textShowString, strlen(textShowString), UI::Style::Small);

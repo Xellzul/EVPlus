@@ -28,7 +28,6 @@ void CreateGWorldContainer(GWorldContainer *gwc, short depth, Rect *bounds)
         gwc->bounds.left = bounds->left;
         gwc->bounds.bottom = bounds->bottom;
         gwc->bounds.right = bounds->right;
-        UI::Surface(*gwc).Prepare();
     }
 }
 

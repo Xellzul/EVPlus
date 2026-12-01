@@ -38,7 +38,7 @@ void MissionList::SelectFirst() const
     Point first;
 
     first.h = first.v = 0;
-    UI::Painter(Dialog()).ListSelect(list, true, first, UI::Style::Small);
+    UI::Painter(Dialog()).ListSelect(list, true, first);
     LSetDrawingMode(1, list);
     LAutoScroll(list);
 }
@@ -52,7 +52,7 @@ void MissionList::Leave(short row, short dir) const
         return;
     cell.h = 0;
     cell.v = row;
-    UI::Painter(Dialog()).ListSelect(list, false, cell, UI::Style::Small);
+    UI::Painter(Dialog()).ListSelect(list, false, cell);
     GetListCellRect(&box, cell, list);
     if (dir > 0 ? box.bottom >= (*list)->rView.bottom : box.top <= (*list)->rView.top)
         LScroll(0, dir, list);
@@ -64,7 +64,7 @@ void MissionList::Pick(short row) const
 
     cell.h = 0;
     cell.v = row;
-    UI::Painter(Dialog()).ListSelect(list, true, cell, UI::Style::Small);
+    UI::Painter(Dialog()).ListSelect(list, true, cell);
     LAutoScroll(list);
 }
 
@@ -83,10 +83,10 @@ short MissionList::Selected() const
 void MissionList::Present(UI::Painter &load, DialogPtr dlg) const
 {
     if (list != NULL)
-        load.List(list, UI::Style::Small);
+        load.List(list);
     LoadPageToDialog(dlg);
     if (list != NULL)
-        UI::Painter(UI::Surface::Dialog(dlg)).List(list, UI::Style::Small);
+        UI::Painter(UI::Surface::Dialog(dlg)).List(list);
 }
 
 void MissionList::Dispose()

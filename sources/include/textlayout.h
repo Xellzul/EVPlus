@@ -78,7 +78,30 @@ bool NextLine(const UI::Mapping &map, const FontSpec &spec, const Unit *units, i
 int Draw(Sink *sink, const UI::Mapping &map, const Setup &setup, const void *text, uint32_t byteCount,
          const Rect *box, bool wrapped, int scroll, const TextSpan *spans, int spanCount, Pen &pen);
 
-} // namespace TextLayout
+/* -- a font of the font cache, and text measured in it (port/qdtext.cpp) -- */
 
-/* the current port's font, surface and pen as Draw takes them (port/qdtext.cpp); 0 when it has no port or font */
-int PortTextSetup(TextLayout::Setup *setup, TextLayout::Pen *pen);
+struct Font {
+    short id;                           /* the family's number */
+    short size;
+    short face;                         /* 1 = bold */
+};
+
+/* what Draw takes to draw in font on pix; false when neither the font nor font 0 has that face */
+bool SetupFor(const Font &font, const PixMap &pix, Setup *setup);
+
+/* the width of text up to its NUL, measured as ANSI text with '&' a mark */
+short MeasureAnsi(const Font &font, const PixMap &pix, const char *text);
+/* the width Draw draws the first count bytes at */
+short MeasureMacRoman(const Font &font, const PixMap &pix, const char *text, int count);
+/* the same in device pixels, before rounding */
+int MacRomanDeviceWidth(const Font &font, const PixMap &pix, const char *text, int count);
+/* the height of the text wrapped into width, measured as ANSI text */
+int WrappedHeight(const Font &font, const PixMap &pix, const char *text, int count, int width);
+/* the height of the text as Draw wraps it into box */
+int SpansHeight(const Font &font, const PixMap &pix, const void *text, uint32_t count, const Rect &box);
+/* a line's height: ascent and descent */
+int LineHeight(const Font &font);
+/* the baseline that puts the font's capitals in the middle of the rows top .. bottom - 1 */
+short CapsCenteredV(const Font &font, short top, short bottom);
+
+} // namespace TextLayout

@@ -3,6 +3,7 @@
 
 #include "macport.h"
 #include "burger.h"
+#include "textlayout.h"
 
 // FUNCTION: EVNOVA 0x004bcd90
 TEHandle TENew(const Rect *destRect, const Rect *viewRect)
@@ -29,14 +30,14 @@ TEHandle TENew(const Rect *destRect, const Rect *viewRect)
 }
 
 // FUNCTION: EVNOVA 0x004bce10
-void TECalText(TEHandle hTE)
+void TECalText(TEHandle hTE, const TextLayout::Font &font, const PixMap &pix)
 {
-    (*hTE)->height = MeasureWrappedText((*hTE)->text, (*hTE)->textLength,
-                                        (*hTE)->viewRect.right - (*hTE)->viewRect.left);
+    (*hTE)->height = TextLayout::WrappedHeight(font, pix, (*hTE)->text, (*hTE)->textLength,
+                                               (*hTE)->viewRect.right - (*hTE)->viewRect.left);
 }
 
 // FUNCTION: EVNOVA 0x004bce40
-void TESetText(const void *text, int32_t length, TEHandle hTE)
+void TESetText(const void *text, int32_t length, TEHandle hTE, const TextLayout::Font &font, const PixMap &pix)
 {
     if ((*hTE)->text != NULL)
         DeallocAPointer((*hTE)->text);
@@ -44,7 +45,7 @@ void TESetText(const void *text, int32_t length, TEHandle hTE)
     (*hTE)->textLength = length;
     if (length != 0)
         memcpy((*hTE)->text, text, length);
-    TECalText(hTE);
+    TECalText(hTE, font, pix);
 }
 
 /*

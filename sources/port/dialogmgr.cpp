@@ -718,8 +718,6 @@ void DrawDialog(DialogPtr dlg)
                 if (item->enabled != 0)
                     item->Draw(p);
             }
-            RGBForeColor(&rgbBlack);
-            BackColor(&rgbWhite);
             if (updateProc != NULL)
                 updateProc();
         }

@@ -885,7 +885,6 @@ static void ApplyDisplay(Resolution chosen, short gameSize)
 
     ResetScreenRect();
     gGamePort.pix.bounds = mainWindRect;
-    gGamePort.pnDeviceOffset = 0;
     SetScreenCenter();
     SWResizeSpriteWorld(gSpriteWorld, ViewFrames());
     SWDisposeFrame(&floatingMapFrame);

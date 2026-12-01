@@ -52,9 +52,6 @@ public:
     static Surface Load();                  /* the scratch page a dialog is drawn on before it is shown */
     static Surface Dialog(DialogPtr dlg);
 
-    /* black ink, white paper, plain Small text: what the Toolbox's own drawing finds on a world just made */
-    void Prepare() const;
-
 private:
     friend class Painter;
 
@@ -112,10 +109,16 @@ public:
     /* from h on, clipped to clip in pixel-map coordinates and, if set, to deviceClip in device pixels */
     short Text(short h, short v, const std::string &text, const TextSpec &spec, const Rect &clip,
                const Rect *deviceClip = nullptr);
-    /* sets the port's font and ink to spec, so the QuickDraw measures and the port's text size match it */
-    void SetFont(const TextSpec &spec);
-    /* the width of text in spec's font, as MeasureCString measures it */
+    /* the width of text in spec's font, measured as Measure(text, style) measures */
     short Measure(const std::string &text, const TextSpec &spec);
+    /* the device width Text draws the first count bytes of text at, in spec's font */
+    int DeviceWidth(const std::string &text, int count, const TextSpec &spec);
+    /* the height of text wrapped as Measure measures it, into width, in spec's font */
+    int WrappedHeight(const void *text, int32_t length, int width, const TextSpec &spec);
+    /* the size spec's text is set at: its style's, or Small's when that font is missing */
+    short FontSize(const TextSpec &spec);
+    /* the baseline that puts spec's capitals in the middle of the rows top .. bottom - 1 */
+    short CapsCenteredV(short top, short bottom, const TextSpec &spec);
     /* continues where this painter's last Text ended or Pen put it; draws nothing before one */
     short Text(const std::string &text, const TextSpec &spec);
     void Pen(short h, short v);
@@ -135,7 +138,7 @@ public:
     /* Measure: the layout width (bytes up to a NUL as ANSI, '&' a mark); DrawnWidth: the width Text draws */
     short Measure(const std::string &text, Style style);
     short DrawnWidth(const void *text, int length, Style style);
-    /* the height of text wrapped as TextBox, TextSpans wrap it; a line's height */
+    /* WrappedHeight: wrapped as Measure measures; SpansHeight: as TextBox, TextSpans wrap; LineHeight: a line */
     int WrappedHeight(const void *text, int32_t length, int width, Style style);
     int SpansHeight(const Rect &box, const void *text, uint32_t length, Style style);
     int LineHeight(Style style);
@@ -146,23 +149,19 @@ public:
     void EditDraw(TEHandle te, const Rect &area, const TextSpec &spec, const RGBColor &background);
     /* scrolled by dv rows, pinned to its ends, drawn, and the current dialog's window shown */
     void EditScroll(TEHandle te, short dv, const TextSpec &spec, const RGBColor &background);
-    void List(ScrollRec **list, Style style);
-    void ListSelect(ScrollRec **list, bool on, Point cell, Style style);           /* a row (de)selected, drawn */
+    void List(ScrollRec **list);
+    void ListSelect(ScrollRec **list, bool on, Point cell);                        /* a row (de)selected, drawn */
     /* the surface of the list being drawn, for its draw proc; draws nothing outside List and ListSelect */
     static Surface ListSurface();
 
 private:
     bool Bind();
     bool Drawn();                   /* bound, with a canvas: what only the GPU draws is drawn */
-    void Ink(const RGBColor &colour);
-    void Font(Style style, bool bold);
-    void Apply(const TextSpec &spec);
-    void KeepPen();
     short TextAt(short h, short v, const std::string &text, const TextSpec &spec, const Rect *clip,
                  const Rect *deviceClip);
-    void CanvasText(const std::string &text, const RGBColor &colour, const Rect *clip = nullptr,
+    void CanvasText(const std::string &text, const TextSpec &spec, const Rect *clip = nullptr,
                     const Rect *deviceClip = nullptr);
-    int CanvasWrapped(const Rect &box, const void *text, uint32_t length, const RGBColor &colour, int scroll,
+    int CanvasWrapped(const Rect &box, const void *text, uint32_t length, const TextSpec &spec, int scroll,
                       const TextSpan *spans, int spanCount);
 
     CGrafPtr port;
