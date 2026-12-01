@@ -6,7 +6,7 @@
 - Extract into a folder containing [Escape Velocity Nova: Community Edition](https://escape-velocity.games/)
 
 - The game will fight with EV Nova CE on nplay target - last one wins
-- Open last pilot is not transferable between CE and EV Plus
+- Open last pilot and Settings is not transferable between CE and EV Plus
 
 ## Build
 
