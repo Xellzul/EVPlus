@@ -3613,7 +3613,57 @@ typedef struct DialogAnswer {
     char *path;                         /* NULL: cancelled, or the dialog could not be shown */
     bool failed;                        /* it could not be shown: `error' says why */
     char error[kDialogErrorMax];
+    uint64_t answeredAt;                /* PlatMicroseconds when the answer came */
 } DialogAnswer;
+
+/* Timings of the file dialog, to find why the first one on macOS is slow: to DialogTiming.txt beside the
+   game and the log. EVPLUS_DLG picks a variant: 'n' no parent window, 'f' no frames shown while waiting,
+   'x' no file type, 'l' no folder to start in, a number the poll in ms (default 10). */
+#define kDialogNotes    24
+#define kDialogBuckets  15              /* seconds logged one by one */
+
+static uint64_t gDialogT0;
+static int gDialogNoteCount;
+static Uint32 gDialogNoteType[kDialogNotes];
+static uint64_t gDialogNoteAt[kDialogNotes];
+
+static void DialogLog(const char *format, ...)
+{
+    char line[400];
+    char path[kPlatPathMax];
+    va_list args;
+    SDL_IOStream *file;
+
+    va_start(args, format);
+    SDL_vsnprintf(line, sizeof line, format, args);
+    va_end(args);
+    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "%s", line);
+    SDL_snprintf(path, sizeof path, "%sDialogTiming.txt", PlatExeFolder());
+    file = SDL_IOFromFile(path, "a");
+    if (file != NULL) {
+        SDL_IOprintf(file, "%s\n", line);
+        SDL_CloseIO(file);
+    }
+}
+
+static double DialogMs(uint64_t micros)
+{
+    return (double)micros / 1000.0;
+}
+
+/* the window's focus while the dialog is up: the loss tells when the panel took the keyboard */
+static bool SDLCALL DialogWatch(void *userdata, SDL_Event *event)
+{
+    (void)userdata;
+    if ((event->type == SDL_EVENT_WINDOW_FOCUS_LOST || event->type == SDL_EVENT_WINDOW_FOCUS_GAINED)
+        && gDialogNoteCount < kDialogNotes) {
+        gDialogNoteType[gDialogNoteCount] = event->type;
+        gDialogNoteAt[gDialogNoteCount] = PlatMicroseconds();
+        gDialogNoteCount++;
+    }
+    return true;
+}
+
 
 static void SDLCALL DialogClosed(void *userdata, const char * const *files, int filter)
 {
@@ -3626,6 +3676,7 @@ static void SDLCALL DialogClosed(void *userdata, const char * const *files, int 
     } else if (files[0] != NULL) {
         answer->path = SDL_strdup(files[0]);
     }
+    answer->answeredAt = PlatMicroseconds();
     SDL_SetAtomicInt(&answer->done, 1);
 }
 
@@ -3642,15 +3693,108 @@ int PlatOpenFileDialog(const char *kindName, const char *extension, const char *
     filter.name = kindName;
     filter.pattern = extension;
     SDL_zero(answer);
+    static int opens;
+    char variant[16];
+    bool noParent = false;
+    bool noFrames = false;
+    bool noType = false;
+    bool noFolder = false;
+    int poll = kDialogPoll;
+    uint64_t t0, shown, now, t, bucketAt;
+    uint64_t spentPump, spentFrame, spentDelay, bucketPump, bucketFrame, bucketDelay;
+    uint64_t maxPump, maxPumpAt, maxFrame, maxFrameAt;
+    int loops, bucketLoops, buckets, i;
+
+    if (PlatEnv("EVPLUS_DLG", variant, sizeof variant)) {
+        noParent = SDL_strchr(variant, 'n') != NULL;
+        noFrames = SDL_strchr(variant, 'f') != NULL;
+        noType = SDL_strchr(variant, 'x') != NULL;
+        noFolder = SDL_strchr(variant, 'l') != NULL;
+        for (i = 0; variant[i] != 0; i++) {
+            if (variant[i] >= '0' && variant[i] <= '9') {
+                poll = SDL_atoi(variant + i);
+                break;
+            }
+        }
+    } else {
+        variant[0] = 0;
+    }
+    opens++;
+    t0 = PlatMicroseconds();
     start = StartIn(gDialogFolder);
     if (start == NULL)
         start = StartIn(startFolder);
-    SDL_ShowOpenFileDialog(DialogClosed, &answer, gWindow, &filter, 1, start, false);
-    while (SDL_GetAtomicInt(&answer.done) == 0) {
-        SDL_PumpEvents();
-        ShowWaitingFrame();
-        SDL_Delay(kDialogPoll);
+    if (noFolder) {
+        SDL_free(start);
+        start = NULL;
     }
+    gDialogNoteCount = 0;
+    SDL_AddEventWatch(DialogWatch, NULL);
+    gDialogT0 = PlatMicroseconds();
+    DialogLog("dlg #%d start: variant '%s' (parent %s, frames %s, type %s, poll %d ms), StartIn %.1f ms, folder %s",
+              opens, variant, noParent ? "none" : "window", noFrames ? "off" : "on", noType ? "none" : extension,
+              poll, DialogMs(gDialogT0 - t0), start != NULL ? start : "(none)");
+    gDialogT0 = PlatMicroseconds();
+    SDL_ShowOpenFileDialog(DialogClosed, &answer, noParent ? NULL : gWindow, noType ? NULL : &filter, noType ? 0 : 1,
+                           start, false);
+    shown = PlatMicroseconds();
+    DialogLog("dlg #%d show call returned +%.1f ms%s", opens, DialogMs(shown - gDialogT0),
+              SDL_GetAtomicInt(&answer.done) ? " (already answered: a modal panel, the wait is inside the call)" : "");
+    loops = bucketLoops = buckets = 0;
+    spentPump = spentFrame = spentDelay = maxPump = maxPumpAt = maxFrame = maxFrameAt = 0;
+    bucketPump = bucketFrame = bucketDelay = 0;
+    bucketAt = shown;
+    while (SDL_GetAtomicInt(&answer.done) == 0) {
+        t = PlatMicroseconds();
+        SDL_PumpEvents();
+        now = PlatMicroseconds();
+        bucketPump += now - t;
+        if (now - t > maxPump) {
+            maxPump = now - t;
+            maxPumpAt = t - gDialogT0;
+        }
+        t = now;
+        if (!noFrames)
+            ShowWaitingFrame();
+        now = PlatMicroseconds();
+        bucketFrame += now - t;
+        if (now - t > maxFrame) {
+            maxFrame = now - t;
+            maxFrameAt = t - gDialogT0;
+        }
+        t = now;
+        if (poll > 0)
+            SDL_Delay((Uint32)poll);
+        now = PlatMicroseconds();
+        bucketDelay += now - t;
+        loops++;
+        bucketLoops++;
+        if (now - bucketAt >= 1000000 || SDL_GetAtomicInt(&answer.done) != 0) {
+            if (buckets < kDialogBuckets)
+                DialogLog("dlg #%d   to +%.0f ms: %d loops, pump %.1f ms, frame %.1f ms, delay %.1f ms", opens,
+                          DialogMs(now - gDialogT0), bucketLoops, DialogMs(bucketPump), DialogMs(bucketFrame),
+                          DialogMs(bucketDelay));
+            buckets++;
+            spentPump += bucketPump;
+            spentFrame += bucketFrame;
+            spentDelay += bucketDelay;
+            bucketPump = bucketFrame = bucketDelay = 0;
+            bucketLoops = 0;
+            bucketAt = now;
+        }
+    }
+    SDL_RemoveEventWatch(DialogWatch, NULL);
+    for (i = 0; i < gDialogNoteCount; i++)
+        DialogLog("dlg #%d   %s at +%.1f ms", opens,
+                  gDialogNoteType[i] == SDL_EVENT_WINDOW_FOCUS_LOST ? "focus lost" : "focus gained",
+                  DialogMs(gDialogNoteAt[i] - gDialogT0));
+    DialogLog("dlg #%d end: answered +%.1f ms (%s), back +%.1f ms; %d loops", opens,
+              DialogMs(answer.answeredAt - gDialogT0),
+              answer.failed ? "failed" : answer.path != NULL ? "a file" : "cancel",
+              DialogMs(PlatMicroseconds() - gDialogT0), loops);
+    DialogLog("dlg #%d end: pump %.1f ms (longest %.1f at +%.1f), frame %.1f ms (longest %.1f at +%.1f), delay %.1f ms",
+              opens, DialogMs(spentPump), DialogMs(maxPump), DialogMs(maxPumpAt), DialogMs(spentFrame),
+              DialogMs(maxFrame), DialogMs(maxFrameAt), DialogMs(spentDelay));
     SDL_free(start);
     if (answer.failed) {
         /* a system without a file dialog: the user must not take it for a cancel of their own */
