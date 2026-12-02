@@ -341,11 +341,11 @@ typedef struct Settings {
 #define kNativeGameSize         0               /* a game pixel a drawn pixel: the view at the drawn size */
 #define kMinGameSize            kNativeGameSize
 #define kMaxGameSize            25
-#define kDefaultGameSize        4
+#define kDefaultGameSize        kNativeGameSize
 
 #define kDialogDelayStep        200
 #define kMaxDialogDelay         1000
-#define kDefaultDialogDelay     400
+#define kDefaultDialogDelay     0
 
 #define kScaleFilterNearest     0
 #define kScaleFilterLinear      1
