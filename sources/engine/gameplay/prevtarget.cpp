@@ -40,13 +40,16 @@ short FindPrevShipInSystem(short cur, short system)
                 && shipData[i].defenseStellar == -1
                 && shipData[shipData[i].parentShip].parentShip == 0)
             isPlayerEscort[i] = 1;
+        i++;
+    }
+    /* onEscortMission[parentShip] needs every slot filled first */
+    for (i = 1; i < kMaxShips; i++) {
         if (onEscortMission[i] == 0) {
             if (shipData[i].parentShip == 0
                 || (isPlayerEscort[i] != 0
                     && onEscortMission[shipData[i].parentShip] == 0))
                 eligible[i] = 1;
         }
-        i++;
     }
 
     if (cur != -1) {

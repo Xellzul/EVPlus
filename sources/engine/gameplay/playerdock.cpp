@@ -708,9 +708,9 @@ void HandlePlayerDockApproach(void)
         if (!canDock) {
             for (i = 0; i < kMaxActiveMissions; i++) {
                 if (currentMissionObjectives[i].active) {
-                    if (currentMissions[i].travelStellar == shipData[0].targetStellar)
+                    if (currentMissions[i].travelStellar == targ)
                         canDock = 1;
-                    if (shipData[0].targetStellar == currentMissions[i].returnStellar)
+                    if (targ == currentMissions[i].returnStellar)
                         canDock = 1;
                 }
             }
@@ -723,15 +723,15 @@ void HandlePlayerDockApproach(void)
             if (dockPermission < 749) ;
             else
                 dockPermission++;
-            dx = abs((short)(me->pos.x - stellarData[shipData[0].targetStellar].pos.h));
-            dy = abs((short)(me->pos.y - stellarData[shipData[0].targetStellar].pos.v));
+            dx = abs((short)(me->pos.x - stellarData[targ].pos.h));
+            dy = abs((short)(me->pos.y - stellarData[targ].pos.v));
             if (dx < gameRules.landing.autoClearRange && dy < gameRules.landing.autoClearRange && dockPermission < 750)
                 dockPermission = 750;
             if (dockPermission != 750) ;
             else {
                 PlaySound(beepSnd[1], 1, gSoundVolume, gSoundVolume);
                 msg.clear();
-                if (stellarData[shipData[0].targetStellar].flags2 & kSpobHypergate) {
+                if (stellarData[targ].flags2 & kSpobHypergate) {
                     r = Rand(3);
                     if (r == 0) {
                         msg = TextF("%s, %s. ", IndString(kGameStrList, kStrGreetSpecialA).c_str(),
@@ -742,7 +742,7 @@ void HandlePlayerDockApproach(void)
                     } else
                         msg += IndString(kGameStrList, kStrGreetSpecialC);
                 } else {
-                    if (stellarData[shipData[0].targetStellar].flags & kSpobIsStation) {
+                    if (stellarData[targ].flags & kSpobIsStation) {
                         r = Rand(3);
                         if (r == 0) {
                             msg = TextF("%s, %s. ", IndString(kGameStrList, kStrGreetBigA).c_str(),
@@ -771,7 +771,7 @@ void HandlePlayerDockApproach(void)
                         msg += IndString(kGameStrList, kStrWelcomeShort);
                     } else {
                         msg += TextF("%s %s. ", IndString(kGameStrList, kStrWelcomeTo).c_str(),
-                                     SpobName(shipData[0].targetStellar).c_str());
+                                     SpobName(targ).c_str());
                     }
                     if (stellarData[dockTarget].landingFee > 0 &&
                         stellarData[dockTarget].dominated == 0) {
