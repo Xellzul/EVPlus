@@ -1,4 +1,5 @@
 /* pilotfile.h -- the pilot save file's on-disk records. Notes: Research/notes/pilotfile.md */
+#include <cstddef>
 #include "gametypes.h"
 
 #ifndef PILOTFILE_H
@@ -56,7 +57,7 @@ typedef struct PilotRec2 {
     short spobDead[0x800];      /* +0x4d90 */
     short escortOrders[4];      /* +0x5d90 */
     char nickname[0x40];        /* +0x5d98 */
-    RGBColor paint;             /* +0x5dd8 */
+    ShipPaint paint;            /* +0x5dd8 */
     short rankOwned[0x80];      /* +0x5dde */
     char datePrefix[0x10];      /* +0x5ede */
     char dateSuffix[0x10];      /* +0x5eee */
@@ -65,5 +66,9 @@ typedef struct PilotRec2 {
 
 
 #pragma pack(pop)
+
+static_assert(sizeof(PilotRec) == 0xe952, "pilot file layout");
+static_assert(sizeof(PilotRec2) == 0x66fe, "pilot file layout");
+static_assert(offsetof(PilotRec2, paint) == 0x5dd8, "pilot file layout");
 
 #endif

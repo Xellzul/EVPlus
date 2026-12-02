@@ -31,16 +31,22 @@ constexpr unsigned short FromRGB24(uint32_t c)
     return From8(c >> 16 & 0xff, c >> 8 & 0xff, c & 0xff);
 }
 
-/* from 16-bit channels, the low 11 bits dropped */
+/* the low 3 bits dropped */
 constexpr unsigned short FromColor(const RGBColor &c)
 {
-    return Pack(c.red >> 11, c.green >> 11, c.blue >> 11);
+    return From8(c.red, c.green, c.blue);
 }
 
-/* from 16-bit channels, rounded; a channel of 0xf7ff..0xfffe wraps to 0, 0xffff to 1 */
+/* one channel's 5-bit level plus one, as the exe does, capped at 31 */
+constexpr unsigned Round5(unsigned c)
+{
+    return (c + 8) >> 3 > 31 ? 31 : (c + 8) >> 3;
+}
+
+/* each channel through Round5 */
 constexpr unsigned short FromColorRounded(const RGBColor &c)
 {
-    return Pack((c.red + 0x801) >> 11 & 0x1f, (c.green + 0x801) >> 11 & 0x1f, (c.blue + 0x801) >> 11 & 0x1f);
+    return Pack(Round5(c.red), Round5(c.green), Round5(c.blue));
 }
 
 /* as opaque ARGB, each channel's top bits repeated in its low ones, as a GPU widens 5 bits */

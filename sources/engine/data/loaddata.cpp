@@ -9,10 +9,6 @@
 
 /* a resource handle's record: 1.0.10 casts the handle, an array field then indexes off the record */
 #define ResRec(T, h) ((T *)*(h))
-#define ClampRGB(c) \
-    if ((c).red > 0xffff) (c).red = 0xffff; \
-    if ((c).green > 0xffff) (c).green = 0xffff; \
-    if ((c).blue > 0xffff) (c).blue = 0xffff
 #include "gameutil.h"
 #include "stellar.h"
 #include "platform.h"
@@ -321,13 +317,10 @@ static void LoadSystems(unsigned char *name)
                 systemData[i].govt -= kFirstResourceID;
             else
                 systemData[i].govt = -1;
-            systemData[i].rgb.red = ((res.bkgndColor >> 16) & 0xff) * 256;
-            systemData[i].rgb.green = ((res.bkgndColor >> 8) & 0xff) * 256;
-            systemData[i].rgb.blue = (res.bkgndColor & 0xff) * 256;
-            systemData[i].rgb.red &= 0xfc00;
-            systemData[i].rgb.green &= 0xfc00;
-            systemData[i].rgb.blue &= 0xfc00;
-            /* BUG: a bright channel (0xF8 or more) wraps to 0, so the ship tint loses it */
+            systemData[i].rgb = RGBColor::FromRGB24(res.bkgndColor);
+            systemData[i].rgb.red &= 0xfc;
+            systemData[i].rgb.green &= 0xfc;
+            systemData[i].rgb.blue &= 0xfc;
             systemData[i].mapPixel = Pixel::FromColorRounded(systemData[i].rgb);
             systemData[i].murk = res.murk;
             if (systemData[i].murk > 100)
@@ -682,6 +675,13 @@ static void LoadOutfits(unsigned char *name)
         IterateInGameEventLoop(10);
 }
 
+/* one channel times factor, capped at full */
+static unsigned char ScaleChannel(unsigned char c, float factor)
+{
+    int32_t v = (int32_t)(c * factor);
+    return v > 0xff ? 0xff : (unsigned char)v;
+}
+
 static void LoadWeapons(unsigned char *name)
 {
     short n;
@@ -743,16 +743,7 @@ static void LoadWeapons(unsigned char *name)
                 if (weaponStats[i].jamVuln[j] > 100)
                     weaponStats[i].jamVuln[j] = 100;
             }
-            if (res.liColor == 0) {
-                rgb.red = rgb.green = 0x200;
-                rgb.blue = 0xffff;
-            } else {
-                rgb.red = ((res.liColor >> 16) & 0xff) * 256;
-                rgb.green = ((res.liColor >> 8) & 0xff) * 256;
-                rgb.blue = (res.liColor & 0xff) * 256;
-            }
-            ClampRGB(rgb);
-            weaponStats[i].ionizeColor = Pixel::FromColor(rgb);
+            weaponStats[i].ionizeColor = Pixel::FromRGB24(res.liColor == 0 ? 0x0202ff : res.liColor);
             if (weaponStats[i].burstCount <= 0)
                 weaponStats[i].burstCount = -1;
             weaponStats[i].beamLength = res.beamLength;
@@ -795,18 +786,11 @@ static void LoadWeapons(unsigned char *name)
             }
             if (weaponStats[i].guidance == kGuidanceBeam || weaponStats[i].guidance == kGuidanceTurretBeam
                 || weaponStats[i].guidance == kGuidancePDBeam) {
-                weaponStats[i].rgbScratch.red = ((weaponStats[i].beamColor >> 16) & 0xff) * 256;
-                weaponStats[i].rgbScratch.green = ((weaponStats[i].beamColor >> 8) & 0xff) * 256;
-                weaponStats[i].rgbScratch.blue = (weaponStats[i].beamColor & 0xff) * 256;
                 weaponStats[i].beamColor = Pixel::FromRGB24(weaponStats[i].beamColor);
                 weaponStats[i].coronaColor = Pixel::FromRGB24(weaponStats[i].coronaColor);
             }
             weaponStats[i].hitParticles = res.hitParticles;
-            rgb.red = ((res.hitPartColor >> 16) & 0xff) * 256;
-            rgb.green = ((res.hitPartColor >> 8) & 0xff) * 256;
-            rgb.blue = (res.hitPartColor & 0xff) * 256;
-            ClampRGB(rgb);
-            weaponStats[i].hitPartColor = Pixel::FromColor(rgb);
+            weaponStats[i].hitPartColor = Pixel::FromRGB24(res.hitPartColor);
             weaponStats[i].hitPartLife = res.hitPartLife;
             weaponStats[i].hitPartVel = res.hitPartVel * 0.01;
             GetResInfo(weaponFileHand, &resID, &resType, name);
@@ -818,16 +802,12 @@ static void LoadWeapons(unsigned char *name)
             weaponStats[i].partLifeMin = res.partLifeMin;
             weaponStats[i].partLifeMax = res.partLifeMax;
             base = res.partVel * 0.01;
-            rgb.red = ((res.partColor >> 16) & 0xff) * 256;
-            rgb.green = ((res.partColor >> 8) & 0xff) * 256;
-            rgb.blue = (res.partColor & 0xff) * 256;
+            rgb = RGBColor::FromRGB24(res.partColor);
             for (j = 0; j < 8; j++) {
                 factor = (Rand(0x51) + 60) * 0.01;
-                shade.red = (int32_t)(rgb.red * factor);
-                shade.green = (int32_t)(rgb.green * factor);
-                shade.blue = (int32_t)(rgb.blue * factor);
-                // BUG (all versions): factor reaches 1.40, so a component above ~0xb6ff wraps when stored in
-                // the unsigned short -- bright particle colours turn dark (mac 1.0.10 clamped the shade, too late)
+                shade.red = ScaleChannel(rgb.red, factor);
+                shade.green = ScaleChannel(rgb.green, factor);
+                shade.blue = ScaleChannel(rgb.blue, factor);
                 weaponStats[i].partColor[j] = Pixel::FromColor(shade);
                 weaponStats[i].partVel[j] = base * factor;
             }
@@ -1452,15 +1432,8 @@ static void LoadGovernments(unsigned char *name)
             govtData[i].scanMask = res.scanMask;
             govtData[i].requires[0] = res.require[0];
             govtData[i].requires[1] = res.require[1];
-            govtData[i].rgb.red = ((res.color >> 16) & 0xff) * 256;
-            govtData[i].rgb.green = ((res.color >> 8) & 0xff) * 256;
-            govtData[i].rgb.blue = (res.color & 0xff) * 256;
-            govtData[i].rgb2.red = (res.shipColor >> 19) & 0x1f;
-            govtData[i].rgb2.green = (res.shipColor >> 11) & 0x1f;
-            govtData[i].rgb2.blue = (res.shipColor >> 3) & 0x1f;
-            govtData[i].rgbBytes.red = govtData[i].rgb.red >> 8;
-            govtData[i].rgbBytes.green = govtData[i].rgb.green >> 8;
-            govtData[i].rgbBytes.blue = govtData[i].rgb.blue >> 8;
+            govtData[i].rgb = RGBColor::FromRGB24(res.color);
+            govtData[i].rgb2 = ShipPaint::FromRGB24(res.shipColor);
             govtData[i].interfaceID = res.interfaceID;
             if (govtData[i].interfaceID < kFirstResourceID)
                 govtData[i].interfaceID = -1;
@@ -1557,9 +1530,7 @@ static void LoadPersons(unsigned char *name)
             personData[i].flags = res.flags;
             personData[i].flags2 = res.flags2;
             personData[i].hailPict = res.hailPict;
-            personData[i].shipColor.red = (res.shipColor >> 19) & 0x1f;
-            personData[i].shipColor.green = (res.shipColor >> 11) & 0x1f;
-            personData[i].shipColor.blue = (res.shipColor >> 3) & 0x1f;
+            personData[i].shipColor = ShipPaint::FromRGB24(res.shipColor);
             personData[i].linkMission = ResIndex(personData[i].linkMission);
             if (personData[i].hailPict < kFirstResourceID)
                 personData[i].hailPict = -1;
@@ -2022,7 +1993,6 @@ static void LoadAsteroidTypes(void)
 {
     short j;
     short i;
-    RGBColor rgb;
 
     for (i = 0; i < kMaxRoidTypes; i++) {
         asteroidFileHand = GetResource(kRoidType, i + kFirstResourceID);
@@ -2049,10 +2019,7 @@ static void LoadAsteroidTypes(void)
             if (asteroidType[i].partCount < 0)
                 asteroidType[i].partCount = 0;
             asteroidType[i].color = res.partColor;
-            rgb.red = ((asteroidType[i].color >> 16) & 0xff) * 256;
-            rgb.green = ((asteroidType[i].color >> 8) & 0xff) * 256;
-            rgb.blue = (asteroidType[i].color & 0xff) * 256;
-            asteroidType[i].color = Pixel::FromColor(rgb);
+            asteroidType[i].color = Pixel::FromRGB24(asteroidType[i].color);
             asteroidType[i].fragCount = res.fragCount;
             if (asteroidType[i].fragCount < 0)
                 asteroidType[i].fragCount = 0;
@@ -2087,44 +2054,26 @@ static void LoadInterfaceColors(unsigned char *name)
         LockAHandle(colorFileHand);
         const ColrRes &res = *ResRec(ColrRes, colorFileHand);
         for (c = 0; c < 2; c++) {
-            menuTextColor[c].blue = (res.menuColor[c] & 0xff) * 256;
-            menuTextColor[c].green = ((res.menuColor[c] >> 8) & 0xff) * 256;
-            menuTextColor[c].red = ((res.menuColor[c] >> 16) & 0xff) * 256;
+            menuTextColor[c] = RGBColor::FromRGB24(res.menuColor[c]);
         }
         for (c = 0; c < 2; c++) {
-            shopGridColor[c].blue = (res.gridColor[c] & 0xff) * 256;
-            shopGridColor[c].green = ((res.gridColor[c] >> 8) & 0xff) * 256;
-            shopGridColor[c].red = ((res.gridColor[c] >> 16) & 0xff) * 256;
+            shopGridColor[c] = RGBColor::FromRGB24(res.gridColor[c]);
         }
         for (k = 0; k < 3; k++) {
-            progressColor[k].blue = (res.progressColor[k] & 0xff) * 256;
-            progressColor[k].green = ((res.progressColor[k] >> 8) & 0xff) * 256;
-            progressColor[k].red = ((res.progressColor[k] >> 16) & 0xff) * 256;
+            progressColor[k] = RGBColor::FromRGB24(res.progressColor[k]);
         }
         for (k = 0; k < 3; k++) {
-            buttonColor[k].blue = (res.buttonColor[k] & 0xff) * 256;
-            buttonColor[k].green = ((res.buttonColor[k] >> 8) & 0xff) * 256;
-            buttonColor[k].red = ((res.buttonColor[k] >> 16) & 0xff) * 256;
+            buttonColor[k] = RGBColor::FromRGB24(res.buttonColor[k]);
         }
         for (k = 0; k < kMainButtons; k++) {
             menuButtonPos[k].h = res.buttonPos[k * 2];
             menuButtonPos[k].v = res.buttonPos[k * 2 + 1];
         }
-        floatingBorderColor.blue = (res.floatingMapColor & 0xff) * 256;
-        floatingBorderColor.green = ((res.floatingMapColor >> 8) & 0xff) * 256;
-        floatingBorderColor.red = ((res.floatingMapColor >> 16) & 0xff) * 256;
-        escortMenuColor.blue = (res.escortHiliteColor & 0xff) * 256;
-        escortMenuColor.green = ((res.escortHiliteColor >> 8) & 0xff) * 256;
-        escortMenuColor.red = ((res.escortHiliteColor >> 16) & 0xff) * 256;
-        ldefColors[0].blue = (res.listColor[0] & 0xff) * 256;
-        ldefColors[0].green = ((res.listColor[0] >> 8) & 0xff) * 256;
-        ldefColors[0].red = ((res.listColor[0] >> 16) & 0xff) * 256;
-        ldefColors[1].blue = (res.listColor[1] & 0xff) * 256;
-        ldefColors[1].green = ((res.listColor[1] >> 8) & 0xff) * 256;
-        ldefColors[1].red = ((res.listColor[1] >> 16) & 0xff) * 256;
-        ldefColors[2].blue = (res.listColor[2] & 0xff) * 256;
-        ldefColors[2].green = ((res.listColor[2] >> 8) & 0xff) * 256;
-        ldefColors[2].red = ((res.listColor[2] >> 16) & 0xff) * 256;
+        floatingBorderColor = RGBColor::FromRGB24(res.floatingMapColor);
+        escortMenuColor = RGBColor::FromRGB24(res.escortHiliteColor);
+        ldefColors[0] = RGBColor::FromRGB24(res.listColor[0]);
+        ldefColors[1] = RGBColor::FromRGB24(res.listColor[1]);
+        ldefColors[2] = RGBColor::FromRGB24(res.listColor[2]);
         progressDefRect.top = res.progressBar.top;
         progressDefRect.left = res.progressBar.left;
         progressDefRect.bottom = res.progressBar.bottom;

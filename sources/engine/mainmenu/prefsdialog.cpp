@@ -22,7 +22,7 @@ constexpr short kMaxMusicVol = 8;
 const char *const kGammaNames[kMaxGamma + 1] = {
     "Black Hole", "Darker", "Dark", "Normal", "Bright", "Brighter", "Burn Out Your Retinas"
 };
-const RGBColor kGreyed = { 0x8888, 0x8888, 0x8888 };
+const RGBColor kGreyed = { 0x88, 0x88, 0x88 };
 constexpr short kBeepChannel = 1;
 constexpr short kUpArrowPict = 134;
 constexpr short kDownArrowPict = 135;

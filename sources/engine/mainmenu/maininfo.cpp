@@ -196,7 +196,7 @@ void MainScreenIdle(void)
 }
 
 #define kVersionName        "EV Plus "
-#define kVersionGrey        0x8000
+#define kVersionGrey        0x80
 #define kVersionLeft        5
 #define kVersionRaise       6           /* baseline above the backdrop's bottom edge */
 

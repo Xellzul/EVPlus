@@ -123,13 +123,37 @@ typedef struct DateTimeRec {
     short                  dayOfWeek;
 } DateTimeRec;
 
-#pragma pack(push, 1)
-typedef struct RGBColor {
+/* 8 bits per channel */
+struct RGBColor {
+    unsigned char          red;
+    unsigned char          green;
+    unsigned char          blue;
+
+    /* from 0x00RRGGBB */
+    static constexpr RGBColor FromRGB24(uint32_t c)
+    {
+        return { (unsigned char)(c >> 16), (unsigned char)(c >> 8), (unsigned char)c };
+    }
+    static constexpr RGBColor Grey(unsigned char v) { return { v, v, v }; }
+};
+
+/* ship paint: a level per channel added to the sprite tint, 0..31 from data, 0x20 = neutral; not a colour */
+struct ShipPaint {
     unsigned short         red;
     unsigned short         green;
     unsigned short         blue;
-} RGBColor;
 
+    /* from 0x00RRGGBB: top 5 bits per byte */
+    static constexpr ShipPaint FromRGB24(uint32_t c)
+    {
+        return { (unsigned short)(c >> 19 & 0x1f), (unsigned short)(c >> 11 & 0x1f), (unsigned short)(c >> 3 & 0x1f) };
+    }
+    static constexpr ShipPaint Neutral() { return { 0x20, 0x20, 0x20 }; }
+    bool IsUnset() const { return red == 0 && green == 0 && blue == 0; }
+};
+static_assert(sizeof(ShipPaint) == 6, "ShipPaint is part of the pilot file");
+
+#pragma pack(push, 1)
 typedef struct Rect {
     short                  top;
     short                  left;
@@ -184,8 +208,7 @@ typedef struct GovtRecord {
     float                  skillMult;
     int32_t                   requires[2];
     RGBColor               rgb;
-    RGBColor               rgb2;
-    RGBColor               rgbBytes;
+    ShipPaint              rgb2;
     Boolean                   reinfInhibited;
     Boolean                   iffScrambled;
     unsigned char          blessesPlayer[2];
@@ -534,7 +557,6 @@ typedef struct WeapRecord {
     short                  burstReload;
     short                  decayShots;
     short                  jamVuln[4];
-    RGBColor               rgbScratch;
 } WeapRecord;
 
 typedef struct RoidRecord {

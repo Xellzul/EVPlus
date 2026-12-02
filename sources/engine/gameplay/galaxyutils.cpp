@@ -22,60 +22,40 @@ void ColorCodeStellar(SpobRecord *spob, RGBColor *color)
         *color = rgbMedGrey;
     } else if (spob->flags2 & kSpobHypergate) {
         if (spob->govt != -1 && PlayerBlessedByGovt(spob->govt, 1)) {
-            color->red = 0xffff;
-            color->green = 0xffff;
-            color->blue = 0;
+            *color = { 0xff, 0xff, 0 };
         } else {
             if (spob->minStatus == 0x7fff
                     || (playerRecord[spob->system] < spob->minStatus
                         && spob->minStatus > -0x7fff)) {
                 if (playerRecord[spob->system] >= 0) {
-                    color->red = 0xffff;
-                    color->green = 0x6666;
-                    color->blue = 0;
+                    *color = { 0xff, 0x66, 0 };
                 } else {
-                    color->red = 0xffff;
-                    color->green = 0;
-                    color->blue = 0;
+                    *color = { 0xff, 0, 0 };
                 }
             } else {
-                color->red = 0xffff;
-                color->green = 0xffff;
-                color->blue = 0;
+                *color = { 0xff, 0xff, 0 };
             }
         }
     } else if (spob->flags2 & kSpobWormhole) {
-        color->red = 0;
-        color->green = 0x55f0;
-        color->blue = 0x55f0;
+        *color = { 0, 0x55, 0x55 };
     } else if (spob->dominated == 0) {
         if (spob->govt != -1 && PlayerBlessedByGovt(spob->govt, 1)) {
-            color->red = 0xffff;
-            color->green = 0xffff;
-            color->blue = 0;
+            *color = { 0xff, 0xff, 0 };
         } else {
             if (spob->minStatus == 0x7fff
                     || (playerRecord[spob->system] < spob->minStatus
                         && spob->minStatus > -0x7fff)) {
                 if (playerRecord[spob->system] >= 0) {
-                    color->red = 0xffff;
-                    color->green = 0x6666;
-                    color->blue = 0;
+                    *color = { 0xff, 0x66, 0 };
                 } else {
-                    color->red = 0xffff;
-                    color->green = 0;
-                    color->blue = 0;
+                    *color = { 0xff, 0, 0 };
                 }
             } else {
-                color->red = 0xffff;
-                color->green = 0xffff;
-                color->blue = 0;
+                *color = { 0xff, 0xff, 0 };
             }
         }
     } else {
-        color->red = 0;
-        color->green = 0xffff;
-        color->blue = 0;
+        *color = { 0, 0xff, 0 };
     }
 }
 
@@ -128,17 +108,11 @@ void ColorCodeSystem(short sys, RGBColor *color)
             if (special > 0) {
                 *color = brightGreen;
             } else if (friendly > 0) {
-                color->red = 0;
-                color->green = 0;
-                color->blue = 0xffff;
+                *color = { 0, 0, 0xff };
             } else if (warned > 0) {
-                color->red = 0xffff;
-                color->green = 0x6666;
-                color->blue = 0;
+                *color = { 0xff, 0x66, 0 };
             } else if (hostile > 0) {
-                color->red = 0xffff;
-                color->green = 0;
-                color->blue = 0;
+                *color = { 0xff, 0, 0 };
             } else {
                 *color = rgbLightGrey;
             }

@@ -210,7 +210,7 @@ char datePrefix[0x10];
 char dateSuffix[0x10];
 RGBColor brightGreen;
 RGBColor dimGreen;
-RGBColor playerPaint;
+ShipPaint playerPaint;
 RGBColor rgbLightGrey;
 RGBColor rgbMedGrey;
 RGBColor rgbDarkGrey;

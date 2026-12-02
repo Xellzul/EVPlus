@@ -795,7 +795,7 @@ typedef struct PersRecord {
     short grantProb;
     short grantCount;
     short sameNameIndex;
-    RGBColor shipColor;
+    ShipPaint shipColor;
     char pad792[2];
 } PersRecord;
 

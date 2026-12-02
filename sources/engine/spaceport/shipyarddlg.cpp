@@ -243,8 +243,7 @@ void ShipyardDialog::Hit(short item)
                         EvalMissionBitSetString(shipClass[shipData->type].onPurchase);
                         shipData->targetShip = -1;
                         shipData->selectedWeapon = -1;
-                        playerPaint.red = playerPaint.green =
-                            playerPaint.blue = 0;
+                        playerPaint = { 0, 0, 0 };
                         statusRedraw[kRedrawWeap] = 1;
                         statusRedraw[kRedrawNav] = 1;
                         statusRedraw[kRedrawTarg] = 1;

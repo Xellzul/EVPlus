@@ -30,8 +30,7 @@ struct LayoutItem {
 /* a grey from a 5-bit level, widened to 8 bits as a 16-bit pixel is */
 constexpr RGBColor Grey5(unsigned level)
 {
-    unsigned short grey = (unsigned short)((level << 3 | level >> 2) * 0x101);
-    return { grey, grey, grey };
+    return RGBColor::Grey((unsigned char)(level << 3 | level >> 2));
 }
 
 /* the 5-bit levels of the widgets' greys */
@@ -48,9 +47,9 @@ struct DialogColours {
     RGBColor pressed = Grey5(kPressedLevel);
     RGBColor dark = Grey5(kDarkLevel);
     RGBColor hilite = Grey5(kMaxGreyLevel - kFaceLevel);     /* the face inverted */
-    RGBColor paper = { 0xffff, 0xffff, 0xffff };
+    RGBColor paper = { 0xff, 0xff, 0xff };
     RGBColor ink = { 0, 0, 0 };
-    RGBColor pressedInk = { 0xffff, 0xffff, 0xffff };   /* a pressed button's title, a highlighted row's text */
+    RGBColor pressedInk = { 0xff, 0xff, 0xff };   /* a pressed button's title, a highlighted row's text */
 };
 
 /* a dialog's size, items (item 1 first) and colours */

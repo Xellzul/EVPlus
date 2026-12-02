@@ -1916,9 +1916,9 @@ void DrawMapInfluence(UI::Painter &p, Rect bounds)
                 if (v > 255)
                     v = 255;
                 if (v > best) {
-                    color.red = ((v * 0.5) * govtData[influenceOwner[x][y][k]].rgbBytes.red);
-                    color.green = ((v * 0.5) * govtData[influenceOwner[x][y][k]].rgbBytes.green);
-                    color.blue = ((v * 0.5) * govtData[influenceOwner[x][y][k]].rgbBytes.blue);
+                    const RGBColor &govt = govtData[influenceOwner[x][y][k]].rgb;
+                    color = { (unsigned char)(v * govt.red / 512), (unsigned char)(v * govt.green / 512),
+                              (unsigned char)(v * govt.blue / 512) };
                     best = v;
                 }
             }

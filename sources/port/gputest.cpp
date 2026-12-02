@@ -58,11 +58,10 @@ void Mark(const char *name, char kind, short left, short top, short right, short
         items.push_back(item);
 }
 
+/* from 16-bit channels, the high bytes kept */
 RGBColor Colour(unsigned short red, unsigned short green, unsigned short blue)
 {
-    RGBColor colour = { red, green, blue };
-
-    return colour;
+    return { (unsigned char)(red >> 8), (unsigned char)(green >> 8), (unsigned char)(blue >> 8) };
 }
 
 /* a port for a page or a source: pixels at the scale, with a GPU target of that size when asked */
@@ -214,9 +213,9 @@ void DrawStyles(UI::Painter &p)
         { UI::Style::System, "System", "text System" },    { UI::Style::Comm, "Comm", "text Comm" },
         { UI::Style::Version, "Version", "text Version" },
     };
-    static const RGBColor kColours[] = { { 0xffff, 0xffff, 0xffff }, { 0xffff, 0xc000, 0 },
-                                         { 0x4000, 0xffff, 0x4000 }, { 0x8000, 0xc000, 0xffff },
-                                         { 0xffff, 0x4000, 0x4000 }, { 0xc000, 0xc000, 0xc000 } };
+    static const RGBColor kColours[] = { { 0xff, 0xff, 0xff }, { 0xff, 0xc0, 0 },
+                                         { 0x40, 0xff, 0x40 }, { 0x80, 0xc0, 0xff },
+                                         { 0xff, 0x40, 0x40 }, { 0xc0, 0xc0, 0xc0 } };
     short y = 48;
     int i = 0;
 
@@ -239,7 +238,7 @@ void DrawTexts(UI::Painter &p)
     static const char kSpanned[] =
         "Spans: mission text with a highlighted name and a second highlight further on, scrolled up by a few "
         "rows so that its first line is cut by the top of the box.";
-    static const TextSpan kSpans[] = { { 7, 19, { 0xffff, 0xc000, 0 } }, { 46, 62, { 0x4000, 0xffff, 0xffff } } };
+    static const TextSpan kSpans[] = { { 7, 19, { 0xff, 0xc0, 0 } }, { 46, 62, { 0x40, 0xff, 0xff } } };
     Rect box;
 
     Mark("text pen", kText, 344, 48, 636, 68);

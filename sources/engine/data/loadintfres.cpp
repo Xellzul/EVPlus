@@ -57,30 +57,14 @@ void LoadIntfResource(void)
     if (intfFileHand != NULL) {
         LockAHandle(intfFileHand);
 
-        statusColor[0].blue = (kIntfRec->brightText.rgb & 0xff) * 256;
-        statusColor[0].green = (kIntfRec->brightText.rgb >> 8 & 0xff) * 256;
-        statusColor[0].red = (kIntfRec->brightText.rgb >> 16 & 0xff) * 256;
-        statusColor[1].blue = (kIntfRec->dimText.rgb & 0xff) * 256;
-        statusColor[1].green = (kIntfRec->dimText.rgb >> 8 & 0xff) * 256;
-        statusColor[1].red = (kIntfRec->dimText.rgb >> 16 & 0xff) * 256;
-        statusColor[2].blue = (kIntfRec->brightRadar.rgb & 0xff) * 256;
-        statusColor[2].green = (kIntfRec->brightRadar.rgb >> 8 & 0xff) * 256;
-        statusColor[2].red = (kIntfRec->brightRadar.rgb >> 16 & 0xff) * 256;
-        statusColor[3].blue = (kIntfRec->dimRadar.rgb & 0xff) * 256;
-        statusColor[3].green = (kIntfRec->dimRadar.rgb >> 8 & 0xff) * 256;
-        statusColor[3].red = (kIntfRec->dimRadar.rgb >> 16 & 0xff) * 256;
-        statusColor[4].blue = (kIntfRec->shieldColor.rgb & 0xff) * 256;
-        statusColor[4].green = (kIntfRec->shieldColor.rgb >> 8 & 0xff) * 256;
-        statusColor[4].red = (kIntfRec->shieldColor.rgb >> 16 & 0xff) * 256;
-        statusColor[5].blue = (kIntfRec->armorColor.rgb & 0xff) * 256;
-        statusColor[5].green = (kIntfRec->armorColor.rgb >> 8 & 0xff) * 256;
-        statusColor[5].red = (kIntfRec->armorColor.rgb >> 16 & 0xff) * 256;
-        statusColor[6].blue = (kIntfRec->fuelFull.rgb & 0xff) * 256;
-        statusColor[6].green = (kIntfRec->fuelFull.rgb >> 8 & 0xff) * 256;
-        statusColor[6].red = (kIntfRec->fuelFull.rgb >> 16 & 0xff) * 256;
-        statusColor[7].blue = (kIntfRec->fuelPartial.rgb & 0xff) * 256;
-        statusColor[7].green = (kIntfRec->fuelPartial.rgb >> 8 & 0xff) * 256;
-        statusColor[7].red = (kIntfRec->fuelPartial.rgb >> 16 & 0xff) * 256;
+        statusColor[0] = RGBColor::FromRGB24(kIntfRec->brightText.rgb);
+        statusColor[1] = RGBColor::FromRGB24(kIntfRec->dimText.rgb);
+        statusColor[2] = RGBColor::FromRGB24(kIntfRec->brightRadar.rgb);
+        statusColor[3] = RGBColor::FromRGB24(kIntfRec->dimRadar.rgb);
+        statusColor[4] = RGBColor::FromRGB24(kIntfRec->shieldColor.rgb);
+        statusColor[5] = RGBColor::FromRGB24(kIntfRec->armorColor.rgb);
+        statusColor[6] = RGBColor::FromRGB24(kIntfRec->fuelFull.rgb);
+        statusColor[7] = RGBColor::FromRGB24(kIntfRec->fuelPartial.rgb);
 
         rec = intfFileHand;
         CopyStatusRect(0, radarArea);

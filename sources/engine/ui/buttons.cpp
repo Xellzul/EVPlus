@@ -291,9 +291,9 @@ void InitButtons(void)
     }
     for (n = 0; (int32_t)n < kButtonLabelCount; n++)
         GetIndString(buttonLabel[n], kButtonStrList, n + 1);
-    buttonColor[0].red = buttonColor[0].green = buttonColor[0].blue = 0xffff;
-    buttonColor[1].red = buttonColor[1].green = buttonColor[1].blue = 0x8000;
-    buttonColor[2].red = buttonColor[2].green = buttonColor[2].blue = 0x8000;
+    buttonColor[0] = RGBColor::Grey(0xff);
+    buttonColor[1] = RGBColor::Grey(0x80);
+    buttonColor[2] = RGBColor::Grey(0x80);
     CreateButtonPort();
 }
 

@@ -201,9 +201,7 @@ void InitObjects(void)
         systemData[i].known = 0;
         systemData[i].colocNext = -1;
         systemData[i].colocGroup = -1;
-        systemData[i].rgb.red = 0;
-        systemData[i].rgb.green = 0;
-        systemData[i].rgb.blue = 0;
+        systemData[i].rgb = { 0, 0, 0 };
         systemData[i].murk = 0;
         systemData[i].reinforceFleet = -1;
         systemData[i].reinforceTime = 0;
@@ -376,36 +374,16 @@ void InitObjects(void)
     SetRect(&statusOffRect[6], 9, 280, 184, 395);
     SetRect(&statusOffRect[7], 9, 407, 184, 495);
     SetRect(&progressDefRect, -95, -15, 95, 15);
-    statusColor[0].red = 0xffff;
-    statusColor[0].green = 0xffff;
-    statusColor[0].blue = 0xffff;
-    statusColor[1].red = 0x7fff;
-    statusColor[1].green = 0x7fff;
-    statusColor[1].blue = 0x7fff;
-    statusColor[2].red = 0xffff;
-    statusColor[2].green = 0xffff;
-    statusColor[2].blue = 0xffff;
-    statusColor[3].red = 0x7fff;
-    statusColor[3].green = 0x7fff;
-    statusColor[3].blue = 0x7fff;
-    statusColor[4].red = 0xbd00;
-    statusColor[4].green = 0;
-    statusColor[4].blue = 0;
-    statusColor[5].red = 0xa600;
-    statusColor[5].green = 0xa600;
-    statusColor[5].blue = 0xa600;
-    statusColor[6].red = 0x4c00;
-    statusColor[6].green = 0x5c00;
-    statusColor[6].blue = 0x6f00;
-    statusColor[7].red = 0x3c00;
-    statusColor[7].green = 0x4900;
-    statusColor[7].blue = 0x5800;
-    menuTextColor[0].red = 0xffff;
-    menuTextColor[0].green = 0;
-    menuTextColor[0].blue = 0;
-    menuTextColor[1].red = 0x84d0;
-    menuTextColor[1].green = 0;
-    menuTextColor[1].blue = 0;
+    statusColor[0] = { 0xff, 0xff, 0xff };
+    statusColor[1] = { 0x7f, 0x7f, 0x7f };
+    statusColor[2] = { 0xff, 0xff, 0xff };
+    statusColor[3] = { 0x7f, 0x7f, 0x7f };
+    statusColor[4] = { 0xbd, 0, 0 };
+    statusColor[5] = { 0xa6, 0xa6, 0xa6 };
+    statusColor[6] = { 0x4c, 0x5c, 0x6f };
+    statusColor[7] = { 0x3c, 0x49, 0x58 };
+    menuTextColor[0] = { 0xff, 0, 0 };
+    menuTextColor[1] = { 0x84, 0, 0 };
     statusFontID = 0;
     statusFontSize[0] = 11;
     menuFontID = 3;
@@ -422,7 +400,6 @@ void InitObjects(void)
 #define kAdviceRange      0x800     /* Rand() range for the opening advice pick */
 #define kPriceFluxBase    100       /* 100% == no price movement yet */
 #define kNewbieUnset      0x7fff
-#define kPlayerPaintLevel 0x20      /* the default ship tint, applied to all three guns */
 
 #define kStartY           50.0f
 #define kNoDeathTimer     (-999.0f)
@@ -594,8 +571,7 @@ void ResetPlayer(Boolean newPilot)
     systemData[shipData->curSystem].reinforceDaysLeft = 0;
     lastMissionStellar = -1;
     recentActivatedRank = -1;
-    playerPaint.red = playerPaint.green = playerPaint.blue =
-        kPlayerPaintLevel;
+    playerPaint = ShipPaint::Neutral();
     ResetPlayerPrecalcedValues();
 }
 

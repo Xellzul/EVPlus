@@ -611,16 +611,14 @@ void Bye(void)
 // MAC: _InitColors i386 0x0001be73 ppc 0x0001ff78
 void InitColors(void)
 {
-    dimGreen.red = dimGreen.blue = 0;
-    dimGreen.green = 0x9900;
-    brightGreen.red = brightGreen.blue = 0;
-    brightGreen.green = 0xffff;
-    rgbDarkGrey.red = rgbDarkGrey.green = rgbDarkGrey.blue = 0x4000;
-    rgbRealDarkGrey.red = rgbRealDarkGrey.green = rgbRealDarkGrey.blue = 0xfa0;
-    rgbMedGrey.red = rgbMedGrey.green = rgbMedGrey.blue = 0x8000;
-    rgbLessDarkGrey.red = rgbLessDarkGrey.green = rgbLessDarkGrey.blue = 0x4e20;
-    rgbLightGrey.red = rgbLightGrey.green = rgbLightGrey.blue = 0xc000;
-    rgbBlack.red = rgbBlack.green = rgbBlack.blue = 0;
+    dimGreen = { 0, 0x99, 0 };
+    brightGreen = { 0, 0xff, 0 };
+    rgbDarkGrey = RGBColor::Grey(0x40);
+    rgbRealDarkGrey = RGBColor::Grey(0x0f);
+    rgbMedGrey = RGBColor::Grey(0x80);
+    rgbLessDarkGrey = RGBColor::Grey(0x4e);
+    rgbLightGrey = RGBColor::Grey(0xc0);
+    rgbBlack = RGBColor::Grey(0);
 }
 
 

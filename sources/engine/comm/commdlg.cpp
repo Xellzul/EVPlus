@@ -933,9 +933,7 @@ void PlanetCommDialogUpdate(void)
     const UI::TextSpec grey = { UI::Style::Small, rgbMedGrey };
     const UI::TextSpec white = { UI::Style::Small, UI::kWhite };
 
-    rgbGold.red = 0xffff;
-    rgbGold.green = 0x6666;
-    rgbGold.blue = 0;
+    rgbGold = { 0xff, 0x66, 0 };
 
     UI::Painter p(UI::Surface::Load());
 

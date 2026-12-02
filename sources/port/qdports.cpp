@@ -96,9 +96,7 @@ short NewGWorld(CGrafPtr *out, int depth, const Rect *bounds, void *theGDH)
     gw->pix.bounds.bottom = bounds->bottom;
     gw->pix.bounds.right = bounds->right;
     gw->pix.pixelSize = depth;
-    gw->backColor.green = -1;
-    gw->backColor.blue = gw->backColor.green;
-    gw->backColor.red = gw->backColor.blue;
+    gw->backColor = RGBColor::Grey(0xff);
     gw->offscreen = 1;
     gw->pix.ctab = NULL;
     gw->pix.width = bounds->right - bounds->left;

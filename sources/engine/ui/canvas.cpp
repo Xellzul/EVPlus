@@ -59,9 +59,9 @@ int Height(const Rect &r) { return r.bottom - r.top; }
 void Ink(PlatDraw &d, const RGBColor &colour)
 {
     d.deep = 1;
-    d.rgb[0] = (unsigned char)(colour.red >> 8);
-    d.rgb[1] = (unsigned char)(colour.green >> 8);
-    d.rgb[2] = (unsigned char)(colour.blue >> 8);
+    d.rgb[0] = colour.red;
+    d.rgb[1] = colour.green;
+    d.rgb[2] = colour.blue;
 }
 
 /* a copy's source part cut to the source's width x height, the place (and the mask's part) cut with it */

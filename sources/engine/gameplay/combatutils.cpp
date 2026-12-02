@@ -308,17 +308,13 @@ void ColorCodeShip(ShipObj *ship, RGBColor *color)
     short parent;
 
     if (ship->index == 0) {
-        color->red = 0;
-        color->green = 0xffff;
-        color->blue = 0xffff;
+        *color = { 0, 0xff, 0xff };
         return;
     }
     if (ship->IsDisabled()) {
         *color = rgbDarkGrey;
     } else if (IsThreatToPlayer(ship)) {
-        color->red = 0xffff;
-        color->green = 0;
-        color->blue = 0;
+        *color = { 0xff, 0, 0 };
     } else {
         parent = ship->parentShip;
         if (parent == 0 && ship->defenseStellar == -1) {
@@ -327,14 +323,10 @@ void ColorCodeShip(ShipObj *ship, RGBColor *color)
             if (shipData[parent].parentShip == 0) {
                 *color = brightGreen;
             } else {
-                color->red = 0;
-                color->green = 0;
-                color->blue = 0xffff;
+                *color = { 0, 0, 0xff };
             }
         } else {
-            color->red = 0;
-            color->green = 0;
-            color->blue = 0xffff;
+            *color = { 0, 0, 0xff };
         }
     }
 }
@@ -864,16 +856,14 @@ void ApplyGravity(FloatPoint *a, FloatPoint *b, float force, FloatPoint *out)
     Accel(CalcInterceptAngle(a, b), force / dist, out);
 }
 
-#define kNeutralComponent 0x20
-
 // FUNCTION: EVNOVA 0x0046e470
 // MAC: _GetShipPaintColor i386 0x00007d0c ppc 0x00009adc
 void GetShipPaintColor(ShipObj *ship, unsigned short *red, unsigned short *green,
                   unsigned short *blue)
 {
-    RGBColor c;
+    ShipPaint c;
 
-    c.red = c.green = c.blue = kNeutralComponent;
+    c = ShipPaint::Neutral();
     if (ship->index == 0) {
         c = playerPaint;
     } else if (ship->persType != -1) {
@@ -881,8 +871,8 @@ void GetShipPaintColor(ShipObj *ship, unsigned short *red, unsigned short *green
     } else if (ship->govt != -1) {
         c = govtData[ship->govt].rgb2;
     }
-    if (c.red == 0 && c.green == 0 && c.blue == 0)
-        c.red = c.green = c.blue = kNeutralComponent;
+    if (c.IsUnset())
+        c = ShipPaint::Neutral();
     *red = c.red;
     *green = c.green;
     *blue = c.blue;

@@ -34,7 +34,7 @@ enum class Blit : unsigned char {
 };
 
 inline constexpr RGBColor kBlack = { 0, 0, 0 };
-inline constexpr RGBColor kWhite = { 0xffff, 0xffff, 0xffff };
+inline constexpr RGBColor kWhite = { 0xff, 0xff, 0xff };
 
 struct TextSpec {
     Style style;
