@@ -36,9 +36,9 @@ typedef unsigned char Str255[256];
 typedef struct DialogRecord *DialogPtr;
 
 typedef struct PictCacheSlot {
-    short                  picID;
-    char pad02[0x2];
-    uint32_t          stamp;
+    short picID;
+    struct Image_t *pic;
+    uint32_t stamp;
 } PictCacheSlot;
 
 typedef struct ResRecord {

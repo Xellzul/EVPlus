@@ -75,7 +75,6 @@ extern Boolean doneFlag[];
 extern double mapZoom;
 extern short missionSyst[];
 extern short nextInfluenceSyst;
-extern PictCacheSlot iconCache[128];
 extern short selSystem;
 extern Boolean showClearRouteButton;
 extern DialogPtr shipDescDialog;

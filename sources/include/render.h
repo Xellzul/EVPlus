@@ -130,7 +130,6 @@ extern RGBColor ldefColors[3];
 extern ShortPoint logoDestPoint;
 extern Rect logoDestRect;
 extern ShortPoint mainMenuCenter;
-extern Rect listPicOffRect[];
 extern Boolean preventStatusCopy;
 extern RGBColor progressColor[3];
 extern double progressCount;

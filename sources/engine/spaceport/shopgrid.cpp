@@ -1,4 +1,4 @@
-/* shopgrid.cpp -- the outfitter's and shipyard's icon grid: icon cache and cell rects; dialog globals reset */
+/* shopgrid.cpp -- the outfitter's and shipyard's icon grid: loaded pictures and cell rects; dialog globals reset */
 
 #include "dialogs.h"
 #include "stellar.h"
@@ -7,72 +7,50 @@
 
 #define kPictCacheSlots 128
 
-PictCacheSlot iconCache[kPictCacheSlots];
-Rect listPicOffRect[kPictCacheSlots];
-GWorldContainer iconsPort;
+static PictCacheSlot iconCache[kPictCacheSlots];
 short nagCount;
 
-// FUNCTION: EVNOVA 0x00497b70
-// MAC: _RetrieveMenuIcon i386 0x0004f425 ppc 0x000580cc
-Boolean RetrieveMenuIcon(short picID, const UI::Surface &dest, Rect *destRect)
+/* an empty slot, else the one used longest ago */
+static PictCacheSlot &IconSlotToFill(void)
 {
-    int slot;
-    int i;
-    PicHandle pic;
-    Boolean missed;
-    uint32_t oldest;
-    int32_t j;
-    Rect *r;
-    short id;
+    int pick = -1;
 
-    slot = -1;
-    i = 0;
-    do {
-        id = iconCache[(short)i].picID;
-        if (id == -1)
-            slot = i;
-        if (picID == id) {
-            UI::Painter(dest).Copy(UI::Surface(iconsPort), listPicOffRect[(short)i], *destRect);
-            iconCache[(short)i].stamp = ReadTick();
-            return 1;
-        }
-        i = i + 1;
-    } while ((short)i < kPictCacheSlots);
-    if ((short)slot == -1) {
-        oldest = iconCache[0].stamp;
-        j = 0;
-        do {
-            if (iconCache[(short)j].stamp < oldest) {
-                oldest = iconCache[(short)j].stamp;
-                slot = j;
-            }
-            j = j + 1;
-        } while ((short)j < kPictCacheSlots);
-    }
-    if ((short)slot < 0 || kPictCacheSlots <= (short)slot)
-        slot = 0;
-    {
-        UI::Painter icons{UI::Surface(iconsPort)};
-
-        pic = GetPicture(picID);
-        if (pic != 0) {
-            r = &listPicOffRect[(short)slot];
-            icons.Picture(pic, *r);
-            QDReleaseResource(pic);
-            iconCache[(short)slot].picID = picID;
-            iconCache[(short)slot].stamp = ReadTick();
-            missed = 0;
-        } else {
-            r = &listPicOffRect[(short)slot];
-            icons.Fill(*r, UI::kBlack);
-            missed = 1;
-        }
-    }
-    UI::Painter(dest).Copy(UI::Surface(iconsPort), *r, *destRect);
-    return missed;
+    for (int i = 0; i < kPictCacheSlots; i++)
+        if (iconCache[i].picID == -1)
+            pick = i;
+    if (pick >= 0)
+        return iconCache[pick];
+    pick = 0;
+    for (int i = 1; i < kPictCacheSlots; i++)
+        if (iconCache[i].stamp < iconCache[pick].stamp)
+            pick = i;
+    return iconCache[pick];
 }
 
-#define kStripCells 128
+/* draws a shop grid picture at destRect, keeping the last pictures loaded; false when it was loaded now */
+Boolean RetrieveMenuIcon(short picID, const UI::Surface &dest, Rect *destRect)
+{
+    for (PictCacheSlot &slot : iconCache) {
+        if (slot.picID == picID) {
+            UI::Painter(dest).Picture(slot.pic, *destRect);
+            slot.stamp = ReadTick();
+            return 1;
+        }
+    }
+    PicHandle pic = GetPicture(picID);
+    if (pic == NULL) {
+        UI::Painter(dest).Fill(*destRect, UI::kBlack);
+        return 1;
+    }
+    PictCacheSlot &slot = IconSlotToFill();
+    if (slot.pic != NULL)
+        QDReleaseResource(slot.pic);
+    slot.picID = picID;
+    slot.pic = pic;
+    slot.stamp = ReadTick();
+    UI::Painter(dest).Picture(pic, *destRect);
+    return 0;
+}
 
 // FUNCTION: EVNOVA 0x00499150
 // MAC: _SetupListRects i386 0x00051a2c ppc 0x0005a340
@@ -94,21 +72,12 @@ void SetupListRects(Point *where)
         icon->right = icon->left + kGridThumbSize;
         icon->top = icon->bottom - kGridThumbSize;
     }
-    for (i = 0; i < kStripCells; i++) {
-        listPicOffRect[i].left = kGridThumbSize * i;
-        listPicOffRect[i].top = 0;
-        listPicOffRect[i].right = listPicOffRect[i].left + kGridThumbSize;
-        listPicOffRect[i].bottom = kGridThumbSize;
-    }
 }
 
 // FUNCTION: EVNOVA 0x0049ed00
 // MAC: _SetupDialogs i386 0x0005715d ppc 0x0005f500
 void SetupDialogs(void)
 {
-    Rect r;
-    short i;
-
     alertDialog = NULL;
     tradeDialog = NULL;
     portDialog = NULL;
@@ -125,19 +94,22 @@ void SetupDialogs(void)
     plunderDialog = NULL;
     mapDialog = NULL;
     captureDialog = NULL;
-    for (i = 0; i < kPictCacheSlots; i++) {
-        iconCache[i].picID = -1;
-        iconCache[i].stamp = 0;
+    for (PictCacheSlot &slot : iconCache) {
+        slot.picID = -1;
+        slot.pic = NULL;
+        slot.stamp = 0;
     }
     nagCount = 0;
-    SetRect(&r, 0, 0, kGridThumbSize * 128, kGridThumbSize);
-    CreateGWorldContainer(&iconsPort, 0, &r);
 }
 
 // FUNCTION: EVNOVA 0x0049eec0
 // MAC: _DisposeDialogs i386 0x000572b0 ppc 0x0005f668
 void DisposeDialogs(void)
 {
-    if (iconsPort.world != NULL)
-        DisposeGWorldContainer(&iconsPort);
+    for (PictCacheSlot &slot : iconCache) {
+        if (slot.pic != NULL)
+            QDReleaseResource(slot.pic);
+        slot.picID = -1;
+        slot.pic = NULL;
+    }
 }
