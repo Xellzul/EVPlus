@@ -23,7 +23,7 @@ Boolean didOutfit;
 Boolean didBuyShip;
 Boolean onPlanet = 0;
 uint32_t ambientNoiseDelay;
-GWorldContainer planetPicContainer;
+static PicHandle planetPic;
 
 #define kPortDlogID         0x3e8
 #define kLastPriceMult      1
@@ -42,29 +42,18 @@ GWorldContainer planetPicContainer;
 // MAC: _PreloadPortDialog i386 0x0004e5c7 ppc 0x000571c0
 void PreloadPortDialog(SpobRecord *spob)
 {
-    Rect rect;
-    PicHandle pic;
-
+    if (portBackgroundPic != NULL)
+        QDReleaseResource(portBackgroundPic);
+    if (planetPic != NULL)
+        QDReleaseResource(planetPic);
     portBackgroundPic = GetPicture(kStellarBackdropPictID);
-    planetPicContainer.world = NULL;
 
     if (spob->customPict >= kFirstResourceID)
         planetPicId = spob->customPict;
     else
         planetPicId = spob->type + 10000;
 
-    pic = GetPicture(planetPicId);
-    if (pic != NULL) {
-        QDGetPictureBounds(pic, &rect);
-        OffsetRect(&rect, -rect.left, -rect.top);
-        CreateGWorldContainer(&planetPicContainer, gSpriteWorld->pixelDepth, &rect);
-        if (planetPicContainer.world != NULL) {
-            UI::Painter p{UI::Surface(planetPicContainer)};
-            p.Fill(planetPicContainer.bounds, UI::kBlack);
-            p.Picture(pic, planetPicContainer.bounds);
-            QDReleaseResource(pic);
-        }
-    }
+    planetPic = GetPicture(planetPicId);
 }
 
 namespace {
@@ -153,8 +142,10 @@ void PortDialog::Run(SpobRecord *spob, short stellar)
         statusRedraw[kRedrawWeap] = 1;
     }
     dialog.Close();
-    if (planetPicContainer.world != NULL)
-        DisposeGWorldContainer(&planetPicContainer);
+    if (planetPic != NULL) {
+        QDReleaseResource(planetPic);
+        planetPic = NULL;
+    }
     if (portBackgroundPic != NULL) {
         QDReleaseResource(portBackgroundPic);
         portBackgroundPic = NULL;
@@ -369,7 +360,8 @@ void PortDialogUpdate(void)
     p.Text(box.left, box.right, box.top + kNameBaseline, FromPascal(dockedPort->name),
            { UI::Style::Title, UI::kWhite }, UI::Align::Center);
     GetDialogItem(portDialog, 5, &itemType, &item, &box);
-    p.Copy(UI::Surface(planetPicContainer), planetPicContainer.bounds, box);
+    if (planetPic != NULL)
+        p.Picture(planetPic, box);
     GetDialogItem(portDialog, 6, &itemType, &item, &box);
     p.TextBox(box, descTextPtr, strlen(descTextPtr), { UI::Style::Small, UI::kWhite }, UI::kBlack);
     PlanetButtons().Draw(p, -8);

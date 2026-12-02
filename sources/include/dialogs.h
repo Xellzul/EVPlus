@@ -178,7 +178,6 @@ extern PicHandle shipyardBackgroundPic;
 extern Boolean canDoMissions;
 extern DialogPtr portDialog;
 extern PicHandle portBackgroundPic;
-extern GWorldContainer planetPicContainer;
 extern unsigned char textInputString[];
 extern char textShowString[kLongTextSize];
 extern short gTimesFont;
