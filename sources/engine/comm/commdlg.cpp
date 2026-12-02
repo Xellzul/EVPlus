@@ -958,17 +958,19 @@ void PlanetCommDialogUpdate(void)
             break;
         }
     }
-    textBox.left = textBox.right = (box.left + box.right) / 2;
-    textBox.top = textBox.bottom = (box.top + box.bottom) / 2;
-    InsetRect(&textBox, -spriteWidth / 2, -spriteHeight / 2);
-    {
-        UI::Painter work{UI::Surface(View::UIWork())};
+    if (i < kStellarSprites) {      /* no sprite shows this stellar: no picture */
+        textBox.left = textBox.right = (box.left + box.right) / 2;
+        textBox.top = textBox.bottom = (box.top + box.bottom) / 2;
+        InsetRect(&textBox, -spriteWidth / 2, -spriteHeight / 2);
+        {
+            UI::Painter work{UI::Surface(View::UIWork())};
 
-        work.Copy(UI::Surface::Load(), textBox, textBox);
-        work.Sprite(BlitPixieRLEDrawProc, stellarSprite[i]->curFrameP, stellarSprite[i]->curFrameP->frameRect,
-                    textBox);
+            work.Copy(UI::Surface::Load(), textBox, textBox);
+            work.Sprite(BlitPixieRLEDrawProc, stellarSprite[i]->curFrameP, stellarSprite[i]->curFrameP->frameRect,
+                        textBox);
+        }
+        p.Copy(UI::Surface(View::UIWork()), textBox, textBox);
     }
-    p.Copy(UI::Surface(View::UIWork()), textBox, textBox);
     GetDialogItem(commDialog, 6, &itemType, &item, &box);
     p.Text(box.left, (box.top + 12), FromPascal(stellarData[shipData->targetStellar].name), white);
     p.Text(box.left, (box.top + 0x1a), FromPascal(stellarTypeStr), grey);
