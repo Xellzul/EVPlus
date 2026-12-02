@@ -4,6 +4,7 @@
 #include "burger.h"
 #include "macport.h"
 #include "media.h"
+#include "unaligned.h"
 
 /* the ImageDescription in a QuickTime-compressed PICT opcode */
 #pragma pack(push, 2)
@@ -89,8 +90,8 @@ static __inline Word32 SwapLong(Word32 v)
     return t;
 }
 
-#define BigShort(p)     SwapShort(*(const Word16 *)(p))
-#define BigLong(p)      SwapLong(*(const Word32 *)(p))
+#define BigShort(p)     SwapShort(Load16(p))
+#define BigLong(p)      SwapLong(Load32(p))
 
 /* the data bytes after each opcode up to 0xa1; kVariableLength marks the ones whose
    data opens with its own length word. The archive's names: codes, MacStandardPalette */
@@ -581,7 +582,7 @@ Word ImageParsePict(Image_t *ImagePtr, const Word8 *InputPtr)
                 Word32 Rows;
                 int PixelSize;
 
-                Desc = *(const ImageDescription *)DataPtr;
+                memcpy(&Desc, DataPtr, sizeof Desc);
                 Desc.idSize = SwapLong(Desc.idSize);
                 Desc.cType = SwapLong(Desc.cType);
                 Desc.width = SwapShort(Desc.width);

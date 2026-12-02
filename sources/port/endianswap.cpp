@@ -24,11 +24,11 @@ void SwapEndianByDescriptor(unsigned char *data, unsigned short *desc)
             p += 1;
             break;
         case kSwapShort:
-            *(unsigned short *)p = SwapEndianShort((unsigned short *)p);
+            Store16(p, SwapEndianShort((unsigned short *)p));
             p += 2;
             break;
         case kSwapLong:
-            *(uint32_t *)p = SwapEndianLong((uint32_t *)p);
+            Store32(p, SwapEndianLong((uint32_t *)p));
             p += 4;
             break;
         case kSwapSkipN:
@@ -45,13 +45,13 @@ void SwapEndianByDescriptor(unsigned char *data, unsigned short *desc)
                     break;
                 case kSwapShort:
                     do {
-                        *(unsigned short *)p = SwapEndianShort((unsigned short *)p);
+                        Store16(p, SwapEndianShort((unsigned short *)p));
                         p += 2;
                     } while (--count != 0);
                     break;
                 case kSwapLong:
                     do {
-                        *(uint32_t *)p = SwapEndianLong((uint32_t *)p);
+                        Store32(p, SwapEndianLong((uint32_t *)p));
                         p += 4;
                     } while (--count != 0);
                     break;

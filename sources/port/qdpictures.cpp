@@ -1,6 +1,7 @@
 /* qdpictures.cpp -- PICT, cicn and ppat: loading (the ppat decoder) and drawing */
 #include "pixel.h"
 #include "burger.h"
+#include "unaligned.h"
 
 void (*gArtGone)(const Image_t *art);
 
@@ -145,12 +146,12 @@ void QDGetCIconBounds(Image_t *icon, Rect *r)
 
 static short ReadShort(const void *data)
 {
-    return SWAP16(*(const short *)data);
+    return SWAP16((short)Load16(data));
 }
 
 static int32_t ReadLong(const void *data)
 {
-    return SWAP32(*(const int32_t *)data);
+    return SWAP32((int32_t)Load32(data));
 }
 
 /* The PixPat header, its PixMap, the pixels expanded to one byte each and the colour

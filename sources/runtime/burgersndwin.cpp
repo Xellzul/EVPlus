@@ -3,6 +3,7 @@
 
 #include "burgerplat.h"
 #include "gameutil.h"
+#include "unaligned.h"
 
 #define kExtendedSign   0x8000                   /* sign bit of the 80-bit exponent word */
 #define kExponentRebias 0x3c00                   /* 16383 - 1023: extended to double bias */
@@ -112,12 +113,12 @@ static __inline Word8 *FindIffChunk(Word8 *data, ULong size, ULong name)
         do {
             size -= step;
             data += step;
-            if (*(ULong *)data == name)
+            if (Load32(data) == name)
                 return data;
-            step = (SwapLong(*(ULong *)(data + 4)) + 9) & ~1UL;
+            step = (SwapLong(Load32(data + 4)) + 9) & ~1UL;
         } while (step < size);
     }
-    *(ULong *)text = name;
+    Store32(text, name);
     text[4] = 0;
     NonFatal("IFF Chunk %s was not found\n", text);
     return 0;
@@ -136,12 +137,12 @@ static __inline Word8 *FindSoundChunk(Word8 *data, ULong name, ULong size)
         do {
             size -= step;
             data += step;
-            if (*(ULong *)data == name)
+            if (Load32(data) == name)
                 return data;
-            step = (SwapLong(*(ULong *)(data + 4)) + 9) & ~1UL;
+            step = (SwapLong(Load32(data + 4)) + 9) & ~1UL;
         } while (step < size);
     }
-    *(ULong *)text = name;
+    Store32(text, name);
     text[4] = 0;
     NonFatal("IFF Chunk %s was not found\n", text);
     return 0;
@@ -163,33 +164,33 @@ int32_t ParseSoundFileImage(AudioDesc *desc, Word8 *data, ULong size)
     memset(desc, 0, sizeof(AudioDesc));
     failed = 1;
 
-    if (size >= kMinRiff && *(ULong *)data == kRiff
-        && *(ULong *)(data + 8) == kWave) {
-        chunk = data + *(ULong *)(data + 0x10) + 0x14;
-        if (*(ULong *)chunk != kData)
-            chunk = chunk + *(ULong *)(chunk + 4) + 8;
+    if (size >= kMinRiff && Load32(data) == kRiff
+        && Load32(data + 8) == kWave) {
+        chunk = data + Load32(data + 0x10) + 0x14;
+        if (Load32(chunk) != kData)
+            chunk = chunk + Load32(chunk + 4) + 8;
 
-        desc->SoundLength = *(ULong *)(chunk + 4);
+        desc->SoundLength = Load32(chunk + 4);
         desc->SoundPtr = chunk + 8;
-        desc->SampleRate = *(ULong *)(data + 0x18);
-        channels = *(unsigned short *)(data + 0x16);
+        desc->SampleRate = Load32(data + 0x18);
+        channels = Load16(data + 0x16);
 
-        switch (*(unsigned short *)(data + 0x14)) {
+        switch (Load16(data + 0x14)) {
         case kWavePcm:
         default:
-            if (*(unsigned short *)(data + 0x22) == 8)
+            if (Load16(data + 0x22) == 8)
                 desc->DataType = kFmt8Unsigned;
             else
                 desc->DataType = kFmt16;
             failed = 0;
             break;
         case kWaveAdpcm:
-            if (*(unsigned short *)(data + 0x22) != 4)
+            if (Load16(data + 0x22) != 4)
                 break;
             desc->DataType = kFmtAdpcm;
             desc->Extra1 = desc->SoundLength;
-            desc->Extra2 = *(unsigned short *)(data + 0x26);
-            desc->Extra3 = *(unsigned short *)(data + 0x20);
+            desc->Extra2 = Load16(data + 0x26);
+            desc->Extra3 = Load16(data + 0x20);
             desc->SoundLength = (desc->Extra1 / desc->Extra3)
                            * desc->Extra2 * channels;
             desc->SoundLength = desc->SoundLength
@@ -199,7 +200,7 @@ int32_t ParseSoundFileImage(AudioDesc *desc, Word8 *data, ULong size)
             failed = 0;
             break;
         case kWaveALaw:
-            if (*(unsigned short *)(data + 0x22) != 8)
+            if (Load16(data + 0x22) != 8)
                 break;
             desc->DataType = kFmtALaw;
             desc->Extra1 = desc->SoundLength;
@@ -207,7 +208,7 @@ int32_t ParseSoundFileImage(AudioDesc *desc, Word8 *data, ULong size)
             failed = 0;
             break;
         case kWaveMuLaw:
-            if (*(unsigned short *)(data + 0x22) != 8)
+            if (Load16(data + 0x22) != 8)
                 break;
             desc->DataType = kFmtMuLaw;
             desc->Extra1 = desc->SoundLength;
@@ -219,26 +220,26 @@ int32_t ParseSoundFileImage(AudioDesc *desc, Word8 *data, ULong size)
         if (channels == 2)
             desc->DataType = desc->DataType | kFmtStereo;
 
-    } else if (size >= kMinForm && *(ULong *)data == kForm
-               && (*(ULong *)(data + 8) == kAiff
-                   || *(ULong *)(data + 8) == kAifc)) {
+    } else if (size >= kMinForm && Load32(data) == kForm
+               && (Load32(data + 8) == kAiff
+                   || Load32(data + 8) == kAifc)) {
         comm = FindIffChunk(data, size, kComm);
         if (comm != 0) {
             ssnd = FindSoundChunk(data, kSsnd, size);
             if (ssnd != 0) {
                 desc->SoundPtr = ssnd + 0x10;
-                desc->SoundLength = SwapLong(*(ULong *)(ssnd + 4)) - 8;
+                desc->SoundLength = SwapLong(Load32(ssnd + 4)) - 8;
                 desc->SampleRate = (int32_t)ConvertAiffExtended(comm + 0x12);
-                if (SwapShort(*(unsigned short *)(comm + 0x10)) == 8)
+                if (SwapShort(Load16(comm + 0x10)) == 8)
                     desc->DataType = kFmt8Signed;
                 else
                     desc->DataType = kFmt16Swapped;
-                if (*(ULong *)(data + 8) == kAifc) {
-                    if (*(ULong *)(comm + 0x1c) == kMac6) {
+                if (Load32(data + 8) == kAifc) {
+                    if (Load32(comm + 0x1c) == kMac6) {
                         desc->DataType = kFmtMac6;
                         desc->Extra1 = desc->SoundLength;
                         desc->SoundLength = desc->SoundLength * 6;
-                    } else if (*(ULong *)(comm + 0x1c) == kMac3) {
+                    } else if (Load32(comm + 0x1c) == kMac3) {
                         desc->DataType = kFmtMac3;
                         desc->Extra1 = desc->SoundLength;
                         desc->SoundLength = desc->SoundLength * 3;
@@ -246,7 +247,7 @@ int32_t ParseSoundFileImage(AudioDesc *desc, Word8 *data, ULong size)
                         return 1;
                     }
                 }
-                if (SwapShort(*(unsigned short *)(comm + 8)) == 2) {
+                if (SwapShort(Load16(comm + 8)) == 2) {
                     desc->DataType |= kFmtStereo;
                     desc->DataType &= 0xffff;
                 }
@@ -256,14 +257,14 @@ int32_t ParseSoundFileImage(AudioDesc *desc, Word8 *data, ULong size)
 
     } else if (size >= kMinVoc
                && memcmp(data, kVocSignature, kVocSignatureLen) == 0
-               && *(unsigned short *)(data + 0x16)
-                  == *(unsigned short *)(data + 0x18) + 0x1234) {
-        block = data + *(unsigned short *)(data + 0x14);
+               && Load16(data + 0x16)
+                  == Load16(data + 0x18) + 0x1234) {
+        block = data + Load16(data + 0x14);
         if (*block == kVocSound) {
             desc->SoundPtr = block + 0x10;
-            desc->SoundLength = (*(unsigned short *)(block + 2) << 8)
+            desc->SoundLength = (Load16(block + 2) << 8)
                            + block[1] - 0xc;
-            desc->SampleRate = *(ULong *)(block + 4);
+            desc->SampleRate = Load32(block + 4);
             if (block[8] == 8)
                 desc->DataType = kFmt8Signed;
             else
@@ -273,11 +274,11 @@ int32_t ParseSoundFileImage(AudioDesc *desc, Word8 *data, ULong size)
             failed = 0;
         }
 
-    } else if (size >= kMinOgg && *(ULong *)data == kOggS) {
+    } else if (size >= kMinOgg && Load32(data) == kOggS) {
         desc->DataType = kFmtOgg;
         desc->SoundPtr = data;
         desc->SoundLength = 0xffffffff;
-        desc->SampleRate = *(ULong *)(data + 0x28);
+        desc->SampleRate = Load32(data + 0x28);
         if (data[0x27] == 2)
             desc->DataType = desc->DataType | kFmtStereo;
         failed = 0;

@@ -3,6 +3,7 @@
 #include "platform.h"
 #include "scaleddraw.h"
 #include "uiscale.h"
+#include "unaligned.h"
 
 /* the same blitter-family record the 15-bit pair uses: a bounds Rect at
    +0x00, the pixel base at +0x0c, a 3-byte-entry colour table at +0x10 (this
@@ -41,8 +42,8 @@ void CopyBitsCopy8(PixMapPtr src, PixMapPtr dst, Rect *srcRect, Rect *dstRect,
                 do {
                 rgb = table + srcP[0] * 3;
                 rgb2 = table + srcP[1] * 3;
-                *(uint32_t *)dstP = Pixel::From8(rgb[0], rgb[1], rgb[2])
-                    | (uint32_t)Pixel::From8(rgb2[0], rgb2[1], rgb2[2]) << 16;
+                Store32(dstP, Pixel::From8(rgb[0], rgb[1], rgb[2])
+                    | (uint32_t)Pixel::From8(rgb2[0], rgb2[1], rgb2[2]) << 16);
                 srcP += 2;
                 dstP += 4;
                 } while ((n -= 2) > 1);
@@ -135,17 +136,17 @@ void CopyBitsCopy16(PixMapPtr src, PixMapPtr dst, Rect *srcRect, Rect *dstRect,
             n = width;
             if (n > 3) {
                 do {
-                    a = ((uint32_t *)srcP)[0];
-                    b = ((uint32_t *)srcP)[1];
-                    ((uint32_t *)dstP)[0] = a;
-                    ((uint32_t *)dstP)[1] = b;
+                    a = Load32(srcP);
+                    b = Load32(srcP + 2);
+                    Store32(dstP, a);
+                    Store32(dstP + 2, b);
                     srcP += 4;
                     dstP += 4;
                     n -= 4;
                 } while (n > 3);
             }
             if (n > 1) {
-                *(uint32_t *)dstP = *(uint32_t *)srcP;
+                Store32(dstP, Load32(srcP));
                 srcP += 2;
                 dstP += 2;
                 n -= 2;

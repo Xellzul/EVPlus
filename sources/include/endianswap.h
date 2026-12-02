@@ -3,12 +3,14 @@
 #ifndef ENDIANSWAP_H
 #define ENDIANSWAP_H
 
+#include "unaligned.h"
+
 /* BurgerLib's SwapEndian */
 static __inline short SwapEndianShort(const unsigned short *p)
 {
     unsigned short t;
 
-    t = *p;
+    t = Load16(p);
     t = __builtin_bswap16(t);
     return t;
 }
@@ -17,7 +19,7 @@ static __inline int32_t SwapEndianLong(const uint32_t *p)
 {
     uint32_t t;
 
-    t = *p;
+    t = Load32(p);
     t = __builtin_bswap32(t);
     return t;
 }

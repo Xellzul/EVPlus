@@ -3,6 +3,8 @@
 
 #include "burgerchan.h"
 #include "macport.h"
+#include "unaligned.h"
+#include <cstddef>
 
 /* A loaded sound: this header, then `samples' 16-bit PCM samples in the machine's byte order. */
 struct Sound {
@@ -173,7 +175,7 @@ static int32_t _ST_SndDataOffset(void **handle)
     while (count > 0 && found == 0) {
         cmd = Swap16(p[0]);
         if (cmd == bufferCmd || cmd == soundCmd) {
-            offset = Swap32(((int32_t *)p)[1]);
+            offset = Swap32(Load32(p + 2));
             found = 1;
         } else {
             p = p + kSndCommandShorts;
@@ -237,9 +239,7 @@ Sound *ST_LoadSndResourceIndirect(void **handle, int32_t flags)
 {
     Sound *result = 0;
     SoundDesc desc;
-    SoundHeader *header;
-    ExtSoundHeader *ext;
-    CmpSoundHeader *cmp;
+    const unsigned char *header;
     ULong compression;
     int32_t offset;
     int32_t count;
@@ -253,38 +253,37 @@ Sound *ST_LoadSndResourceIndirect(void **handle, int32_t flags)
         offset = _ST_SndDataOffset(handle);
 
     if (offset >= 0) {
-        header = (SoundHeader *)((unsigned char *)*handle + offset);
+        /* the header sits at any even offset: read its fields by position */
+        header = (const unsigned char *)*handle + offset;
 
-        switch (header->encode) {
+        switch (header[offsetof(SoundHeader, encode)]) {
         case kStandardHeader:
             offset += kStandardSkip;
-            desc.rate = Swap32(header->sampleRate);
+            desc.rate = Swap32(Load32(header + offsetof(SoundHeader, sampleRate)));
             desc.bits = 8;
             desc.channels = 1;
             desc.compression = kCompressionNone;
             break;
         case kExtendedHeader:
-            ext = (ExtSoundHeader *)header;
-            if ((long long)Swap32(ext->numChannels) > 1)
+            if ((long long)Swap32(Load32(header + offsetof(ExtSoundHeader, numChannels))) > 1)
                 return 0;
             offset += kExtendedSkip;
-            desc.rate = Swap32(ext->sampleRate);
-            desc.bits = Swap16(ext->sampleSize);
-            desc.channels = Swap32(ext->numChannels);
+            desc.rate = Swap32(Load32(header + offsetof(ExtSoundHeader, sampleRate)));
+            desc.bits = Swap16(Load16(header + offsetof(ExtSoundHeader, sampleSize)));
+            desc.channels = Swap32(Load32(header + offsetof(ExtSoundHeader, numChannels)));
             desc.compression = kCompressionNone;
             break;
         case kCompressedHeader:
-            cmp = (CmpSoundHeader *)header;
-            if ((long long)Swap32(cmp->numChannels) > 1)
+            if ((long long)Swap32(Load32(header + offsetof(CmpSoundHeader, numChannels))) > 1)
                 return 0;
             offset += kExtendedSkip;
-            compression = Swap32(cmp->format);
+            compression = Swap32(Load32(header + offsetof(CmpSoundHeader, format)));
             if (compression != kCompressionNone && compression != kCompressionIma4)
                 return 0;
-            desc.rate = Swap32(cmp->sampleRate);
-            desc.bits = Swap16(cmp->sampleSize);
-            desc.channels = Swap32(cmp->numChannels);
-            desc.compression = Swap32(cmp->format);
+            desc.rate = Swap32(Load32(header + offsetof(CmpSoundHeader, sampleRate)));
+            desc.bits = Swap16(Load16(header + offsetof(CmpSoundHeader, sampleSize)));
+            desc.channels = Swap32(Load32(header + offsetof(CmpSoundHeader, numChannels)));
+            desc.compression = Swap32(Load32(header + offsetof(CmpSoundHeader, format)));
             break;
         }
 
@@ -297,7 +296,7 @@ Sound *ST_LoadSndResourceIndirect(void **handle, int32_t flags)
         if (desc.bits == kSixteenBit && desc.compression == kCompressionNone) {
             count = desc.size / (desc.bits / 8);
             for (i = 0; i < count; i++)
-                ((unsigned short *)desc.data)[i] = Swap16(((unsigned short *)desc.data)[i]);
+                Store16((unsigned char *)desc.data + i * 2, Swap16(Load16((unsigned char *)desc.data + i * 2)));
         }
 
         result = _ST_SoundRefCreate(&desc);
