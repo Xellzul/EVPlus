@@ -2281,6 +2281,14 @@ void LowLevelAIHandler(ShipObj *ship)
         }
     }
 
+    if (ship->aiSubstate == kSubJmpPar && disabled == 0 && ship->parentShip == -1) {
+        /* no parent to follow: jump out alone, as HighLevelAIHandler does in kAIStateHypPr */
+        ship->targetShip = -1;
+        ship->targetStellar = -1;
+        ship->aiState = kAIStateHypOut;
+        ship->aiSubstate = kSubHypJmp;
+    }
+
     if (ship->aiSubstate == kSubJmpPar && disabled == 0) {
         ship->desiredHeading = shipData[ship->parentShip].heading;
         if (shipData[ship->parentShip].jumpTimer <= 1.0F) {
@@ -2297,8 +2305,7 @@ void LowLevelAIHandler(ShipObj *ship)
                 ship->aiType = shipClass[ship->type].inherentAI;
                 ship->aiState = kAIStateHypOut;
                 ship->aiSubstate = kSubHypJmp;
-            }
-            if (abs(AngularDifference(
+            } else if (abs(AngularDifference(
                     shipData[ship->parentShip].heading,
                     shipData[ship->parentShip].desiredHeading)) > 10) {
                 if (abs(AngularDifference(
@@ -2847,7 +2854,7 @@ void LowLevelAIHandler(ShipObj *ship)
                         AIAddFighterToParent(ship);
                 } else {
                     step = (ship->AccelRate() * 10.0 * gSpeedMult);
-                    anchor = shipData[ship->parentShip].pos;
+                    anchor = ship->parentShip != -1 ? shipData[ship->parentShip].pos : ship->pos;
                     if (ship->pos.x <= anchor.x - step)
                         ship->pos.x += step;
                     else if (ship->pos.x >= anchor.x + step)
