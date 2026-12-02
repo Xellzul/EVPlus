@@ -238,7 +238,8 @@ void MapDialog::Hit(short itemHit)
         InvalDialogItem(mapDialog, kMapRouteItem);
         InvalDialogItem(mapDialog, kMapClearRouteItem);
         MapDialogUpdate();
-        shipData->targetStellar = -1;
+        if (portDialog == NULL || playerIsLanded == 0)  /* landed: the target is the planet, restored on close */
+            shipData->targetStellar = -1;
         statusRedraw[kRedrawNav] = 1;
         DrawStatus();
     }
