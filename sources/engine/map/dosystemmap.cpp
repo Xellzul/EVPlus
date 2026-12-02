@@ -317,6 +317,8 @@ void MapDialog::Hit(short itemHit)
                     for (i = 0; i < kMaxSystemLinks; i++) {
                         if (systemData[prev].links[i] != -1) {
                             s2 = FindActiveCoLocatedSystem(systemData[prev].links[i]);
+                            if (s2 == -1)  /* the link's system is hidden */
+                                continue;
                             if (s2 == sys) {
                                 found = s2;
                                 break;
