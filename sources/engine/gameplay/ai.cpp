@@ -785,6 +785,12 @@ void WarshipAI(ShipObj *ship)
     }
 }
 
+/* targetStellar also holds a ship slot (boarding target, leader, carrier): true when it is a valid one */
+static Boolean TargetStellarIsShip(const ShipObj *ship)
+{
+    return ship->targetStellar >= 0 && ship->targetStellar < kMaxShips;
+}
+
 // FUNCTION: EVNOVA 0x004038b0
 // MAC: _PirateWarshipAI i386 0x0008c2d2 ppc 0x00097d20
 void PirateWarshipAI(ShipObj *ship)
@@ -883,7 +889,7 @@ void PirateWarshipAI(ShipObj *ship)
 
     if (ship->aiState == kAIStateFightSh &&
         ship->aiSubstate == kSubBoard &&
-        ship->targetStellar != -1 &&
+        TargetStellarIsShip(ship) &&
         ship->aiTimer <= 0.0f) {
         ship->aiTimer = aiTune.boardCashInDelay;
         ship->aiState = kAIStateUnPlunder;
@@ -1421,7 +1427,7 @@ void DeathStarAI(ShipObj *ship)
 
     if (bestStellar != -1 && foundWeapon != -1) {
         ship->targetStellar = bestStellar;
-        /* targetShip is a ship slot: a stellar index >= kMaxShips names no ship */
+        /* targetShip is a ship slot: a stellar index >= kMaxShips is not one */
         ship->targetShip = bestStellar < kMaxShips ? bestStellar : -1;
         ship->aiState = kAIStateDestStel;
     } else {
@@ -2523,7 +2529,7 @@ void LowLevelAIHandler(ShipObj *ship)
         }
     }
 
-    if (ship->aiSubstate == kSubBoard && ship->targetStellar != -1 &&
+    if (ship->aiSubstate == kSubBoard && TargetStellarIsShip(ship) &&
             disabled == 0) {
         delta.x = ship->vel.x - shipData[ship->targetStellar].vel.x;
         delta.y = ship->vel.y - shipData[ship->targetStellar].vel.y;
@@ -2654,7 +2660,7 @@ void LowLevelAIHandler(ShipObj *ship)
     }
 
     if (ship->aiSubstate == kSubChasSlw &&
-            (ship->targetShip != -1 || ship->targetStellar != -1) &&
+            (ship->targetShip != -1 || TargetStellarIsShip(ship)) &&
             disabled == 0) {
         leader = ship->swarmLeader;
         if (leader > 0) {
@@ -2697,7 +2703,7 @@ void LowLevelAIHandler(ShipObj *ship)
     }
 
     if (ship->aiSubstate == kSubChase) {
-        if ((ship->targetShip != -1 || ship->targetStellar != -1) &&
+        if ((ship->targetShip != -1 || TargetStellarIsShip(ship)) &&
                 disabled == 0) {
             if (ship->targetShip >= 0)
                 i = ship->targetShip;
@@ -2732,7 +2738,7 @@ void LowLevelAIHandler(ShipObj *ship)
         }
     }
 
-    if (ship->aiSubstate == kSubFormFly && ship->targetStellar != -1 &&
+    if (ship->aiSubstate == kSubFormFly && TargetStellarIsShip(ship) &&
             disabled == 0) {
         ship->aiSubstate = kSubLoJack;
         delta.x = ship->vel.x - shipData[ship->targetStellar].vel.x;
@@ -2807,7 +2813,7 @@ void LowLevelAIHandler(ShipObj *ship)
     }
 
     if (ship->aiSubstate == kSubDock) {
-        if (ship->targetStellar != -1 && ship->IsDying() == 0 &&
+        if (TargetStellarIsShip(ship) && ship->IsDying() == 0 &&
                 ship->IsDisabled() == 0) {
             if (shipData[ship->targetStellar].active != 0 &&
                     shipData[ship->targetStellar].curSystem == ship->curSystem) {
