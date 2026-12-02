@@ -1,5 +1,6 @@
 /* simplecrypt.cpp -- the resource XOR cipher (win 0x0046f960). Notes: Research/notes/simplecrypt.md */
 #include <stddef.h>
+#include <string.h>
 #include "gametypes.h"
 
 #define kCryptStep 0xdeadbeefUL
@@ -14,6 +15,7 @@ int32_t DoEncryption(void *buf, uint32_t len, uint32_t key)
     unsigned char *p;
     uint32_t word;
     uint32_t curKey;
+    uint32_t tail;
 
     if (buf != NULL && len != 0) {
         p = (unsigned char *)buf;
@@ -31,7 +33,9 @@ int32_t DoEncryption(void *buf, uint32_t len, uint32_t key)
         }
         mask = ((curKey >> 24) & 0xff) | ((curKey >> 8) & 0xff00)
                | ((curKey & 0xff00) << 8) | ((curKey & 0xff) << 24);
-        mask ^= *(uint32_t *)p;
+        tail = 0;
+        memcpy(&tail, p, rem);                    /* only the bytes that are left */
+        mask ^= tail;
         while (rem--) {
             *p = mask & 0xff;
             p += 1;
