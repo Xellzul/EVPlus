@@ -1420,7 +1420,9 @@ void DeathStarAI(ShipObj *ship)
     }
 
     if (bestStellar != -1 && foundWeapon != -1) {
-        ship->targetShip = ship->targetStellar = bestStellar;
+        ship->targetStellar = bestStellar;
+        /* targetShip is a ship slot: a stellar index >= kMaxShips names no ship */
+        ship->targetShip = bestStellar < kMaxShips ? bestStellar : -1;
         ship->aiState = kAIStateDestStel;
     } else {
         if (ship->aiState == kAIStateDestStel) {
