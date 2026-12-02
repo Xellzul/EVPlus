@@ -3433,7 +3433,8 @@ void AILaunchFighter(ShipObj *ship)
         if (ship->weap[i].reloadTimer <= 0.0f) {
             ship->selectedWeapon = i;
             if (LaunchFighter(ship, i)) {
-                PlaySoundDistance(-1, shotSnd[weaponStats[i].sound], 5, &ship->pos, &shipData[0].pos);
+                if (weaponStats[i].sound >= 0)
+                    PlaySoundDistance(-1, shotSnd[weaponStats[i].sound], 5, &ship->pos, &shipData[0].pos);
                 ship->weap[i].reloadTimer = weaponStats[i].reload / ship->weap[i].count;
                 ship->weap[i].ammo -= 1;
                 if (weaponStats[i].flags3 & kWeapExclusive) {
