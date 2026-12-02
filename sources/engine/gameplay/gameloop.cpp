@@ -2365,11 +2365,13 @@ void HandleShotGuidance(ShotObj *shot)
     } else {
         if (shot->guidanceState == kShotStateRock) {
             if (shot->target != -1) {
-                if (asteroidData[shot->target].active != 0)
+                if (asteroidData[shot->target].active != 0) {
                     dir = CalcInterceptAngle(&shot->pos,
                                              &asteroidData[shot->target].pos);
-                else
+                } else {
                     shot->target = -1;
+                    dir = shot->angle;
+                }
             } else {
                 dir = shot->angle;
             }
