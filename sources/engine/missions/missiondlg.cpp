@@ -120,14 +120,14 @@ void MissionDialog::Hit(short item)
         if (selMissionListItem != -1)
             accepted = DoMissionAccept(
                 dockedPortMissions[0][selMissionListItem]);
-        if (selMissionListItem != -1)
+        if (selMissionListItem != -1 && dockedPortMissions[0][selMissionListItem] != -1)
             LoadDescription(briefingTextPtr,
                             (dockedPortMissions[0][selMissionListItem]
                                     + kMissionDescBase));
         if (accepted != 0) {
             reenterMissionDialog = 1;
             done = 1;
-        } else if (selMissionListItem != -1) {
+        } else if (selMissionListItem != -1 && dockedPortMissions[0][selMissionListItem] != -1) {
             LoadDescription(briefingTextPtr,
                             (dockedPortMissions[0][selMissionListItem]
                                     + kMissionDescBase));
@@ -406,13 +406,13 @@ void MissionDialogUpdate(void)
     GetDialogItem(missionDialog, 8, &itemType, (Handle *)&item, &box);
     p.Text(box.left, box.top + 12, IndStringRaw(kGameStrList, kListCaptionIdx), { UI::Style::Small, rgbLightGrey });
     GetDialogItem(missionDialog, 5, &itemType, (Handle *)&item, &box);
-    if (selMissionListItem != -1) {
-        strncpy((char *)text, (char *)missionName[dockedPortMissions[missionsOutside]
-                                                           [selMissionListItem]], 0xfa);
+    short which = selMissionListItem != -1 ? dockedPortMissions[missionsOutside][selMissionListItem] : -1;
+    if (which != -1) {
+        strncpy((char *)text, (char *)missionName[which], 0xfa);
         PtoCstr((unsigned char *)text);
         CopyBriefingText(savedBriefing, briefingTextPtr);
         strncpy(briefingTextPtr, (char *)text, 0xfa);
-        MungeBriefing(1, dockedPortMissions[missionsOutside][selMissionListItem]);
+        MungeBriefing(1, which);
         strncpy((char *)text, briefingTextPtr, 0xfa);
         text[0xfa] = 0;
         CopyBriefingText(briefingTextPtr, savedBriefing);
@@ -421,7 +421,7 @@ void MissionDialogUpdate(void)
     } else {
         p.Fill(box, UI::kBlack);
     }
-    DrawMissionBriefing(p, missionDialog, selMissionListItem != -1);
+    DrawMissionBriefing(p, missionDialog, which != -1);
     GetDialogItem(missionDialog, 11, &itemType, (Handle *)&item, &box);
     p.Text(box.left, box.bottom, DateMedText(gameTime), { UI::Style::Small, rgbDarkGrey });
     MissionButtons().Draw(p, -1);
