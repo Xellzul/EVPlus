@@ -4125,17 +4125,19 @@ void HandleSpriteMurkiness(short x, short y, SpriteRec *sprite)
     int32_t dx, dy;
     int32_t dist;
     float f;
+    double fade;
 
     f = fabs(shipData->pos.x - x);
     dx = f;
     f = fabs(shipData->pos.y - y);
     dy = f;
     dist = dx * dx + dy * dy;
-    sprite->tintMode = dist * playerStats.effectiveMurk * kSoundVolumeScale;
-    if (sprite->tintMode > 0x1f)
-        sprite->tintMode = 0x1f;
-    if (sprite->tintMode < 0)
-        sprite->tintMode = 0;
+    fade = dist * playerStats.effectiveMurk * kSoundVolumeScale;
+    if (fade > 31)
+        fade = 31;
+    if (fade < 0)
+        fade = 0;
+    sprite->tintMode = fade;
     sprite->tintColor = systemData[shipData->curSystem].mapPixel;
 }
 
