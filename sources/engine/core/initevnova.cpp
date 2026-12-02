@@ -3361,10 +3361,12 @@ void DoEscortPayment(short days)
 void DoStellarTimePassage(void)
 {
     short i;
+    short target = shipData[0].targetStellar;
 
     for (i = 0; i < kMaxStellars; i++) {
         if (stellarData[i].loaded != 0 && stellarData[i].dominated != 0) {
-            if ((stellarData[shipData[0].targetStellar].flags2 & kSpobAlwaysDominated) == 0)
+            /* BUG: tests the player's target, not stellar i (all versions); the count is only saved, never read */
+            if (target < 0 || (stellarData[target].flags2 & kSpobAlwaysDominated) == 0)
                 stellarData[i].daysDominated += 1;
             shipData[0].credits += stellarData[i].tribute;
             statusRedraw[kRedrawCargo] = 1;
