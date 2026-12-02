@@ -1324,7 +1324,7 @@ void AutoAbortMission(short mission)
 // MAC: _SystemVisible i386 0x00098207 ppc 0x000a3ea8
 Boolean SystemVisible(short sys)
 {
-    return systemData[sys].loaded;
+    return sys >= 0 && sys < kMaxSystems && systemData[sys].loaded;
 }
 
 // FUNCTION: EVNOVA 0x00447f20
