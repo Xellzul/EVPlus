@@ -1104,8 +1104,7 @@ void MapDialogUpdate(void)
             if (hypergateMapMode != 0 && hypergateMapModeStellar >= 0
                 && hypergateMapModeStellar < kMaxStellars) {
                 for (j = 0; j < kSpobHyperLinks; j++) {
-                    /* BUG: i is the finished name loop's counter (0x800), so an empty link is never skipped */
-                    if (stellarData[hypergateMapModeStellar].hyperLinks[j] != -i) {
+                    if (stellarData[hypergateMapModeStellar].hyperLinks[j] != -1) {
                         st2 = stellarData[stellarData[hypergateMapModeStellar].hyperLinks[j]].system;
                         if (st2 < 0 || st2 >= kMaxSystems)
                             st2 = FindSystemFromStellar(stellarData[hypergateMapModeStellar].hyperLinks[j]);
