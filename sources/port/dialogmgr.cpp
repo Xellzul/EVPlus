@@ -287,6 +287,9 @@ void GetMenuItemText(ControlPtr ctl, int index, unsigned char *text)
 // FUNCTION: EVNOVA 0x004cfb10
 void SetControlText(ControlPtr ctl, const char *text)
 {
+    if (ctl == NULL)
+        return;
+
     std::string set = text != NULL ? text : "";
 
     ctl->text = set;
@@ -310,7 +313,7 @@ void SetDialogItemText(Handle item, const unsigned char *text)
 // FUNCTION: EVNOVA 0x004cfbe0
 void GetControlText(ControlPtr ctl, char *text)
 {
-    if (ctl->ShowsText())
+    if (ctl != NULL && ctl->ShowsText())
         strcpy(text, ctl->text.c_str());
     else
         *text = 0;
@@ -322,7 +325,7 @@ void GetDialogItemText(Handle item, unsigned char *text)
 {
     ControlPtr ctl = (ControlPtr)item;
 
-    if (ctl->ShowsText())
+    if (ctl != NULL && ctl->ShowsText())
         ToStr255(ctl->text, text);
     else
         text[0] = 0;
@@ -338,6 +341,8 @@ void InvalDialogItem(DialogPtr dlg, int32_t item)
 // FUNCTION: EVNOVA 0x004cfc70
 void SetControlTitle(ControlPtr ctl, const unsigned char *text)
 {
+    if (ctl == NULL)
+        return;
     switch (ctl->kind) {
     case kButtonItem:
     case kCheckBoxItem:
@@ -680,6 +685,8 @@ void SetControlTextKeepSelection(ControlPtr ctl, const char *text)
     int32_t selEnd;
     int32_t caret;
 
+    if (ctl == NULL)
+        return;
     selStart = ctl->minValue;
     selEnd = ctl->maxValue;
     caret = ctl->value;
