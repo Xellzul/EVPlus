@@ -1235,6 +1235,9 @@ void HandleStellarWeapons(void)
             continue;
         if (stellarData[stel].weapon == -1)
             continue;
+        if (weaponStats[stellarData[stel].weapon].graphic < 0
+                || weaponStats[stellarData[stel].weapon].graphic >= kWeapTypeTop)
+            continue;
         if (StellarIsDestroyed(&stellarData[stel]))
             continue;
         if (stellarData[stel].reloadTimer <= 0.0) {
@@ -1340,8 +1343,9 @@ void HandleStellarWeapons(void)
                 }
             }
             stellarData[stel].reloadTimer = reload;
-            PlaySoundDistance(-1, shotSnd[weaponStats[shotData[j].weapType].sound], 5,
-                            &shotData[j].pos, &shipData->pos);
+            if (weaponStats[shotData[j].weapType].sound >= 0)
+                PlaySoundDistance(-1, shotSnd[weaponStats[shotData[j].weapType].sound], 5,
+                                &shotData[j].pos, &shipData->pos);
         } else {
             stellarData[stel].reloadTimer -= gSpeedMult;
         }
