@@ -23,6 +23,7 @@
 #include "outfitmods.h"
 #include "text.h"
 #include "painter.h"
+#include "buildversion.h"
 
 #define kEventLoopTicks     10
 
@@ -300,6 +301,15 @@ Boolean playerHasPerishableJunk;
 
 
 
+/* the system the build runs on, for the debug log */
+#if defined(_WIN32)
+static constexpr const char *kPlatformName = " Windows";
+#elif defined(__APPLE__)
+static constexpr const char *kPlatformName = " macOS";
+#else
+static constexpr const char *kPlatformName = " Linux";
+#endif
+
 // FUNCTION: EVNOVA 0x00416100
 // MAC: _InitEVNova i386 0x0004666c ppc 0x0004eb44
 void InitEVNova(void)
@@ -315,11 +325,11 @@ void InitEVNova(void)
 
     crashlog_open("debuglog.txt");
     crashlog_print("game engine was compiled ");
-    crashlog_print("Jun 24 2006");
+    crashlog_print(__DATE__);
     crashlog_print("\n");
     crashlog_print("game engine version is ");
-    crashlog_print("1.0.A");
-    crashlog_print(" Windows");
+    crashlog_print(BuildVersion());
+    crashlog_print(kPlatformName);
     crashlog_print("\n\n");
 
     crashlog("opening data files & loading prefs");
