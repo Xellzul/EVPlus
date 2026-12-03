@@ -480,7 +480,7 @@ Boolean ShipObj::HasEscapeShip()
         if (weaponStats[i].guidance == kGuidanceBay &&
             weap[i].ammo > 0) {
             escType = weaponStats[i].ammoType - 128;
-            if ((shipClass[escType].flags & kShipEscapeShip) != 0)
+            if (escType >= 0 && escType < kMaxShipTypes && (shipClass[escType].flags & kShipEscapeShip) != 0)
                 return 1;
         }
     }
@@ -498,7 +498,7 @@ short ShipObj::EscapeShipType()
         if (weaponStats[i].guidance == kGuidanceBay &&
             weap[i].ammo > 0) {
             escType = weaponStats[i].ammoType - 128;
-            if ((shipClass[escType].flags & kShipEscapeShip) != 0)
+            if (escType >= 0 && escType < kMaxShipTypes && (shipClass[escType].flags & kShipEscapeShip) != 0)
                 return escType;
         }
     }
@@ -515,7 +515,7 @@ short ShipObj::EscapeShipWeapType()
     for (i = 0; i < kMaxWeapTypes; i++) {
         if (weaponStats[i].guidance == kGuidanceBay && weap[i].ammo > 0) {
             escType = weaponStats[i].ammoType - kFirstResourceID;
-            if ((shipClass[escType].flags & kShipEscapeShip) != 0)
+            if (escType >= 0 && escType < kMaxShipTypes && (shipClass[escType].flags & kShipEscapeShip) != 0)
                 return i;
         }
     }

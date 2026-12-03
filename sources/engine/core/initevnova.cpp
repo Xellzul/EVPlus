@@ -2076,8 +2076,12 @@ unsigned char LaunchFighter(ShipObj *parent, short fighterType)
     short i;
     short n;
     short inacc;
+    short type;
 
     if (fighterType < 0 || fighterType >= kMaxWeapTypes)
+        return 0;
+    type = weaponStats[fighterType].ammoType - kFirstResourceID;
+    if (type < 0 || type >= kMaxShipTypes)
         return 0;
     slot = GenericRandomShipSpawn(parent->curSystem, kSpawnReserve);
     if (slot == -1)
@@ -2089,7 +2093,7 @@ unsigned char LaunchFighter(ShipObj *parent, short fighterType)
     shipData[slot].vel.x = parent->vel.x;
     shipData[slot].vel.y = parent->vel.y;
     shipData[slot].accelMag = parent->accelMag;
-    shipData[slot].type = weaponStats[fighterType].ammoType - kFirstResourceID;
+    shipData[slot].type = type;
     shipData[slot].defenseStellar = -1;
     shipData[slot].tractorShip = -1;
     shipData[slot].hailed = 0;

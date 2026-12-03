@@ -255,7 +255,9 @@ Boolean CanBuyFighter(short shipType, short outfitIndex, short weapIndex)
             for (i = 0; i < kMaxWeapTypes; i++) {
                 if (shipData->weap[i].count > 0 &&
                     weaponStats[i].guidance == kGuidanceBay &&
-                    shipClass[weaponStats[i].ammoType - 128].spriteIndex ==
+                    weaponStats[i].ammoType - kFirstResourceID >= 0 &&
+                    weaponStats[i].ammoType - kFirstResourceID < kMaxShipTypes &&
+                    shipClass[weaponStats[i].ammoType - kFirstResourceID].spriteIndex ==
                         shipClass[shipType].spriteIndex) {
                     weapIndex = i;
                     break;
