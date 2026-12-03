@@ -60,6 +60,8 @@ void RandomizeMissionData(void)
     for (i = 0; i < kMaxMissions; i++)
         tempMissions[i] = -1;
 
+    best = 0;
+    next = 0;
     for (venue = 0; venue <= kMissionVenues - 1; venue++) {
         n = 0;
         for (i = 0; i < kMaxMissions; i++) {
@@ -175,9 +177,9 @@ void RandomizeOneMission(short mission)
 // MAC: _SelectMissionCargoType i386 0x000981d8 ppc 0x000a3e68
 short SelectMissionCargoType(short choice)
 {
-    if (choice >= 0 && choice < 1000)
+    if (choice >= 0 && choice < kRandomCargoType)
         return choice;
-    if (choice == 1000)
+    if (choice == kRandomCargoType)
         return Rand(kCargoTypes);
     return -1;
 }
@@ -311,7 +313,7 @@ short SelectMissionStellar(short sel, short loc, short avoid, short mission)
         /* BUG: off by one, 9999 enters the govt band as if it were one */
         if (sel >= kStellarGovt - 1 && sel < kStellarAllied) {
             allowUninhabited = 0;
-            if (sel >= kStellarGovt
+            if (sel >= kStellarGovt && sel - kStellarGovt < kMaxGovts
                     && (govtData[sel - kStellarGovt].flags & kGovtAlwaysDisabled) != 0)
                 allowUninhabited = 1;
             count = 0;

@@ -55,6 +55,7 @@ void GateMissionShipDelays(Arrival kind)
                 currentMissions[m].shipDelay = 0x7fff;
                 currentMissions[m].specialShipsJumpedIn = currentMissions[m].shipCount;
                 if (currentMissions[m].shipBehav == kMissionModeAttackPlayer &&
+                    currentMissions[m].shipDude >= 0 && currentMissions[m].shipDude < kMaxDudes &&
                     (govt = dudeData[currentMissions[m].shipDude].govt) != -1) {
                     flags2 = govtData[govt].flags2;
                     if (kind == Arrival::Gate && (flags2 & kGovtNoHypergates) == 0) {

@@ -494,8 +494,11 @@ void TradeDialogUpdate(void)
             available++;
             missionSlots++;
             missionTons += currentMissions[j].cargoQty;
-            if (seen[currentMissions[j].cargoType] == 0) {
-                seen[currentMissions[j].cargoType] = 1;
+            short type = currentMissions[j].cargoType;
+            bool known = type >= 0 && type < kMaxCargo;
+            if (!known || seen[type] == 0) {
+                if (known)
+                    seen[type] = 1;
                 k++;
             }
         }

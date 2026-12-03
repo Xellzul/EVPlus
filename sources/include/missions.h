@@ -23,6 +23,8 @@
 #define kSystemNotClass     31000
 #define kSystemBandLimit    32000
 
+#define kRandomCargoType    1000    /* CargoType: a random standard commodity */
+
 /* briefing text buffer */
 #define kBriefingTextMax    0x1ffe
 

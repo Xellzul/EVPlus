@@ -690,9 +690,11 @@ void SetupPlayerInfoText(void)
         if (currentMissionObjectives[i].active != 0 && currentMissions[i].hasCargo != 0 &&
             currentMissions[i].cargoType != -1 && currentMissions[i].cargoQty >= 0) {
             type = currentMissions[i].cargoType;
-            if (cargoQty[type] < 0)
-                cargoQty[type] = 0;
-            cargoQty[type] += currentMissions[i].cargoQty;
+            if (type >= 0 && type < kMaxCargo) {
+                if (cargoQty[type] < 0)
+                    cargoQty[type] = 0;
+                cargoQty[type] += currentMissions[i].cargoQty;
+            }
         }
     }
 

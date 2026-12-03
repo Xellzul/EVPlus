@@ -83,6 +83,11 @@ void InitMissions(void)
             missionAvailData[i].availRandom = MisnFileRec->availRandom;
             missionAvailData[i].cargoQty = MisnFileRec->cargoQty;
             missionAvailData[i].cargoType = MisnFileRec->cargoType;
+            if (missionAvailData[i].cargoType >= kMaxCargo && missionAvailData[i].cargoType != kRandomCargoType) {
+                crashlog_print("warning: mission ");
+                crashlog_print_num(i + kFirstResourceID);
+                crashlog_print(" has invalid CargoType value\n");
+            }
             missionAvailData[i].sourceStellar = MisnFileRec->travelStel;
             missionAvailData[i].destStellar = MisnFileRec->returnStel;
             missionAvailData[i].timeLimit = MisnFileRec->timeLimit;
@@ -354,9 +359,13 @@ void LoadCurrentMissionData(short mission, short slot)
         currentMissions[slot].payment = ((MisnRes *)*missionFileHand)->payVal;
         currentMissions[slot].shipCount = ((MisnRes *)*missionFileHand)->shipCount;
         currentMissions[slot].initialShipCount = currentMissions[slot].shipCount;
-        currentMissions[slot].shipDude = ((MisnRes *)*missionFileHand)->shipDude;
-        if (currentMissions[slot].shipDude > 0)
-            currentMissions[slot].shipDude -= kFirstResourceID;
+        n = ((MisnRes *)*missionFileHand)->shipDude;
+        if (n >= kFirstResourceID && n < kFirstResourceID + kMaxDudes)
+            currentMissions[slot].shipDude = n - kFirstResourceID;
+        else if (n == 0)
+            currentMissions[slot].shipDude = 0;
+        else
+            currentMissions[slot].shipDude = -1;
         currentMissions[slot].shipGoal = ((MisnRes *)*missionFileHand)->shipGoal;
         currentMissions[slot].shipBehav = ((MisnRes *)*missionFileHand)->shipBehav;
         currentMissions[slot].shipStart = ((MisnRes *)*missionFileHand)->shipStart;
@@ -485,7 +494,7 @@ void LoadCurrentMissionData(short mission, short slot)
         if (((MisnRes *)*missionFileHand)->shipNameID != -1) {
             currentMissions[slot].destStrList = ((MisnRes *)*missionFileHand)->shipNameID;
             h = GetResource(kStringListType, currentMissions[slot].destStrList);
-            if (h != NULL) {
+            if (h != NULL && GetAHandleSize(h) >= sizeof(short)) {
                 LockAHandle(h);
                 strCount = SwapEndianShort((const unsigned short *)*h);
                 ReleaseResource(h);
@@ -493,12 +502,14 @@ void LoadCurrentMissionData(short mission, short slot)
                 GetIndString(buf, ((MisnRes *)*missionFileHand)->shipNameID, n);
                 CopyPascalNameSigned(currentMissions[slot].shipName, buf, 0x3f);
                 currentMissions[slot].destStrIndex = n;
+            } else if (h != NULL) {
+                ReleaseResource(h);
             }
         }
         if (((MisnRes *)*missionFileHand)->shipSubtitle != -1) {
             currentMissions[slot].shipStrList = ((MisnRes *)*missionFileHand)->shipSubtitle;
             h = GetResource(kStringListType, currentMissions[slot].shipStrList);
-            if (h != NULL) {
+            if (h != NULL && GetAHandleSize(h) >= sizeof(short)) {
                 LockAHandle(h);
                 strCount = SwapEndianShort((const unsigned short *)*h);
                 ReleaseResource(h);
@@ -506,6 +517,8 @@ void LoadCurrentMissionData(short mission, short slot)
                 GetIndString(buf, ((MisnRes *)*missionFileHand)->shipSubtitle, n);
                 CopyPascalNameSigned(currentMissions[slot].shipSubtitle, buf, 0x3f);
                 currentMissions[slot].shipStrIndex = n;
+            } else if (h != NULL) {
+                ReleaseResource(h);
             }
         }
         CopyCField(currentMissions[slot].beginSetString, ((MisnRes *)*missionFileHand)->onAccept);
@@ -1252,9 +1265,11 @@ Boolean ValidAuxShipSystem(short sys, short mission)
     } else if (spec >= kAvailLinkBase && spec < kSystemGovt - 1) {
         if (sys == spec - kAvailLinkBase)
             return 1;
-        for (i = 0; i < kNavSlots; i++) {
-            if (sys == systemData[spec - kAvailLinkBase].links[i])
-                return 1;
+        if (spec - kAvailLinkBase < kMaxSystems) {
+            for (i = 0; i < kNavSlots; i++) {
+                if (sys == systemData[spec - kAvailLinkBase].links[i])
+                    return 1;
+            }
         }
     } else if (spec >= kSystemGovt - 1 && spec < kSystemAllied) {
         if (systemData[sys].govt == spec - kSystemGovt)
@@ -1271,7 +1286,8 @@ Boolean ValidAuxShipSystem(short sys, short mission)
             return 1;
     } else if (spec >= kSystemEnemy && spec < kSystemClass) {
         if (systemData[sys].govt >= 0) {
-            if ((govtData[spec - kSystemEnemy].flags & kGovtXenophobic) > 0U && systemData[sys].govt != spec - kSystemEnemy &&
+            if (spec - kSystemEnemy < kMaxGovts &&
+                (govtData[spec - kSystemEnemy].flags & kGovtXenophobic) > 0U && systemData[sys].govt != spec - kSystemEnemy &&
                 !GovtAllies(systemData[sys].govt, spec - kSystemEnemy))
                 return 1;
             if (GovtEnemies(systemData[sys].govt, spec - kSystemEnemy))

@@ -1693,6 +1693,8 @@ short SpecificDudeSpawn(short dude, short sys, short reserve,
     short pick;
     short i;
 
+    if (dude < 0 || dude >= kMaxDudes)
+        return -1;
     slot = GenericRandomShipSpawn(sys, reserve);
     if (slot == -1)
         return -1;
@@ -1726,6 +1728,8 @@ short MissionDudeSpawn(short dude, short wantType, short sys, short mission)
     short pick;
     short i;
 
+    if (dude < 0 || dude >= kMaxDudes)
+        return -1;
     slot = GenericRandomShipSpawn(sys, kSpawnReserve);
     if (slot == -1)
         return -1;
@@ -1747,7 +1751,7 @@ short MissionDudeSpawn(short dude, short wantType, short sys, short mission)
         if (pick == -1)
             pick = SelectShipFieldFromDude(&dudeData[dude], 1);
     }
-    if (pick < 0 || pick > kDudeShipSlots) {
+    if (pick < 0 || pick >= kDudeShipSlots) {
         shipData[slot].active = 0;
         return -1;
     }
