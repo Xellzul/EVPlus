@@ -308,7 +308,10 @@ jobs:
             for asset in $(gh release view nightly --json assets --jq '.assets[].name'); do
               [ -e "$RUNNER_TEMP/assets/$asset" ] || gh release delete-asset nightly "$asset" --yes
             done
-            gh release edit nightly --prerelease --title "Nightly $version" --notes-file "$RUNNER_TEMP/notes.md"
+            # back to a draft and published again: the release page then shows this build's date, not the first
+            # nightly's (editing alone keeps the old date)
+            gh release edit nightly --draft=true
+            gh release edit nightly --draft=false --prerelease --title "Nightly $version" --notes-file "$RUNNER_TEMP/notes.md"
           else
             # the first nightly; a `nightly` tag left without its release is moved first
             if gh api "repos/$GITHUB_REPOSITORY/git/refs/tags/nightly" > /dev/null 2>&1; then
