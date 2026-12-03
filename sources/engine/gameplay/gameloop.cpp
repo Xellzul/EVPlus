@@ -18,6 +18,7 @@
 #include "platform.h"
 #include "viewdraw.h"
 #include "gamerules.h"
+#include "shipactions.h"
 
 #define kFullHilite         0x20
 #define kNoHilite           (-32)
@@ -2834,10 +2835,7 @@ void HandleShip(ShipObj *ship)
             ShipStatsToSystemInfo();
             statusRedraw[kRedrawCargo] = 1;
         } else if (ship->CanSelfRepair()) {
-            if (shipClass[ship->type].flags & kShipArmorDisableTenth)
-                ship->armor = ship->ArmorCapacity() * 0.1 + 1.0;
-            else
-                ship->armor = ship->ArmorCapacity() * 0.3333 + 1.0;
+            ship->SelfRepairArmor();
             if (shipData->targetShip == ship->index)
                 statusRedraw[kRedrawTarg] = 1;
             if (ship->formerEscort >= 0) {
@@ -3009,23 +3007,7 @@ void HandleShip(ShipObj *ship)
         }
     }
 
-    if (ship->ionization > 0.0f) {
-        ship->ionization -= ship->DeionizationRate() * gSpeedMult;
-        d = ship->IonizationFactor();
-        if (d > 0.7)
-            d = 0.7f;
-        d = ship->MaxSpeed() * (1.0f - d);
-        if (ship->vel.x > d)
-            ship->vel.x -= gSpeedMult * 0.025;
-        if (ship->vel.x < -d)
-            ship->vel.x += gSpeedMult * 0.025;
-        if (ship->vel.y > d)
-            ship->vel.y -= gSpeedMult * 0.025;
-        if (ship->vel.y < -d)
-            ship->vel.y += gSpeedMult * 0.025;
-    } else {
-        ship->ionization = 0;
-    }
+    ship->DecayIonization();
 
     if (!disabled && gameFrozen == 0) {
         if (ship->aiTimer <= 0.0f || AIIsShipDoingCountWait(ship)) {

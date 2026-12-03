@@ -17,6 +17,7 @@
 #include "viewscale.h"
 #include "platform.h"
 #include "outfitmods.h"
+#include "shipactions.h"
 #include "profiler.h"
 #include "text.h"
 #include "gamerules.h"
@@ -298,10 +299,7 @@ static void PlayerDisabledState(ShipObj *player, Boolean &disabled, Boolean &dyi
     if (playerRepairInhibit >= 0.0)
         playerRepairInhibit = playerRepairInhibit - gSpeedMult;
     if (disabled && playerRepairInhibit < 0.0 && player->CanSelfRepair()) {
-        if (shipClass[player->type].flags & kShipArmorDisableTenth)
-            player->armor = player->ArmorCapacity() * 0.1 + 1.0;
-        else
-            player->armor = player->ArmorCapacity() * 0.3333 + 1.0;
+        player->SelfRepairArmor();
         DisplayComm(IndString(kGameStrList, 0x25), 0xfa);
         PlaySound(beepSnd[4], 1, gSoundVolume, gSoundVolume);
     }
@@ -1629,23 +1627,7 @@ static void PlayerMoveAndRecharge(ShipObj *player, Boolean disabled, Boolean dyi
     if (player->deathTimer > 0.0f)
         player->deathTimer = player->deathTimer - 1.0f;
 
-    if (player->ionization > 0.0f) {
-        player->ionization = player->ionization - player->DeionizationRate() * gSpeedMult;
-        step = player->IonizationFactor();
-        if (step > 0.7)
-            step = 0.7f;
-        step = player->MaxSpeed() * (1.0f - step);
-        if (player->vel.x > step)
-            player->vel.x -= gSpeedMult * 0.025;
-        if (player->vel.x < -step)
-            player->vel.x += gSpeedMult * 0.025;
-        if (player->vel.y > step)
-            player->vel.y -= gSpeedMult * 0.025;
-        if (player->vel.y < -step)
-            player->vel.y += gSpeedMult * 0.025;
-    } else {
-        player->ionization = 0;
-    }
+    player->DecayIonization();
 
     if (player->FuelGenRate(&step)) {
         n = player->fuel;
@@ -3121,16 +3103,7 @@ void FirePlayerWeapon(short w)
                 shipData->weap[w].reloadTimer =
                     fired * (weaponStats[w].reload / shipData->weap[w].count);
 
-            if (weaponStats[w].flags3 & kWeapExclusive) {
-                for (i = 0; i < kMaxWeapTypes; i++) {
-                    if (i != w) {
-                        if (shipData->weap[i].reloadTimer
-                                < shipData->weap[w].reloadTimer + 2.0f)
-                            shipData->weap[i].reloadTimer =
-                                shipData->weap[w].reloadTimer + 2.0f;
-                    }
-                }
-            }
+            shipData->LockOutOtherWeapons(w);
 
             if (weaponStats[w].burstCount > 0) {
                 shipData->weap[w].burstCount++;

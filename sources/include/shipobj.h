@@ -187,6 +187,10 @@ typedef struct ShipObj {
 
     /* initevnova.cpp */
     unsigned char LaunchFighter(short fighterType);
+
+    void DecayIonization();
+    void LockOutOtherWeapons(short w);
+    void SelfRepairArmor();
 } ShipObj;
 
 typedef struct ShotObj {

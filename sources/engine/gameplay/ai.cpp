@@ -14,6 +14,7 @@
 #include "prototypes.h"
 #include "burgermath.h"
 #include "outfitmods.h"
+#include "shipactions.h"
 #include "text.h"
 
 Boolean scanActive;
@@ -3428,7 +3429,6 @@ void AIFirePlanetGun(ShipObj *ship)
 void AILaunchFighter(ShipObj *ship)
 {
     short i;
-    short j;
 
     if (ship->targetShip == -1)
         return;
@@ -3452,14 +3452,7 @@ void AILaunchFighter(ShipObj *ship)
                     PlaySoundDistance(-1, shotSnd[weaponStats[i].sound], 5, &ship->pos, &shipData[0].pos);
                 ship->weap[i].reloadTimer = weaponStats[i].reload / ship->weap[i].count;
                 ship->weap[i].ammo -= 1;
-                if (weaponStats[i].flags3 & kWeapExclusive) {
-                    for (j = 0; j < kMaxWeapTypes; j++) {
-                        if (j == i)
-                            continue;
-                        if (ship->weap[j].reloadTimer < ship->weap[i].reloadTimer + 2.0f)
-                            ship->weap[j].reloadTimer = ship->weap[i].reloadTimer + 2.0f;
-                    }
-                }
+                ship->LockOutOtherWeapons(i);
             }
         }
         break;
@@ -5940,15 +5933,7 @@ void FireAIShipWeapon(ShipObj *ship)
         }
 
         ship->weap[ship->selectedWeapon].reloadTimer = reload;
-        if ((weaponStats[ship->selectedWeapon].flags3 & kWeapExclusive) != 0) {
-            for (i = 0; i < kMaxWeapTypes; i++) {
-                if (i != ship->selectedWeapon
-                        && ship->weap[i].reloadTimer
-                            < ship->weap[ship->selectedWeapon].reloadTimer + 2.0f)
-                    ship->weap[i].reloadTimer =
-                        ship->weap[ship->selectedWeapon].reloadTimer + 2.0f;
-            }
-        }
+        ship->LockOutOtherWeapons(ship->selectedWeapon);
         if (weaponStats[ship->selectedWeapon].guidance == kGuidanceUnguided
                 || weaponStats[ship->selectedWeapon].guidance == kGuidanceRocket)
             ship->aimWeapon = ship->selectedWeapon;
