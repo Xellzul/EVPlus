@@ -89,7 +89,8 @@ void TradeDialog::Run()
     }
     for (i = 0; i < kMaxDisasters; i++) {
         if (disasterData[i].loaded != 0 && disasterData[i].countdown > 0
-            && disasterData[i].stellarID == shipData->targetStellar) {
+            && disasterData[i].stellarID == shipData->targetStellar
+            && disasterData[i].commodity >= 0) {
             tradePrice[disasterData[i].commodity] =
                 basePrice[disasterData[i].commodity];
             tradePrice[disasterData[i].commodity] += disasterData[i].amount;
