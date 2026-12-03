@@ -1044,7 +1044,7 @@ void LoadAdvice(void)
     short which;
     short i;
     short count;
-    short strCount;
+    short strCount = 0;
     short demand;
     short d;
     Handle h;

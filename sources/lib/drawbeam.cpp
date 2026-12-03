@@ -1,5 +1,6 @@
 /* drawbeam.cpp -- the beam and lightning shapes of SWBeams.c (win 0x00479fe0, 0x0047a410), as lines handed to a
    BeamLines (the GPU view draws them). Notes: Research/notes/drawbeam.md */
+#include <climits>
 #include "spriteworld.h"
 
 // FUNCTION: EVNOVA 0x00479fe0
@@ -174,13 +175,15 @@ void DrawLightningLines(BeamLines &out, Point srcPoint, Point dstPoint, uint32_t
     dV = srcV - dstV;
     absV = abs(dV);
 
-    if (segs > absV)
-        segs = (segPercent * segs * 0.01);
-    else
-        segs = (segPercent * absV * 0.01);
+    double segsWanted = segPercent * (segs > absV ? segs : absV) * 0.01;
 
-    if (segs < 1)
+    /* at least 1, and no more than a short holds */
+    if (segsWanted < 1)
         segs = 1;
+    else if (segsWanted > SHRT_MAX)
+        segs = SHRT_MAX;
+    else
+        segs = (short)segsWanted;
 
     stepH = (dstH - srcH) / (float)segs;
     stepV = (dstV - srcV) / (float)segs;
