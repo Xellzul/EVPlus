@@ -2934,11 +2934,15 @@ void CreateAsteroids(void)
 }
 
 /* slot i becomes a fresh asteroid of one of the current system's types: type, frame, spin, strength;
-   false when the system has no asteroid types */
+   false when none of the system's asteroid types has a sprite */
 bool RollAsteroid(short i)
 {
     short types = systemData[shipData[0].curSystem].astTypes;
 
+    /* only types that have a sprite */
+    for (short t = 0; t < kMaxRoidTypes; t++)
+        if (masterAsteroidSprite[t] == NULL)
+            types &= ~(1 << t);
     if (types == 0)
         return false;
     do {
@@ -2987,10 +2991,11 @@ void SpawnAsteroid(unsigned char type)
     for (i = 0; i < kMaxAsteroids && room > 0; i++) {
         if (asteroidData[i].active != 0)
             continue;
+        if (!RollAsteroid(i))
+            break;
         asteroidData[i].active = 1;
         room--;
 
-        RollAsteroid(i);
         master = masterAsteroidSprite[asteroidData[i].type];
         /* half the area this asteroid lives in: the view plus kWrapMargin, by its sprite's middle */
         hw = screenCenter.h + GetSpriteXSize(master) / 2 + kWrapMargin - 2;
@@ -3031,6 +3036,8 @@ void SpawnSubAsteroid(FloatPoint *pos, short type)
 {
     short i;
 
+    if (masterAsteroidSprite[type] == NULL)
+        return;
     for (i = 0; i < kMaxAsteroids; i++) {
         if (asteroidData[i].active == 0) {
             asteroidData[i].active = 1;
