@@ -70,7 +70,7 @@ short GetMasterShipSpriteXSize(short id)
 
     if (id >= 0 && id < kMaxShipTypes) {
         sprite = shipClass[id].spriteIndex;
-        if (sprite >= 0 && sprite < kMaxShipTypes
+        if (sprite >= 0 && sprite < kMaxShipTypes && masterShipSprite[sprite] != NULL
                 && masterShipSprite[sprite]->curFrameP != 0)
             return GetSpriteXSize(masterShipSprite[sprite]);
     }

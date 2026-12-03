@@ -104,6 +104,7 @@ enum {
 #define kMaxAsteroids           1024
 #define kClassicMaxAsteroids    16      /* the count limit without Asteroid Scaling and at 1024x768 */
 #define kMaxRoidTypes           16
+#define kDefaultFramesPer       36      /* ship frames per set when the shan gives none */
 #define kWrapMargin             32      /* asteroids live this far past the screen edge */
 #define kMaxBeams               64
 #define kMaxExplods       120     /* explodData slots */

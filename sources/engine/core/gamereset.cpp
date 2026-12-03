@@ -104,6 +104,7 @@ void InitObjects(void)
         shipClass[i].contributes[0] = 0;
         shipClass[i].contributes[1] = 0;
         shipClass[i].spriteIndex = i;
+        shipClass[i].framesPer = kDefaultFramesPer;
         shipClass[i].mass = -1;
         shipClass[i].hireRandom = 100;
         shipClass[i].buyRandom = 100;

@@ -142,8 +142,8 @@ short LoadExtendedShipSprites(short shipType)
         xSize = (*shipSpriteInfoHand)->baseXSize;
         ySize = (*shipSpriteInfoHand)->baseYSize;
         shipClass[shipType].framesPer = (*shipSpriteInfoHand)->framesPer;
-        if (shipClass[shipType].framesPer == 0)
-            shipClass[shipType].framesPer = 36;
+        if (shipClass[shipType].framesPer <= 0)
+            shipClass[shipType].framesPer = kDefaultFramesPer;
         setCount = (*shipSpriteInfoHand)->baseSetCount;
         if (setCount <= 0)
             setCount = 1;
