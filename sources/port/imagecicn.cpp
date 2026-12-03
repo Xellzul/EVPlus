@@ -5,6 +5,14 @@
 
 
 #include "burger.h"
+#include "bytespan.h"
+
+#include <limits.h>
+
+#define kCicnHeaderSize     0x52        /* the PixMap, the mask and bitmap BitMaps, the icon data handle */
+#define kCicnMaskRowBytes   0x36
+#define kCicnBitmapRowBytes 0x44
+#define kCicnRowBytesMask   0x1fff
 
 /* endianswap.h's SwapEndianShort, unsigned */
 static __inline unsigned short SwapUShort(const unsigned short *p)
@@ -16,8 +24,26 @@ static __inline unsigned short SwapUShort(const unsigned short *p)
     return t;
 }
 
+/* the mask, the colour table and the pixel rows the decoder reads lie inside the resource */
+static bool CicnFits(const Word8 *InputPtr, Word32 Size, uint64_t Width, uint64_t Height, int32_t Depth,
+                     int32_t RowFlags)
+{
+    uint64_t maskRB = SwapUShort((const unsigned short *)(InputPtr + kCicnMaskRowBytes));
+    uint64_t bmapRB = SwapUShort((const unsigned short *)(InputPtr + kCicnBitmapRowBytes));
+    uint64_t maskEnd = kCicnHeaderSize + (Height - 1) * (maskRB & kCicnRowBytesMask) + Width / 8 + 1;
+    uint64_t ctab = kCicnHeaderSize + (maskRB + bmapRB) * Height;
+    uint64_t colors;
+    uint64_t pixelBytes;
+
+    if (Width * Height > UINT32_MAX || maskEnd > Size || !BytesFit(Size, ctab, kCtabHeaderSize))
+        return false;
+    colors = (uint64_t)SwapUShort((const unsigned short *)(InputPtr + ctab + kCtabSizeOffset)) + 1;
+    pixelBytes = (Height - 1) * (RowFlags & kCicnRowBytesMask) + (Width * Depth + 7) / 8;
+    return BytesFit(Size, ctab + kCtabHeaderSize, colors * kCtabEntrySize + pixelBytes);
+}
+
 // FUNCTION: EVNOVA 0x004d2bd0
-int ImageParseCicn(Image_t *Output, const Word8 *InputPtr)
+int ImageParseCicn(Image_t *Output, const Word8 *InputPtr, Word32 Size)
 {
     Word8 *WorkPtr;       /* walks the resource: header, mask, bitmap, color table */
     Word8 *dst;
@@ -34,6 +60,10 @@ int ImageParseCicn(Image_t *Output, const Word8 *InputPtr)
 
     WorkPtr = (Word8 *)InputPtr;
     memset(Output, 0, sizeof(Image_t));
+    if (Size < kCicnHeaderSize) {
+        NonFatal("Cicn header cut short\n");
+        return 1;
+    }
     sp = (Word16 *)WorkPtr;
     Output->Width = (short)SwapUShort(sp + 6)
                   - (short)SwapUShort(sp + 4);
@@ -61,6 +91,16 @@ int ImageParseCicn(Image_t *Output, const Word8 *InputPtr)
     }
     if (Output->Height == 0) {
         NonFatal("Height can't be zero.");
+        ImageDestroy(Output);
+        return 1;
+    }
+    if (Output->Width > SHRT_MAX || Output->Height > SHRT_MAX) {
+        NonFatal("Cicn bounds out of range\n");
+        ImageDestroy(Output);
+        return 1;
+    }
+    if (!CicnFits(InputPtr, Size, Output->Width, Output->Height, depth, rowFlags)) {
+        NonFatal("Cicn data cut short\n");
         ImageDestroy(Output);
         return 1;
     }

@@ -33,7 +33,7 @@ extern void LinkedListInit(struct ListRec *list);
 extern void LinkedListAddNewEntryEnd(struct ListRec *list, void *data);
 extern void *LinkedListGetEntryData(struct ListRec *list, ULong index);
 extern void LinkedListAddNewEntryBegin(struct ListRec *list, void *data);   /* prepend */
-extern int ImageParseCicn(struct Image_t *out, const Word8 *in);
+extern int ImageParseCicn(struct Image_t *out, const Word8 *in, Word32 size);
 extern Word ImageParsePict(struct Image_t *ImagePtr, const Word8 *InputPtr);
 extern void ImageRemapIndexed(struct Image_t *img, const Word8 *remap);
 extern Word PaletteFindColorIndex(const Word8 *pal, Word red, Word green,
@@ -112,6 +112,9 @@ extern void WaitTicks(Word tickCount);
 #define kPixMapFlag         0x8000
 #define kPixMapFlagMask     0xc000
 #define kRowBytesMask       0x3fff
+#define kCtabHeaderSize     8           /* colour table: ctSeed, ctFlags, ctSize */
+#define kCtabSizeOffset     6
+#define kCtabEntrySize      8
 
 extern Word Win95ApplsActive;                    /* burgeronce.cpp */
 

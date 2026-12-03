@@ -6,6 +6,8 @@
 #include "media.h"
 #include "unaligned.h"
 
+#include <limits.h>
+
 /* the ImageDescription in a QuickTime-compressed PICT opcode */
 #pragma pack(push, 2)
 typedef struct ImageDescription {
@@ -113,6 +115,23 @@ static const int codes[0xa2] = {
 static const Word8 MacStandardPalette[256 * 3] = {
     0xff, 0xff, 0xff
 };
+
+/* the depths DecodeImage and the image types handle */
+static bool PictDepthSupported(Word Depth)
+{
+    return Depth == 1 || Depth == 2 || Depth == 4 || Depth == 8 || Depth == 16 || Depth == 24 || Depth == 32;
+}
+
+/* the frame is not empty, fits a Rect, and DecodeImage's output fits the allocator's 32-bit size */
+static bool PictSizeFits(const Image_t *ImagePtr, Word Depth)
+{
+    int Width = (int)ImagePtr->Width;               /* a difference of two 16-bit values */
+    int Height = (int)ImagePtr->Height;
+    uint64_t PixelBytes = Depth >= 8 ? Depth / 8 : 1;
+
+    return Width > 0 && Height > 0 && Width <= SHRT_MAX && Height <= SHRT_MAX
+        && PixelBytes * Width * Height <= UINT32_MAX;
+}
 
 /* ReadPixmap (archive ?ReadPixmap). */
 // FUNCTION: EVNOVA 0x004fca30
@@ -523,6 +542,10 @@ Word ImageParsePict(Image_t *ImagePtr, const Word8 *InputPtr)
                     !(RowBytes & kPixMapRowFlag)) {
                     Pixmap.bits_per_pixel = 1;
                 }
+                if (!PictDepthSupported(Pixmap.bits_per_pixel) || !PictSizeFits(ImagePtr, Pixmap.bits_per_pixel)) {
+                    ImageDestroy(ImagePtr);
+                    return 1;
+                }
                 ImagePtr->ImagePtr = DecodeImage(InputPtr, ImagePtr, RowBytes, Pixmap.bits_per_pixel);
                 if (Pixmap.bits_per_pixel <= 8) {
                     ImagePtr->RowBytes = ImagePtr->Width;
@@ -603,7 +626,9 @@ Word ImageParsePict(Image_t *ImagePtr, const Word8 *InputPtr)
                 Rows = (Word32)Desc.height > ImagePtr->Height ? (Word32)Desc.height : ImagePtr->Height;
                 Pixels = NULL;
                 Err = 1;
-                if (Desc.width > 0 && Desc.height > 0) {
+                if (Desc.width > 0 && Desc.height > 0 && (int)ImagePtr->Width > 0 && (int)ImagePtr->Height > 0
+                        && ImagePtr->Height <= SHRT_MAX
+                        && (Word32)Desc.width >= ImagePtr->Width && (uint64_t)QTRowBytes * Rows <= UINT32_MAX) {
                     Pixels = (Word8 *)AllocAPointer(QTRowBytes * Rows);
                     if (Pixels != NULL
                             && MediaDecodeImage(Desc.cType, Desc.width, Desc.height, Desc.depth, DataPtr,
