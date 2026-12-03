@@ -22,6 +22,14 @@
 /* the resource through the handle's own cast: 1.0.10 keeps one deref, win and 1.1.1 reread it */
 #define MisnFileRec ((MisnRes *)*missionFileHand)
 
+/* the slot's abort expression is running: the parser's 'A' skips it, so aborts cannot recurse */
+static Boolean missionAborting[kMaxActiveMissions];
+
+Boolean MissionAborting(short slot)
+{
+    return missionAborting[slot];
+}
+
 // FUNCTION: EVNOVA 0x0043bbb0
 // MAC: _InitMissions i386 0x00097b97 ppc 0x000a37ac
 void InitMissions(void)
@@ -708,7 +716,9 @@ void AbortMission(short mission, Boolean evalBits)
         crashlog_mission_bit_set("aborting mission", currentMissions[mission].name, 1,
                                  currentMissions[mission].misnIndex + kFirstResourceID,
                                  currentMissions[mission].abortSetString);
+        missionAborting[mission] = 1;
         EvalCurrentMissionBitSetString(currentMissions[mission].abortSetString, mission);
+        missionAborting[mission] = 0;
     }
     currentMissions[mission].hasCargo = 0;
     currentMissionObjectives[mission].active = 0;
@@ -1316,7 +1326,9 @@ void AutoAbortMission(short mission)
     crashlog_mission_bit_set("auto-aborting mission", currentMissions[mission].name, 1,
                              currentMissions[mission].misnIndex + kFirstResourceID,
                              currentMissions[mission].abortSetString);
+    missionAborting[mission] = 1;
     EvalCurrentMissionBitSetString(currentMissions[mission].abortSetString, mission);
+    missionAborting[mission] = 0;
     if (currentMissions[mission].datePostIncrement > 0) {
         crashlog_print_mdy(&gameTime);
         crashlog_print(": incrementing date ");

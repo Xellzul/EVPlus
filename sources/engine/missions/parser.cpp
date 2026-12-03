@@ -389,7 +389,7 @@ void EvalSetExp(void)
             case 'A':
                 if (num >= kFirstResourceID && num < kFirstResourceID + kMaxMissions) {
                     for (k = 0; k < kMaxActiveMissions; k++) {
-                        if (currentMissionObjectives[k].active != 0
+                        if (currentMissionObjectives[k].active != 0 && !MissionAborting(k)
                                 && currentMissions[k].misnIndex == num - kFirstResourceID) {
                             saved = SaveBuffer();
                             AbortMission(k, 1);

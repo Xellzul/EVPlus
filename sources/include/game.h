@@ -93,6 +93,7 @@ extern void InitSprites(void);
 extern void KillVoiceSound(void);
 extern void MainScreenIdle(void);
 extern void MissionHandlePlayerEnteredNewSystem(void);
+extern Boolean MissionAborting(short slot);
 extern Boolean OfferMissionFromPort(short venue);
 extern void PlayGame(void);
 extern Boolean PlayerCanUseAmmoType(short weapon);
