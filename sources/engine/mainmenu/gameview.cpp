@@ -58,6 +58,12 @@ static void ShowMenuButton(SWFrameRec *frame, const Rect &box)
     ScreenEndScene();
 }
 
+/* a button's up (0) or down (1) frame; frame 0 when the image has only one */
+static SWFrameRec *ButtonFrame(SpritePtr button, short which)
+{
+    return button->frameArray[which < button->numFrames ? which : 0];
+}
+
 /*
  * Returns the button under the mouse at release, or -1. Each redraw reads the
  * frame rect out of buttonArray[0] even when it draws buttonArray[1], because
@@ -75,9 +81,10 @@ short TrackMainScreenButtons(Point where)
     short hit;
 
     for (i = 0; i < kMainButtons; i++)
-        SWSetSpriteLocation(menuButtonSprite[i],
-                            (menuTopCorner.h + menuButtonPos[i].h),
-                            (menuTopCorner.v + menuButtonPos[i].v));
+        if (menuButtonSprite[i] != NULL)
+            SWSetSpriteLocation(menuButtonSprite[i],
+                                (menuTopCorner.h + menuButtonPos[i].h),
+                                (menuTopCorner.v + menuButtonPos[i].v));
     hit = -1;
     for (i = 0; i < kMainButtons; i++) {
         if (menuButtonSprite[i] != NULL
@@ -98,9 +105,9 @@ short TrackMainScreenButtons(Point where)
                                     (menuTopCorner.h + menuButtonPos[i].h),
                                     (menuTopCorner.v + menuButtonPos[i].v));
                 if (hit == i)
-                    ShowMenuButton(menuButtonSprite[i]->frameArray[1], box);
+                    ShowMenuButton(ButtonFrame(menuButtonSprite[i], 1), box);
                 else
-                    ShowMenuButton(menuButtonSprite[i]->frameArray[0], box);
+                    ShowMenuButton(ButtonFrame(menuButtonSprite[i], 0), box);
             }
         }
         while (Button()) {
@@ -129,7 +136,7 @@ short TrackMainScreenButtons(Point where)
                     SWSetSpriteLocation(menuButtonSprite[over],
                                         (menuTopCorner.h + menuButtonPos[over].h),
                                         (menuTopCorner.v + menuButtonPos[over].v));
-                    ShowMenuButton(menuButtonSprite[over]->frameArray[1], box);
+                    ShowMenuButton(ButtonFrame(menuButtonSprite[over], 1), box);
                 } else {
                     PlaySound(mainScreenSnd[kButtonUpSnd], kSoundChannel,
                               gSoundVolume, gSoundVolume);
@@ -141,7 +148,7 @@ short TrackMainScreenButtons(Point where)
                     SWSetSpriteLocation(menuButtonSprite[hit],
                                         (menuTopCorner.h + menuButtonPos[hit].h),
                                         (menuTopCorner.v + menuButtonPos[hit].v));
-                    ShowMenuButton(menuButtonSprite[hit]->frameArray[0], box);
+                    ShowMenuButton(ButtonFrame(menuButtonSprite[hit], 0), box);
                 }
             }
             hit = over;
