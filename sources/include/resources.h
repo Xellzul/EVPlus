@@ -60,7 +60,6 @@ extern int32_t AdjustedItemMass(OutfRecord *outf, struct ShipRec *ship);
 extern void GetShipPaintColor(struct ShipObj *ship, unsigned short *red,
                          unsigned short *green, unsigned short *blue);
 extern void MungeBriefing(Boolean briefing, short which);
-extern unsigned char LaunchFighter(struct ShipObj *parent, short fighterType);
 extern void SpawnSmoke(FloatPoint pos, short type, short sprite);
 
 typedef struct ShipRec {

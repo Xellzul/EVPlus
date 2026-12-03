@@ -27,7 +27,6 @@ extern Boolean HasMaxOfItem(short outfit, short *countOut,
 extern short HyperShipSpawn(short sys);
 extern void HyperSpawnFleet(short sys, short fleet, short aiType,
                             unsigned char arriving);
-extern void IonizeShip(ShipObj *ship, WeapRecord *weap, FloatPoint *pos);
 extern void SpawnEscapePod(ShipObj *ship);
 extern short MissionDudeSpawn(short dude, short wantType, short sys,
                               short mission);
@@ -41,8 +40,6 @@ extern void SpawnFleet(short sys, unsigned char arriving);
 extern void SpawnScoopableBox(FloatPoint *pos, short cargoType, short pict);
 extern void SystemInfoToShipStats(void);
 extern short TotalMissionCargoSpace(void);
-extern Boolean WeaponHasAmmo(ShipObj *ship, short weaponIndex);
-extern short WeaponMaxSimultShots(ShipObj *ship, short w);
 extern Boolean allReinforcementsInhibited;
 extern Handle charFileHand;
 extern std::string govtMediumNames[256];
@@ -58,8 +55,6 @@ extern int32_t ApplyPriceAndTechnologyFlux(int32_t cost, float multiplier, short
                             short portTech);
 extern void JettisonCargo(unsigned char withMissions);
 extern Boolean CanBuyOutfitItem(short outfit);
-extern unsigned char TurretBlindSpot(ShipObj *ship, short heading, short weap);
-extern short QuadConeGap(ShipObj *ship, short bearing, short weap);
 /* statusRedraw[] indices: the status bar panel DrawStatus redraws */
 #define kRedrawNav          0
 #define kRedrawShield       1

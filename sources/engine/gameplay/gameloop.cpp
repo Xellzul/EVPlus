@@ -1804,14 +1804,14 @@ void HandleBeams(unsigned char advance)
                             if (shipData[j].parentShip != -1) {
                                 if (shipData[j].parentShip == beamData[i].owner)
                                     notSelf = 0;
-                                if (AlliedWithPlayer(&shipData[j])
-                                    && AlliedWithPlayer(&shipData[beamData[i].owner]))
+                                if (shipData[j].AlliedWithPlayer()
+                                    && shipData[beamData[i].owner].AlliedWithPlayer())
                                     notSelf = 0;
                             }
                             if (j == 0)
                                 isAlly = 1;
                             else
-                                isAlly = AlliedWithPlayer(&shipData[j]);
+                                isAlly = shipData[j].AlliedWithPlayer();
 
                             reachable = 0;
                             parent = beamData[i].owner;
@@ -1890,7 +1890,7 @@ void HandleBeams(unsigned char advance)
                             CreateExplosion(off,
                                 weaponStats[beamData[i].weapType].explodType,
                                 weaponStats[beamData[i].weapType].blastRadius, 1);
-                            IonizeShip(&shipData[best],
+                            shipData[best].Ionize(
                                 &weaponStats[beamData[i].weapType], 0);
                             if (weaponStats[beamData[i].weapType].hitParticles > 0)
                                 SpawnParticles(off.x, off.y,
@@ -3289,13 +3289,13 @@ void HandleShip(ShipObj *ship)
         if (ReadTick() >= ship->tractorTick + 0x1e)
             ship->tractorShip = -1;
     }
-    if (ShipIsDerelict(ship))
+    if (ship->IsDerelict())
         ship->engineGlow = 0;
 
     if (ship->IsDying() && ship->HasEscapeShip()) {
         if (ship->deathTimer <= shipClass[ship->type].deathDelay * 0.5) {
             if (Rand(3) == 0) {
-                n = LaunchFighter(ship, ship->EscapeShipWeapType());
+                n = ship->LaunchFighter(ship->EscapeShipWeapType());
                 if (n != -1) {
                     if (shipData[n].shield > 1.0f)
                         shipData[n].shield =
@@ -3561,7 +3561,7 @@ void HandleShot(ShotObj *shot)
                                            (weaponStats[shot->weapType].flags
                                                            & kWeapPassesShields),
                                            weaponStats[shot->weapType].reload);
-                                IonizeShip(&shipData[i], &weaponStats[shot->weapType],
+                                shipData[i].Ionize(&weaponStats[shot->weapType],
                                            &shot->pos);
                             }
                         }
@@ -3756,7 +3756,7 @@ void HandleAsteroidHit(ShotObj *shot, AsteroidObj *roid)
                                shot->owner, 0, 0, shot->disableOnly, 0,
                                (weaponStats[shot->weapType].flags & kWeapPassesShields),
                                weaponStats[shot->weapType].reload);
-                    IonizeShip(&shipData[i], &weaponStats[shot->weapType],
+                    shipData[i].Ionize(&weaponStats[shot->weapType],
                                &shot->pos);
                 }
             }
@@ -3892,7 +3892,7 @@ void HandleShipHit(ShotObj *shot, ShipObj *ship, Boolean spawnSubs)
         if (shieldDmg < 0)
             shieldDmg = 0;
     }
-    IonizeShip(ship, &weaponStats[shot->weapType], 0);
+    ship->Ionize(&weaponStats[shot->weapType], 0);
     if (weaponStats[shot->weapType].hitParticles > 0)
         SpawnParticles(shot->pos.x, shot->pos.y,
                      weaponStats[shot->weapType].hitPartVel, kParticleSpread,
@@ -3950,7 +3950,7 @@ void HandleShipHit(ShotObj *shot, ShipObj *ship, Boolean spawnSubs)
                                (weaponStats[shot->weapType].flags
                                                & kWeapPassesShields),
                                0);
-                    IonizeShip(&shipData[i], &weaponStats[shot->weapType],
+                    shipData[i].Ionize(&weaponStats[shot->weapType],
                                &shot->pos);
                 }
             }
@@ -4625,7 +4625,7 @@ void HandleShipPointDefense(ShipObj *ship)
                 && ship->weap[i].reloadTimer <= 0.0f
                 && ((weaponStats[i].flags2 & kWeapFireWhileCloaked) != 0
                     || !ship->IsCloaked())
-                && WeaponHasAmmo(ship, i)) {
+                && ship->HasAmmoFor(i)) {
             weap = i;
             break;
         }
@@ -4656,7 +4656,7 @@ void HandleShipPointDefense(ShipObj *ship)
             if (dist < bestDist || target == -1) {
                 angle = CalcInterceptAngle(&ship->pos,
                                            &shotData[i].pos);
-                if (TurretBlindSpot(ship, angle, weap))
+                if (ship->TurretBlindSpot(angle, weap))
                     continue;
                 bestDist = dist;
                 bestAngle = angle;
@@ -4687,7 +4687,7 @@ void HandleShipPointDefense(ShipObj *ship)
             if (dist < bestDist || target == -1) {
                 angle = CalcInterceptAngle(&ship->pos,
                                            &shipData[i].pos);
-                if (TurretBlindSpot(ship, angle, weap))
+                if (ship->TurretBlindSpot(angle, weap))
                     continue;
                 if ((i == 0 && ExtendedIsThreatToPlayer(ship))
                         || (i != 0

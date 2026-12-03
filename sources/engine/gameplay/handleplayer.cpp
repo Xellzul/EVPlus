@@ -927,7 +927,7 @@ static void PlayerWeapons(ShipObj *player, Boolean disabled, short &n)
     }
     if (player->selectedWeapon != -1
             && (weaponStats[player->selectedWeapon].flags & kWeapPersistentSmoke) /* BUG: Flags, not Flags2 */
-            && !WeaponHasAmmo(player, player->selectedWeapon)) {
+            && !player->HasAmmoFor(player->selectedWeapon)) {
         player->selectedWeapon = -1;
         statusRedraw[kRedrawWeap] = 1;
     }
@@ -943,7 +943,7 @@ static void PlayerWeapons(ShipObj *player, Boolean disabled, short &n)
                         && (weaponStats[i].guidance < kGuidancePointDef
                             || weaponStats[i].guidance == kGuidanceBay)) {
                     if (weaponStats[i].flags2 & kWeapHideIfNoAmmo) {
-                        if (WeaponHasAmmo(player, i))
+                        if (player->HasAmmoFor(i))
                             n++;
                     } else {
                         n++;
@@ -972,7 +972,7 @@ static void PlayerWeapons(ShipObj *player, Boolean disabled, short &n)
                                     || weaponStats[player->selectedWeapon].guidance
                                        == kGuidanceBay)) {
                             if (weaponStats[player->selectedWeapon].flags2 & kWeapHideIfNoAmmo) {
-                                if (WeaponHasAmmo(player, player->selectedWeapon))
+                                if (player->HasAmmoFor(player->selectedWeapon))
                                     ok = 1;
                             } else
                                 ok = 1;
@@ -2074,7 +2074,7 @@ static void PlayerToggleAndCheatKeys(ShipObj *player)
             } else if (player->targetShip != -1
                     && shipData[player->targetShip].armor > 0.0f) {
                 if (ShiftKeyQuick()
-                        && !ShipIsDerelict(&shipData[player->targetShip])) {
+                        && !shipData[player->targetShip].IsDerelict()) {
                     SlapWithPenalty(shipData->curSystem,
                                     shipData[player->targetShip].govt, 3,
                                     shipData[player->targetShip].specialMission);
@@ -2973,10 +2973,10 @@ void FirePlayerWeapon(short w)
 
     if (shipData->weap[w].reloadTimer <= 0.0f && 0.0f == shipData->jumpTimer) {
         fired = 0;
-        n = WeaponMaxSimultShots(shipData, w);
+        n = shipData->MaxSimultShots(w);
         for (shot = 0; shot < n; shot++) {
             didFire = 0;
-            if (!WeaponHasAmmo(shipData, w))
+            if (!shipData->HasAmmoFor(w))
                 continue;
 
             if (weaponStats[w].guidance == kGuidanceUnguided
@@ -2997,7 +2997,7 @@ void FirePlayerWeapon(short w)
                 beamAngle = CalcInterceptAngle(
                     &shipData->pos,
                     &shipData[shipData->targetShip].pos);
-                if (!TurretBlindSpot(shipData, beamAngle, w)) {
+                if (!shipData->TurretBlindSpot(beamAngle, w)) {
                     SpawnBeam(0, shipData->targetShip, w, beamAngle, -1, -1);
                     fired++;
                     didFire = 1;
@@ -3005,7 +3005,7 @@ void FirePlayerWeapon(short w)
             }
             if (weaponStats[w].guidance == kGuidanceTurret
                     && shipData->targetShip != -1) {
-                if (!TurretBlindSpot(shipData, CalcInterceptAngle(
+                if (!shipData->TurretBlindSpot(CalcInterceptAngle(
                         &shipData->pos,
                         &shipData[shipData->targetShip].pos), w)) {
                     SpawnShot(0, shipData->targetShip, w, 0);
@@ -3019,7 +3019,7 @@ void FirePlayerWeapon(short w)
                     angle = CalcInterceptAngle(
                         &shipData->pos,
                         &shipData[shipData->targetShip].pos);
-                    diff = QuadConeGap(shipData, angle, w);
+                    diff = shipData->QuadConeGap(angle, w);
                     if (diff <= 45) {
                         SpawnShot(0, shipData->targetShip, w, 0);
                         fired++;
@@ -3040,7 +3040,7 @@ void FirePlayerWeapon(short w)
                 }
             }
             if (weaponStats[w].guidance == kGuidanceBay) {
-                if (LaunchFighter(shipData, w)) {
+                if (shipData->LaunchFighter(w)) {
                     fired++;
                     didFire = 1;
                 }
@@ -3381,7 +3381,7 @@ Boolean IssueNewEscortCommand(short aiTypeFilter, short cmd, Boolean quiet)
             }
             if (shipData[i].escortOrder == kOrderAttack && shipData[0].targetShip != -1 &&
                 shipData[0].targetShip != shipData[i].targetShip &&
-                AlliedWithPlayer(&shipData[shipData[0].targetShip]) == 0) {
+                shipData[shipData[0].targetShip].AlliedWithPlayer() == 0) {
                 shipData[i].targetShip = shipData[0].targetShip;
                 changed = 1;
             }

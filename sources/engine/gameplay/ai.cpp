@@ -1411,7 +1411,7 @@ void DeathStarAI(ShipObj *ship)
         if (weaponStats[i].flags2 & kWeapPlanetType) {
             if (shipClass[ship->type].weapCount[i] <= 0)
                 continue;
-            if (!WeaponHasAmmo(ship, i))
+            if (!ship->HasAmmoFor(i))
                 continue;
             guidance = weaponStats[i].guidance;
             if (guidance == kGuidanceBeam)
@@ -2096,7 +2096,7 @@ void HighLevelAIHandler(ShipObj *ship)
         for (j = 0; j < kMaxWeapTypes; j++) {
             if ((weaponStats[j].flags2 & kWeapPlanetType) != 0
                     && shipClass[ship->type].weapCount[j] > 0
-                    && WeaponHasAmmo(ship, j)
+                    && ship->HasAmmoFor(j)
                     && weaponStats[j].guidance != kGuidanceBeam
                     && weaponStats[j].guidance != kGuidanceTurretBeam
                     && weaponStats[j].guidance <= kGuidanceFrontQuad) {
@@ -3198,17 +3198,17 @@ void AIFireTurret(ShipObj *ship)
                         bearing = CalcInterceptAngle(&ship->pos,
                                                &shipData[ship->targetShip].pos);
                         ok = 0;
-                        if (QuadConeGap(ship, bearing, k) <= 0x2d)
+                        if (ship->QuadConeGap(bearing, k) <= 0x2d)
                             ok = 1;
                     } else
                         ok = 1;
                     // BUG (all versions): `bearing' is set only for quadrant weapons, so plain turrets pass an
                     // uninitialised value (or the last quadrant weapon's bearing) -- UB, needs a guard
-                    if (TurretBlindSpot(ship, bearing, k))
+                    if (ship->TurretBlindSpot(bearing, k))
                         ok = 0;
                     if (ok)
                         ok = AIInGunRange(ship, &shipData[ship->targetShip], k);
-                    if (ok && WeaponHasAmmo(ship, k)) {
+                    if (ok && ship->HasAmmoFor(k)) {
                         for (j = 0; j <= 1; j++) {
                             strength = weaponStats[k].damage[j];
                             if (strength <= 0)
@@ -3263,7 +3263,7 @@ void AIFireMissile(ShipObj *me)
             && SuitableMissileType(i, &shipData[me->targetShip])
             && (shipClass[shipData[me->targetShip].type].flags & kShipPlanetType)
                    == (weaponStats[i].flags2 & kWeapPlanetType)
-            && WeaponHasAmmo(me, i)
+            && me->HasAmmoFor(i)
             && weaponStats[i].totalRange * weaponStats[i].totalRange
                    >= absDistSq * aiTune.rangeMargin) {
             best = i;
@@ -3310,7 +3310,7 @@ void AIFireGun(ShipObj *ship, Boolean allowUnguided)
                         && allowUnguided != 0))
                 && (shipClass[shipData[ship->targetShip].type].flags & kShipPlanetType)
                    == (weaponStats[i].flags2 & kWeapPlanetType)
-                && WeaponHasAmmo(ship, i) != 0) {
+                && ship->HasAmmoFor(i) != 0) {
             if (weaponStats[i].guidance != kGuidanceHoming)
                 sawGuided = 1;
             if (ship->weap[i].reloadTimer <= 0.0f
@@ -3384,7 +3384,7 @@ void AIFireGunUntargeted(ShipObj *ship)
                 continue;
         }
         if ((weaponStats[i].flags2 & kWeapPlanetType) == 0
-                && WeaponHasAmmo(ship, i)
+                && ship->HasAmmoFor(i)
                 && ship->weap[i].reloadTimer <= 0.0f) {
             massDmg = weaponStats[i].damage[0];
             if (massDmg <= 0)
@@ -3413,7 +3413,7 @@ void AIFirePlanetGun(ShipObj *ship)
         if (ship->weap[i].count > 0
                 && weaponStats[i].guidance != kGuidanceBeam
                 && weaponStats[i].guidance != kGuidanceTurretBeam
-                && weaponStats[i].guidance < kGuidanceRearQuad && WeaponHasAmmo(ship, i) != 0
+                && weaponStats[i].guidance < kGuidanceRearQuad && ship->HasAmmoFor(i) != 0
                 && ship->weap[i].reloadTimer <= 0.0f)
             chosen = i;
     }
@@ -3447,7 +3447,7 @@ void AILaunchFighter(ShipObj *ship)
 
         if (ship->weap[i].reloadTimer <= 0.0f) {
             ship->selectedWeapon = i;
-            if (LaunchFighter(ship, i)) {
+            if (ship->LaunchFighter(i)) {
                 if (weaponStats[i].sound >= 0)
                     PlaySoundDistance(-1, shotSnd[weaponStats[i].sound], 5, &ship->pos, &shipData[0].pos);
                 ship->weap[i].reloadTimer = weaponStats[i].reload / ship->weap[i].count;
@@ -4689,7 +4689,7 @@ Boolean AIEvalHopelessChase(ShipObj *ship)
                 && (ship->weap[i].ammo > 0 || ship->weap[i].ammo == -1)
                 && weaponStats[i].guidance == kGuidanceHoming
                 && SuitableMissileType(i, &shipData[ship->targetShip])
-                && WeaponHasAmmo(ship, i)) {
+                && ship->HasAmmoFor(i)) {
             if (weaponStats[i].totalRange * weaponStats[i].totalRange >= absDistSq * 0.8) {
                 found = i;
                 break;
@@ -5763,13 +5763,13 @@ void FireAIShipWeapon(ShipObj *ship)
 
     shotsFired = 0;
     if (ship->weap[ship->selectedWeapon].reloadTimer <= 0.0f && ship->weap[ship->selectedWeapon].count > 0) {
-        maxShots = WeaponMaxSimultShots(ship, ship->selectedWeapon);
+        maxShots = ship->MaxSimultShots(ship->selectedWeapon);
         for (shot = 0; shot < maxShots; shot++) {
-            if (WeaponHasAmmo(ship, ship->selectedWeapon)) {
+            if (ship->HasAmmoFor(ship->selectedWeapon)) {
                 if (ship->targetShip != -1) {
                     if (weaponStats[ship->selectedWeapon].guidance == kGuidanceTurretBeam
                             || weaponStats[ship->selectedWeapon].guidance == kGuidanceTurret) {
-                        if (!TurretBlindSpot(ship,
+                        if (!ship->TurretBlindSpot(
                                 CalcInterceptAngle(&ship->pos,
                                     &shipData[ship->targetShip].pos),
                                 ship->selectedWeapon)) {
@@ -5809,7 +5809,7 @@ void FireAIShipWeapon(ShipObj *ship)
                             angle = CalcInterceptAngle(
                                         &ship->pos,
                                         &shipData[ship->targetShip].pos);
-                            cone = QuadConeGap(ship, angle, ship->selectedWeapon);
+                            cone = ship->QuadConeGap(angle, ship->selectedWeapon);
                             if (cone <= 45) {
                                 SpawnShot(ship->index, ship->targetShip, ship->selectedWeapon, 0);
                                 shotsFired++;
@@ -6271,7 +6271,7 @@ Boolean AIHasDestroyingWeapons(ShipObj *ship)
                     || weaponStats[i].guidance == kGuidanceRocket
                     || weaponStats[i].guidance == kGuidanceFrontQuad
                     || weaponStats[i].guidance == kGuidanceRearQuad)
-                && WeaponHasAmmo(ship, i))
+                && ship->HasAmmoFor(i))
             return 1;
     }
     return 0;

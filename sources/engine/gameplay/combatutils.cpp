@@ -381,30 +381,30 @@ unsigned char ShipObj::IsDying()
 
 // FUNCTION: EVNOVA 0x00468990
 // MAC: _WeaponHasAmmo i386 0x0000b95a ppc 0x0000e53c
-Boolean WeaponHasAmmo(ShipObj *ship, short weaponIndex)
+Boolean ShipObj::HasAmmoFor(short weaponIndex)
 {
     short ammoType;
 
-    if (ship->index != 0
+    if (index != 0
             && (weaponStats[weaponIndex].flags2 & kWeapFlagAIRestricted) != 0)
         return 0;
-    if (ship->IsCloaked() && (weaponStats[weaponIndex].flags2 & kWeapFireWhileCloaked) == 0)
+    if (IsCloaked() && (weaponStats[weaponIndex].flags2 & kWeapFireWhileCloaked) == 0)
         return 0;
-    if ((weaponStats[weaponIndex].flags2 & kWeapNeedsKeyCarried) != 0 && !ship->KeyCarriedShipTypeOnboard())
+    if ((weaponStats[weaponIndex].flags2 & kWeapNeedsKeyCarried) != 0 && !KeyCarriedShipTypeOnboard())
         return 0;
     if (weaponStats[weaponIndex].guidance == kGuidanceBay) {
-        if (ship->weap[weaponIndex].ammo <= 0)
+        if (weap[weaponIndex].ammo <= 0)
             return 0;
     } else {
         ammoType = weaponStats[weaponIndex].ammoType;
         if (ammoType >= 0 && ammoType < kMaxWeapTypes) {
-            if (ship->index == 0) {
-                if (ship->weap[ammoType].ammo <= 0)
+            if (index == 0) {
+                if (weap[ammoType].ammo <= 0)
                     return 0;
-            } else if (ship->weap[weaponIndex].ammo <= 0)
+            } else if (weap[weaponIndex].ammo <= 0)
                 return 0;
         } else if (ammoType <= -kWeapAmmoFuelBase
-                   && ship->fuel < (abs(ammoType) - kWeapAmmoFuelBase) * 0.1)
+                   && fuel < (abs(ammoType) - kWeapAmmoFuelBase) * 0.1)
             return 0;
     }
     return 1;
@@ -464,43 +464,43 @@ Boolean AIPerformsComplexManeuvers(void)
 
 // FUNCTION: EVNOVA 0x0046b360
 // MAC: _TurretBlindSpot i386 0x0000b325 ppc 0x0000ddb8
-unsigned char TurretBlindSpot(ShipObj *ship, short heading, short weap)
+unsigned char ShipObj::TurretBlindSpot(short bearing, short w)
 {
     short facing;
     short diff;
     unsigned char blocked;
 
     blocked = 0;
-    facing = ship->heading;
-    diff = AngularDifference(facing, heading);
+    facing = heading;
+    diff = AngularDifference(facing, bearing);
     if (diff <= 0x2d) {
-        if (weaponStats[weap].flags & kWeapTurretBlindFront)
+        if (weaponStats[w].flags & kWeapTurretBlindFront)
             blocked = 1;
-        if (shipClass[ship->type].flags & kShipTurretBlindFront)
+        if (shipClass[type].flags & kShipTurretBlindFront)
             blocked = 1;
     } else if (diff <= 0x87) {
-        if (weaponStats[weap].flags & kWeapTurretBlindSide)
+        if (weaponStats[w].flags & kWeapTurretBlindSide)
             blocked = 1;
-        if (shipClass[ship->type].flags & kShipTurretBlindSide)
+        if (shipClass[type].flags & kShipTurretBlindSide)
             blocked = 1;
     } else {
-        if (weaponStats[weap].flags & kWeapTurretBlindRear)
+        if (weaponStats[w].flags & kWeapTurretBlindRear)
             blocked = 1;
-        if (shipClass[ship->type].flags & kShipTurretBlindRear)
+        if (shipClass[type].flags & kShipTurretBlindRear)
             blocked = 1;
     }
     return blocked;
 }
 
 /* how far a bearing lies from a quadrant weapon's cone centre: the nose, or the tail for a rear-quadrant gun */
-short QuadConeGap(ShipObj *ship, short bearing, short weap)
+short ShipObj::QuadConeGap(short bearing, short w)
 {
     short centre;
 
-    if (weaponStats[weap].guidance == kGuidanceRearQuad)
-        centre = (short)(ship->heading + kHalfTurn) % kFullCircle;
+    if (weaponStats[w].guidance == kGuidanceRearQuad)
+        centre = (short)(heading + kHalfTurn) % kFullCircle;
     else
-        centre = ship->heading;
+        centre = heading;
     return abs(AngularDifference(bearing, centre));
 }
 
@@ -639,13 +639,13 @@ float RandomSkillLevel(short type)
 /* the player, or something escorting the player directly or one level down */
 // FUNCTION: EVNOVA 0x0046b8d0
 // MAC: _AlliedWithPlayer i386 0x00006985 ppc 0x00008378
-Boolean AlliedWithPlayer(ShipObj *ship)
+Boolean ShipObj::AlliedWithPlayer()
 {
     short parent;
 
-    if (ship->index == 0)
+    if (index == 0)
         return 1;
-    parent = ship->parentShip;
+    parent = parentShip;
     if (parent == 0)
         return 1;
     if (parent > 0 && parent < kMaxShips && shipData[parent].parentShip == 0)
@@ -896,12 +896,12 @@ short PickEmergeStellar(ShipObj *ship)
 
 // FUNCTION: EVNOVA 0x0046f100
 // MAC: _ShipIsDerelict i386 0x00008225 ppc 0x0000a128
-Boolean ShipIsDerelict(ShipObj *ship)
+Boolean ShipObj::IsDerelict()
 {
-    short govt;
+    short govtIdx;
 
-    govt = ship->govt;
-    if (govt >= 0 && govt < kMaxGovts && (govtData[govt].flags & kGovtAlwaysDisabled) != 0)
+    govtIdx = govt;
+    if (govtIdx >= 0 && govtIdx < kMaxGovts && (govtData[govtIdx].flags & kGovtAlwaysDisabled) != 0)
         return 1;
     return 0;
 }
@@ -931,32 +931,32 @@ short WeaponBurstInterval(short weap, short count)
 
 // FUNCTION: EVNOVA 0x0046f2c0
 // MAC: _WeaponMaxSimultShots i386 0x00008350 ppc 0x0000a2f4
-short WeaponMaxSimultShots(ShipObj *ship, short w)
+short ShipObj::MaxSimultShots(short w)
 {
     short count;
     short ammo;
-    short type;
-    float fuel;
+    short ammoType;
+    float fuelLeft;
 
     if ((weaponStats[w].flags & kWeapFireSimultaneously) != 0) {
-        count = ship->weap[w].count;
+        count = weap[w].count;
         if ((weaponStats[w].flags & kWeapFireSimultaneously) != 0
             && (weaponStats[w].flags3 & kWeapAmmoAtBurstEnd) != 0) {
             if (weaponStats[w].guidance == kGuidanceBay) {
-                ammo = ship->weap[w].ammo;
+                ammo = weap[w].ammo;
                 if (ammo < count)
                     count = ammo;
             } else {
-                type = weaponStats[w].ammoType;
-                if (type >= 0 && type < kMaxWeapTypes) {
-                    ammo = ship->weap[type].ammo;
+                ammoType = weaponStats[w].ammoType;
+                if (ammoType >= 0 && ammoType < kMaxWeapTypes) {
+                    ammo = weap[ammoType].ammo;
                     if (ammo < count)
                         count = ammo;
-                } else if (type < -kWeapAmmoFuelBase) {
-                    fuel = ship->fuel;
-                    if (fuel > 0.0f) {
-                        ammo = (fuel
-                               / ((abs(type) - kWeapAmmoFuelBase) * 0.1));
+                } else if (ammoType < -kWeapAmmoFuelBase) {
+                    fuelLeft = fuel;
+                    if (fuelLeft > 0.0f) {
+                        ammo = (fuelLeft
+                               / ((abs(ammoType) - kWeapAmmoFuelBase) * 0.1));
                         if (ammo < count)
                             count = ammo;
                     } else {
@@ -973,16 +973,16 @@ short WeaponMaxSimultShots(ShipObj *ship, short w)
 
 // FUNCTION: EVNOVA 0x0046f3f0
 // MAC: _IonizeShip i386 0x00008409 ppc 0x0000a408
-void IonizeShip(ShipObj *ship, WeapRecord *weap, FloatPoint *pos)
+void ShipObj::Ionize(WeapRecord *weapon, FloatPoint *from)
 {
     short falloff;
     float dist2;
     float rangeSq;
 
-    falloff = weap->ionization;
-    if (pos != 0) {
-        dist2 = XYFloatSquaredDist(&ship->pos, pos);
-        rangeSq = (weap->blastRadius * weap->blastRadius);
+    falloff = weapon->ionization;
+    if (from != 0) {
+        dist2 = XYFloatSquaredDist(&pos, from);
+        rangeSq = (weapon->blastRadius * weapon->blastRadius);
         if (dist2 > rangeSq) {
             falloff = 0;
         } else if (dist2 > 0.0) {
@@ -990,7 +990,7 @@ void IonizeShip(ShipObj *ship, WeapRecord *weap, FloatPoint *pos)
         }
     }
     if (falloff > 0) {
-        ship->ionization += falloff;
-        ship->ionColor |= weap->ionizeColor;
+        ionization += falloff;
+        ionColor |= weapon->ionizeColor;
     }
 }

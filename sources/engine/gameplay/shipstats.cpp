@@ -799,7 +799,7 @@ short ShipObj::MaxWeaponRange()
 
     best = 0;
     for (i = 0; i < kMaxWeapTypes; i++) {
-        if (weap[i].count > 0 && WeaponHasAmmo(this, i) != 0) {
+        if (weap[i].count > 0 && HasAmmoFor(i) != 0) {
             if (weaponStats[i].guidance == kGuidanceBeam
                     || weaponStats[i].guidance == kGuidanceTurretBeam) {
                 range = weaponStats[i].beamLength;

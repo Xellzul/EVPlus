@@ -177,6 +177,16 @@ typedef struct ShipObj {
     /* combatutils.cpp */
     Boolean IsDisabled();
     unsigned char IsDying();
+    Boolean HasAmmoFor(short weaponIndex);
+    short MaxSimultShots(short w);
+    unsigned char TurretBlindSpot(short bearing, short w);
+    short QuadConeGap(short bearing, short w);
+    Boolean AlliedWithPlayer();
+    Boolean IsDerelict();
+    void Ionize(WeapRecord *weapon, FloatPoint *from);
+
+    /* initevnova.cpp */
+    unsigned char LaunchFighter(short fighterType);
 } ShipObj;
 
 typedef struct ShotObj {

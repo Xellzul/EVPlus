@@ -11,7 +11,6 @@ extern SpobRecord *dockedPort;
 
 extern Boolean AddSystemInfluenceToMap(short sys, Rect *r);
 extern void CompactHyperRoute(void);
-extern Boolean AlliedWithPlayer(ShipObj *ship);
 extern void AutoSetExploration(short sys, short maxDepth, short level);
 extern short CalcPortDemand(short commodity, uint32_t flags);
 extern void SpoolNextHyperRouteDest(void);

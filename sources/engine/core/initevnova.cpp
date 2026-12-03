@@ -944,7 +944,7 @@ void DamageShip(ShipObj *ship, FloatPoint *from, short impact, short armorDmg,
     if (enemy != 0 && ship->defenseStellar == -1) {
         if (ship->IsDisabled() && wasDisabled == 0)
             SlapWithPenalty(shipData->curSystem, ship->govt, 1, ship->specialMission);
-        if (ship->armor <= 0.0f && wasDying == 0 && !ShipIsDerelict(ship)) {
+        if (ship->armor <= 0.0f && wasDying == 0 && !ship->IsDerelict()) {
             SlapWithPenalty(shipData->curSystem, ship->govt, 3, ship->specialMission);
             AddToPlayerKills(shipClass[ship->type].strength);
         }
@@ -1123,7 +1123,7 @@ void DamageShip(ShipObj *ship, FloatPoint *from, short impact, short armorDmg,
                     && attacker >= 0 && attacker < kMaxShips) {
                 if (shipData[attacker].govt >= 0
                         && shipData[attacker].govt < kMaxGovts
-                        && AlliedWithPlayer(&shipData[attacker])
+                        && shipData[attacker].AlliedWithPlayer()
                         && PlayerBlessedByGovt(shipData[attacker].govt, 0))
                     hostile = 0;
             }
@@ -2074,18 +2074,19 @@ void RespawnEscort(ShipObj *ship, unsigned char full)
 
 // FUNCTION: EVNOVA 0x0041e640
 // MAC: _LaunchFighter i386 0x0003d62d ppc 0x00044238
-unsigned char LaunchFighter(ShipObj *parent, short fighterType)
+unsigned char ShipObj::LaunchFighter(short fighterType)
 {
+    ShipObj *parent = this;
     short slot;
     short i;
     short n;
     short inacc;
-    short type;
+    short shipType;
 
     if (fighterType < 0 || fighterType >= kMaxWeapTypes)
         return 0;
-    type = weaponStats[fighterType].ammoType - kFirstResourceID;
-    if (type < 0 || type >= kMaxShipTypes)
+    shipType = weaponStats[fighterType].ammoType - kFirstResourceID;
+    if (shipType < 0 || shipType >= kMaxShipTypes)
         return 0;
     slot = GenericRandomShipSpawn(parent->curSystem, kSpawnReserve);
     if (slot == -1)
@@ -2097,7 +2098,7 @@ unsigned char LaunchFighter(ShipObj *parent, short fighterType)
     shipData[slot].vel.x = parent->vel.x;
     shipData[slot].vel.y = parent->vel.y;
     shipData[slot].accelMag = parent->accelMag;
-    shipData[slot].type = type;
+    shipData[slot].type = shipType;
     shipData[slot].defenseStellar = -1;
     shipData[slot].tractorShip = -1;
     shipData[slot].hailed = 0;
@@ -4251,7 +4252,7 @@ Boolean ShotCanHitShip(ShotObj *shot, ShipObj *ship)
                 return 0;
             if (ship->index == 0)
                 nearPlayer = 1;
-            else if (AlliedWithPlayer(ship))
+            else if (ship->AlliedWithPlayer())
                 nearPlayer = 1;
             else
                 nearPlayer = 0;

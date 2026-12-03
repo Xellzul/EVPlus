@@ -47,7 +47,6 @@ extern int32_t RoundD(double value);
 extern Boolean ResourceExists(uint32_t type, short id);
 extern Boolean nv_ResourceExists(uint32_t type, short id);
 extern ResRecord *nv_FindResourceRecord(uint32_t type, short id);
-extern Boolean ShipIsDerelict(ShipObj *ship);
 extern short StellarNumHyperLinks(SpobRecord *spob);
 extern void TrimResourceName(unsigned char *name);
 extern int32_t TruncF32(float value);
