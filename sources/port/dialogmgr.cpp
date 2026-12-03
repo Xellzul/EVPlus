@@ -843,6 +843,8 @@ void OffsetDialogWindow(DialogPtr dlg, short dh, short dv, char redraw)
     dlg->needsUpdate = 1;
 }
 
+#define kMinCellBytes ((int32_t)1)   /* the list's text storage never shrinks below its first allocation */
+
 // FUNCTION: EVNOVA 0x004d1a60
 ScrollRec **nv_NewDialog(const Rect *rView, const Rect *dataBounds,
                          Point cellSize, ListDrawProcPtr drawProc, CGrafPtr port,
@@ -873,8 +875,8 @@ ScrollRec **nv_NewDialog(const Rect *rView, const Rect *dataBounds,
     (*list)->drawProc = drawProc;
     (*list)->hasScrollBar = hasScrollBar;
     (*list)->drawIt = 0;
-    (*list)->cells = (char **)AllocAHandle2(1, 0);
-    (*list)->cellArray = (short *)AllocAPointerClear(((*list)->dataBounds.bottom + 1) * 2);
+    (*list)->cells = (char **)AllocAHandle2(kMinCellBytes, 0);
+    (*list)->cellArray = (int32_t *)AllocAPointerClear(((*list)->dataBounds.bottom + 1) * sizeof(int32_t));
     (*list)->maxIndex = 0;
     return list;
 }
@@ -900,7 +902,7 @@ void LSetDrawingMode(char value, ScrollRec **list)
 void LSetCell(void *text, int32_t length, Point cell, ScrollRec **rec)
 {
     int32_t lineNo;
-    short start;
+    int32_t start;
     int32_t delta;
     int32_t k;
     int32_t next;
@@ -924,7 +926,7 @@ void LSetCell(void *text, int32_t length, Point cell, ScrollRec **rec)
                 (*rec)->maxIndex - delta - (*rec)->cellArray[cell.v + 1]);
     }
     if (delta < 0)
-        (*rec)->cells = ResizeAHandle((*rec)->cells, (*rec)->maxIndex);
+        (*rec)->cells = ResizeAHandle((*rec)->cells, std::max((*rec)->maxIndex, kMinCellBytes));
     if (length != 0)
         memcpy(*(*rec)->cells + (*rec)->cellArray[lineNo], text, length);
     for (k = next; k <= (*rec)->dataBounds.bottom; k++)
@@ -1057,11 +1059,11 @@ void LUpdate(void *list)
     ScrollRec *lp;
     int32_t j;
     int32_t cellH;
-    short start;
+    int32_t start;
     Point cell;
     Rect r;
     Rect r2;
-    short len;
+    int32_t len;
     int nextRow;
     float scale;
 

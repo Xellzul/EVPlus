@@ -29,7 +29,7 @@ class Painter;
 
 void CommDialogUpdate(void);
 extern void MissionListDefinition(short lMessage, Boolean lSelect, Rect *lRect, Point *lCell,
-                         short lDataOffset, short lDataLen, ScrollRec **lHandle);
+                         int32_t lDataOffset, int32_t lDataLen, ScrollRec **lHandle);
 extern Boolean reenterMissionDialog;
 extern short adviceDisasterRandom;
 extern Boolean willTakeBribe;

@@ -944,7 +944,7 @@ struct TestDialog {
 
 TestDialog *gDrawnDialog;               /* the one whose update proc runs */
 
-void TestListRow(short message, Boolean selected, Rect *box, Point *cell, short offset, short length,
+void TestListRow(short message, Boolean selected, Rect *box, Point *cell, int32_t offset, int32_t length,
                  ScrollRec **list)
 {
     UI::Painter p(UI::Painter::ListSurface());

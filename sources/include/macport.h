@@ -232,7 +232,7 @@ typedef struct TERec {
 
 struct ScrollRec;
 typedef void (*ListDrawProcPtr)(short lMessage, Boolean lSelect, Rect *lRect,
-                                Point *lCell, short lDataOffset, short lDataLen,
+                                Point *lCell, int32_t lDataOffset, int32_t lDataLen,
                                 struct ScrollRec **lHandle);
 typedef struct ScrollRec {
     CGrafPtr port;
@@ -244,8 +244,8 @@ typedef struct ScrollRec {
     Boolean hasScrollBar;
     int32_t scroll;
     char **cells;
-    short *cellArray;
-    short maxIndex;
+    int32_t *cellArray;
+    int32_t maxIndex;
     Point lastClick;
     int32_t clikTime;
     char unk3c[4];
