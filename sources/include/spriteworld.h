@@ -11,6 +11,7 @@ typedef unsigned char MaskType;
 #define kCreateGWorld           1
 #define kWrongDepthErr          105
 #define kWrongMaskErr           106
+#define kOutOfRangeErr          107
 
 
 /* --- sprite world --- */

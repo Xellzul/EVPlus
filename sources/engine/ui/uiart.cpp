@@ -101,18 +101,28 @@ void StretchIcon(const uint32_t *pixels, int width, int height, uint32_t *out, i
     }
 }
 
+/* a token word; a single-colour run's two pixels and a run's padding take the same size */
+static const size_t kTokenBytes = sizeof(uint32_t);
+
 /* a sprite frame's RLE tokens as pixels and where they are drawn; a run's byte count is padded to 4 */
 bool DecodeTokens(const SWFrameRec *frame, int width, int height)
 {
     const unsigned char *tokens = (const unsigned char *)frame->rleTokenStart;
+    const unsigned char *end = tokens;
     int row = -1;
     int x = 0;
 
+    /* every read stays inside the frame's RLE data */
+    if (frame->rleDataH != NULL)
+        end = (const unsigned char *)*(Handle)frame->rleDataH + GetAHandleSize((Handle)frame->rleDataH);
+
     for (;;) {
+        if ((size_t)(end - tokens) < kTokenBytes)
+            break;
         uint32_t token = *(const uint32_t *)tokens;
         uint32_t opcode = token >> kTokenShift;
         int32_t bytes = (int32_t)(token & kCountMask);
-        tokens += 4;
+        tokens += kTokenBytes;
         if (opcode == kEndShapeToken)
             break;
         if (opcode == kLineStartToken) {
@@ -124,6 +134,10 @@ bool DecodeTokens(const SWFrameRec *frame, int width, int height)
         }
         int count = bytes / Pixel::kBytes;
         if (opcode == kDrawPixelsToken || opcode == kSingleColorToken) {
+            size_t runBytes = opcode == kDrawPixelsToken ? ((size_t)bytes + kTokenBytes - 1) & ~(kTokenBytes - 1)
+                                                         : kTokenBytes;
+            if ((size_t)(end - tokens) < runBytes)
+                break;
             const uint16_t *run = (const uint16_t *)tokens;
             for (int i = 0; i < count; i++) {
                 if (row < 0 || x + i < 0 || x + i >= width)
@@ -132,7 +146,7 @@ bool DecodeTokens(const SWFrameRec *frame, int width, int height)
                 framePixels[at] = opcode == kDrawPixelsToken ? run[i] : run[i & 1];
                 frameAlpha[at] = 1;
             }
-            tokens += opcode == kDrawPixelsToken ? (bytes + 3) & ~3 : 4;
+            tokens += runBytes;
         } else if (opcode != kSkipPixelsToken) {
             break;
         }

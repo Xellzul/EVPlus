@@ -12,6 +12,9 @@ short SWCreateSprite(SpritePtr *newSpriteP, void *spriteStorageP, short maxFrame
 
     *newSpriteP = 0;
 
+    if (maxFrames <= 0)
+        return kOutOfRangeErr;
+
     tempSpriteP = (spriteStorageP == 0) ? (SpritePtr)AllocAPointer(sizeof(SpriteRec))
                                         : (SpritePtr)spriteStorageP;
 

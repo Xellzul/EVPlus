@@ -53,7 +53,6 @@ short SWCreateSpriteFromCicnResource(SpriteWorldPtr destSpriteWorldP, SpritePtr 
 
 
 #define kNoMask             0
-#define kOutOfRangeErr      107
 
 // FUNCTION: EVNOVA 0x00474ab0
 // MAC: _SWCreateSpriteFromSinglePictXY i386 0x000a9bee ppc 0x000b4adc
@@ -96,13 +95,23 @@ short SWCreateSpriteFromSinglePictXY(
         QDReleaseResource(tempPic);
     }
 
+    if ((int)err == noErr && (frameWidth <= 0 || frameHeight <= 0))
+        err = kOutOfRangeErr;
+
     if ((int)err == noErr) {
         err = SWCreateGWorldFromPictResource(destSpriteWorldP, &tempPictGWorldP, pictResID);
+
+        /* the first frame must fit the picture; the row wrap below tests the later ones */
+        if ((int)err == noErr && tempPictGWorldP != 0 &&
+                (frameWidth > GetCWindowPortRect(tempPictGWorldP)->right ||
+                 frameHeight > GetCWindowPortRect(tempPictGWorldP)->bottom))
+            err = kOutOfRangeErr;
 
         if ((int)err == noErr && maskType != kNoMask)
             err = SWCreateGWorldFromPictResource(destSpriteWorldP, &tempMaskGWorldP, maskResID);
 
-        SWInvertGWorld(tempMaskGWorldP);
+        if (tempMaskGWorldP != 0)
+            SWInvertGWorld(tempMaskGWorldP);
 
         if ((int)err == noErr) {
             if (pictResID == maskResID && tempMaskGWorldP != 0) {
@@ -110,7 +119,7 @@ short SWCreateSpriteFromSinglePictXY(
             }
         }
 
-        if (maxFrames == 0) {
+        if ((int)err == noErr && tempPictGWorldP != 0 && maxFrames == 0) {
             maxFrames = (GetCWindowPortRect(tempPictGWorldP)->right / frameWidth) *
                         (GetCWindowPortRect(tempPictGWorldP)->bottom / frameHeight);
         }
@@ -390,6 +399,9 @@ void SWLockSprite(SpritePtr srcSpriteP)
     if (srcSpriteP == 0)
         SW_ASSERT_FAIL("Sprite.c", 1623, 1585);
 
+    if (srcSpriteP->frameArray == 0)
+        return;
+
     for (curFrame = 0; curFrame < srcSpriteP->numFrames; curFrame++)
         SWLockFrame(srcSpriteP->frameArray[curFrame]);
 
@@ -411,6 +423,10 @@ void SWLockSprite(SpritePtr srcSpriteP)
 
             srcFrameP->rleTokenStart = tokens;
 
+            /* each token read must lie inside the data */
+            if (offset + (int32_t)sizeof(TokenDataType) > dataLength)
+                SW_ASSERT_FAIL("Sprite.c", 1672, 1634);
+
             while (*tokens != (kEndShapeToken << kTokenShift)) {
                 if ((*tokens >> kTokenShift) != kLineStartToken)
                     SW_ASSERT_FAIL("Sprite.c", 1665, 1627);
@@ -419,7 +435,7 @@ void SWLockSprite(SpritePtr srcSpriteP)
                 tokens = (TokenDataType *)((char *)tokens + sizeof(TokenDataType) +
                                            (*tokens & kCountMask));
 
-                if (offset > dataLength)
+                if (offset + (int32_t)sizeof(TokenDataType) > dataLength)
                     SW_ASSERT_FAIL("Sprite.c", 1672, 1634);
             }
 
@@ -440,10 +456,11 @@ void SWUnlockSprite(SpritePtr srcSpriteP)
     if (srcSpriteP == 0)
         SWAssertFail("Sprite.c", 1693);
 
-    if (srcSpriteP->frameArray != 0) {
-        for (curFrame = 0; curFrame < srcSpriteP->numFrames; curFrame++) {
-            SWUnlockFrame(srcSpriteP->frameArray[curFrame]);
-        }
+    if (srcSpriteP->frameArray == 0 || srcSpriteP->numFrames <= 0)
+        return;
+
+    for (curFrame = 0; curFrame < srcSpriteP->numFrames; curFrame++) {
+        SWUnlockFrame(srcSpriteP->frameArray[curFrame]);
     }
 
     spriteData = (Handle)srcSpriteP->frameArray[0]->rleDataH;
@@ -494,6 +511,9 @@ void SWSetCurrentFrameIndex(SpritePtr srcSpriteP, short frameIndex)
 
     if (srcSpriteP == 0)
         SW_ASSERT_FAIL("Sprite.c", 2025, 1980);
+
+    if (srcSpriteP->numFrames <= 0 || srcSpriteP->frameArray == 0)
+        return;
 
     if (frameIndex < 0)
         frameIndex = 0;
@@ -548,8 +568,10 @@ void SWSetSpriteLocation(SpritePtr srcSpriteP, short horizLoc, short vertLoc)
     if (srcSpriteP == 0)
         SW_ASSERT_FAIL("Sprite.c", 2308, 2250);
 
-    horizLoc -= srcSpriteP->curFrameP->hotSpotH;
-    vertLoc -= srcSpriteP->curFrameP->hotSpotV;
+    if (srcSpriteP->curFrameP != 0) {
+        horizLoc -= srcSpriteP->curFrameP->hotSpotH;
+        vertLoc -= srcSpriteP->curFrameP->hotSpotV;
+    }
 
     srcSpriteP->destFrameRect.bottom = vertLoc + (srcSpriteP->destFrameRect.bottom -
                                                 srcSpriteP->destFrameRect.top);

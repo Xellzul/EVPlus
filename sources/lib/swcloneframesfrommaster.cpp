@@ -17,7 +17,7 @@ short SWCloneFramesFromMaster(SpritePtr dstSpriteP, SpritePtr masterSpriteP)
     if (masterSpriteP == 0 || dstSpriteP == 0)
         return -1;
 
-    if (masterSpriteP->frameArray == 0)
+    if (masterSpriteP->frameArray == 0 || masterSpriteP->numFrames <= 0)
         return -1;
 
     if (dstSpriteP->ownsRLEData)
