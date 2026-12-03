@@ -17,9 +17,8 @@ Boolean canZoomIn;
 Boolean canZoomOut;
 Boolean showClearRouteButton;
 Boolean multiArrowsOnSingleSystem;
-Boolean doneFlag[2048];
 Boolean influenceCoordsCached;
-short missionSyst[32];
+short missionSyst[kMissionSystMax];
 short greenMissionSyst;
 short selSystem;
 short influenceStepSize;
@@ -110,6 +109,7 @@ void DoSystemSearch(void)
         candText[0] = 0;
         c = 0;
         while (c < (char)systemData[i].name[0]) {
+            // BUG (all versions): a high-bit character passes a negative value to tolower (UB)
             ch = tolower((char)systemData[i].name[c + 1]);
             if ((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9')) {
                 candText[0]++;
@@ -140,6 +140,7 @@ void DoSystemSearch(void)
     }
 
     if (bestSystem != -1 && (bestRun > 1 || matchCount == 1)) {
+        // BUG (all versions): not the active co-located member, and the borders are not rebuilt for the new scroll
         selSystem = bestSystem;
         mapScroll.h = systemData[bestSystem].pos.h;
         mapScroll.v = systemData[bestSystem].pos.v;

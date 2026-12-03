@@ -5,6 +5,7 @@
 
 #define kMapBordersWidth    860         /* the border grid in 2 px cells: maps up to 1720x1024 */
 #define kMapBordersHeight   512
+#define kMissionSystMax     32          /* missionSyst[]: the systems with a red mission arrow */
 
 /* the stellar the player is docked at, or landed on */
 extern SpobRecord *dockedPort;
@@ -33,7 +34,6 @@ extern void HandleStatus(void);
 extern void HandleStellarSystemVisibility(void);
 extern void SetupDialogs(void);
 extern void InitStatus(void);
-extern void MapDialogUpdate(void);
 extern float RandomSkillLevel(short type);
 extern void RecalcAllMapInfluence(Rect *r);
 extern void RecalcMapInfluence(int32_t left, int32_t top, int32_t right, int32_t bottom,
@@ -70,7 +70,6 @@ extern short influenceStepSize;
 extern unsigned char influenceValue[kMapBordersWidth][kMapBordersHeight][4];
 extern PicHandle mapBackgroundPic;
 extern PicHandle nebulaPic[32][7];
-extern Boolean doneFlag[];
 extern double mapZoom;
 extern short missionSyst[];
 extern short nextInfluenceSyst;

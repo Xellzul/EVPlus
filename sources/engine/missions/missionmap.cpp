@@ -4,8 +4,6 @@
 #include "prototypes.h"
 #include "stellar.h"
 
-#define kMissionSystMax    32
-
 // FUNCTION: EVNOVA 0x004aa980
 // MAC: _RecalcMissionSystsForMap i386 0x0000e1b5 ppc 0x00011924
 void RecalcMissionSystsForMap(void)
