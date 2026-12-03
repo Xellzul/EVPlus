@@ -30,7 +30,7 @@ inline void ShipObj::DecayIonization()
     }
 }
 
-/* after weapon w fired: if it is exclusive, every other weapon waits until 2 past its reload */
+/* after weapon w fired: if it is exclusive, every other weapon's reload timer is raised to at least w's + 2 frames */
 inline void ShipObj::LockOutOtherWeapons(short w)
 {
     short i;

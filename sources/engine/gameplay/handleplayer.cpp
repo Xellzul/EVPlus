@@ -2927,7 +2927,6 @@ void HandlePlayerCommunication(void)
 // MAC: _FirePlayerWeapon i386 0x00062702 ppc 0x0006a510
 void FirePlayerWeapon(short w)
 {
-    short i;
     Boolean soundOK;
     Boolean didFire;
     short shot;

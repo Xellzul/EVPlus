@@ -5735,7 +5735,6 @@ void FireAIShipWeapon(ShipObj *ship)
 {
     short ammoUsed;
     short shot;
-    short i;
     short maxShots;
     short range;
     short shotsFired;
