@@ -67,30 +67,33 @@ void DebugStr(const char *message)
     PlatDebugLog(buf);
 }
 
-/* The STR# resource's string. `entry' is seeded from `base' before the count is read (`entry = base + 2'
-   coalesces the pair). */
+/* the STR# resource's string number `index' (from 1); "" for a missing list or an index outside it */
 
 // FUNCTION: EVNOVA 0x004b8ca0
 void GetIndString(unsigned char *str, int strListID, int index)
 {
     Handle h;
-    unsigned char *entry;
+    const unsigned char *base;
+    uint32_t size, offset;
     unsigned short count;
-    unsigned char *base;
 
     str[0] = 0;
     h = GetResource(kStringListType, strListID);
     if (h == NULL)
         return;
     LockAHandle(h);
-    base = (unsigned char *)*h;
-    entry = base;
-    count = SwapEndianShort(&((StringListRec *)base)->count);
-    entry += 2;
-    if (index != 0 && index <= count) {
-        while (--index != 0)
-            entry += *entry + 1;
-        memcpy(str, entry, *entry + 1);
+    base = (const unsigned char *)*h;
+    size = GetAHandleSize(h);
+    if (size >= sizeof(StringListRec)) {
+        count = SwapEndianShort(&((const StringListRec *)base)->count);
+        offset = sizeof(StringListRec);
+        if (index >= 1 && index <= count) {
+            while (--index != 0 && offset < size)
+                offset += base[offset] + 1;
+            /* the length byte and its text must fit */
+            if (offset < size && base[offset] < size - offset)
+                memcpy(str, base + offset, base[offset] + 1);
+        }
     }
     ReleaseResource(h);
 }

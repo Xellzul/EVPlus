@@ -257,6 +257,7 @@ void FixupResourceByType(Handle h, uint32_t type)
     case kColrType: desc = addr_005760d4; minSize = 0xf4;  break;
     case kCharType: desc = addr_0057610a; minSize = 0x16a; break;
     case 0x63739f6d: desc = addr_0057612c; minSize = 4;     break;
+    case kStringListType: desc = NULL; minSize = sizeof(StringListRec); break;
     default:
         return;
     }
@@ -264,7 +265,8 @@ void FixupResourceByType(Handle h, uint32_t type)
     if (GetAHandleSize(h) < minSize)
         h = ResizeAHandle(h, minSize);
     LockAHandle(h);
-    SwapEndianByDescriptor((unsigned char *)*h, desc);
+    if (desc != NULL)
+        SwapEndianByDescriptor((unsigned char *)*h, desc);
 
     if (type == 0x726c9138 || type == 0x726c9144)
         FixupRLEPixelData((unsigned char *)*h + 0x10, (RLEPixelData *)*h);
