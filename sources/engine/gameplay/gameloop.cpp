@@ -2556,8 +2556,16 @@ void HandleStellarSystemVisibility(void)
                 sprID = stellarData[i].deadType;
             else
                 sprID = stellarData[i].type;
+            if (sprID < 0 || sprID >= kMasterStellarSprites)
+                sprID = 0;
             if (masterStellarSprite[sprID] == NULL)
                 LoadMasterStellarSprite(sprID);
+            /* a stellar with no sprite shows stellar 0's */
+            if (masterStellarSprite[sprID] == NULL) {
+                sprID = 0;
+                if (masterStellarSprite[0] == NULL)
+                    LoadMasterStellarSprite(0);
+            }
             fresh = 0;
             if (stellarSprite[n] == NULL) {
                 fresh = 1;
