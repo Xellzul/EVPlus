@@ -4452,6 +4452,8 @@ void GrantOutfitItem(short outfit)
     }
 }
 
+#define kLastExitGroup 3   /* exit point groups 0..3 index weapGroupLane */
+
 /*
  * Fills the first beamData slot whose state is < -1.
  */
@@ -4472,6 +4474,8 @@ void SpawnBeam(short ship, short target, short weapType, short unused, short mou
             beamData[i].mount = weaponStats[weapType].exitType;
             if (mount >= 0 && mount <= 3) {
                 beamData[i].lane = mount;
+            } else if (weaponStats[weapType].exitType < 0 || weaponStats[weapType].exitType > kLastExitGroup) {
+                beamData[i].lane = 0;   /* no exit point group: the lane is never read */
             } else {
                 if (shipData[ship].weapGroupLane[weaponStats[weapType].exitType] < 0
                         || shipData[ship].weapGroupLane[weaponStats[weapType].exitType] > 3)
