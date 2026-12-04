@@ -295,6 +295,18 @@ void Painter::DiscDevice(int x, int y, float radius, const RGBColor &colour)
         canvas->RoundDevice(x, y, radius, -1, colour);
 }
 
+void Painter::OvalDevice(const Rect &device, const RGBColor &colour, int pen)
+{
+    if (Drawn())
+        canvas->OvalDevice(device, colour, pen);
+}
+
+void Painter::LineStepsDevice(int x0, int y0, int x1, int y1, const RGBColor &colour, int pen)
+{
+    if (Drawn())
+        canvas->LineStepsDevice(x0, y0, x1, y1, colour, pen);
+}
+
 void Painter::PictureDevice(PicHandle pic, const PlatRect &place, Blit mode)
 {
     if (Drawn())

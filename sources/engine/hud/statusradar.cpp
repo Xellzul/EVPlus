@@ -8,16 +8,21 @@
 #include "space.h"
 #include "game.h"
 #include "painter.h"
+#include "scaleddraw.h"
+#include "uiscale.h"
+#include <cmath>
 
 /* the radar is statusOffRect[0] */
 #define kRadarRect          0
 #define kRadarScale         0.03125     /* 1/32: system units to radar pixels */
 #define kRadarStaticFrames  10
 #define kRadarArrowDist     7000000.0   /* draw the departure arrow past this squared distance */
+#define kRadarCullMargin    256         /* device pixels: blips further outside the radar are skipped */
 
 namespace {
 
-/* one draw of the radar: the box on the load page, its centre, the player's scanners */
+/* one draw of the radar: the box on the load page, its centre, the player's scanners. Blips are placed and drawn
+   in the page's device pixels from the centre's device pixel, hard edged, cut to the box. */
 class Radar {
 public:
     Radar(UI::Painter &load, Boolean iff, Boolean density);
@@ -29,21 +34,31 @@ public:
     void Player();
     void DepartureArrow();
     void Show();
+    const Rect &Box() const { return box; }
 
 private:
-    short PlaceX(double dx) const;
-    short PlaceY(double dy) const;
+    bool Place(double dx, double dy, int &x, int &y) const;
+    int DeviceX(float h) const;
+    int DeviceY(float v) const;
     RGBColor SpobInk(SpobRecord *spob) const;
     RGBColor ShipInk(short ship) const;
     static short SpobRadius(SpobRecord *spob);
     static bool ShipVisible(short ship);
-    void Block(Rect blip, short radius, const RGBColor &ink, bool round);
+    void Block(int x, int y, const RGBColor &ink);
+    void Ring(int x, int y, short radius, const RGBColor &ink);
+    void Dot(int x, int y, const RGBColor &ink);
 
     UI::Painter &load;
     Rect src;           /* in the status bar's picture */
     Rect box;           /* on the load page */
     int32_t cx;
     int32_t cy;
+    Rect device;        /* the box in the page's device pixels */
+    int dcx;            /* the centre's device pixel */
+    int dcy;
+    double sx;          /* device pixels per logical one */
+    double sy;
+    int pen;            /* one logical pixel in device pixels, both ways */
     Boolean iff;
     Boolean density;
 };
@@ -55,6 +70,13 @@ Radar::Radar(UI::Painter &load, Boolean iff, Boolean density) : load(load), iff(
     OffsetRect(&box, GetCWindowPortRect(gWind)->right - kStatusBarWidth, 0);
     cx = (box.left + box.right) * 0.5;
     cy = (box.top + box.bottom) * 0.5;
+    UI::Mapping map(loadPort.world->pix);
+    device = map.DeviceRect(box);
+    dcx = map.X(cx);
+    dcy = map.Y(cy);
+    sx = map.ScaleX();
+    sy = map.ScaleY();
+    pen = Scaled::DevicePen(1, UI::Scale());
 }
 
 /* a jamming frame; one Rand call each draw */
@@ -75,15 +97,30 @@ void Radar::Background()
         load.Copy(UI::Surface(statusOffPort), src, box);
 }
 
-/* the radar column / row of an offset from the player in system units; double keeps the offset as computed */
-short Radar::PlaceX(double dx) const
+/* the device pixel of an offset from the player: the offset truncated to whole system units as the original, /32,
+   scaled, rounded down; false when it lies far outside the box */
+bool Radar::Place(double dx, double dy, int &x, int &y) const
 {
-    return cx + (int32_t)dx * kRadarScale;
+    double h = dcx + floor((int32_t)dx * kRadarScale * sx);
+    double v = dcy + floor((int32_t)dy * kRadarScale * sy);
+
+    if (h < device.left - kRadarCullMargin || h > device.right + kRadarCullMargin ||
+        v < device.top - kRadarCullMargin || v > device.bottom + kRadarCullMargin)
+        return false;
+    x = (int)h;
+    y = (int)v;
+    return true;
 }
 
-short Radar::PlaceY(double dy) const
+/* a logical point of the arrow (floats from the centre) in device pixels, rounded down */
+int Radar::DeviceX(float h) const
 {
-    return cy + (int32_t)dy * kRadarScale;
+    return dcx + (int)floor((h - cx) * sx);
+}
+
+int Radar::DeviceY(float v) const
+{
+    return dcy + (int)floor((v - cy) * sy);
 }
 
 RGBColor Radar::SpobInk(SpobRecord *spob) const
@@ -131,54 +168,73 @@ bool Radar::ShipVisible(short ship)
     return shipData[ship].CloakVisibleOnRadar() != 0 || shipData[0].seesCloaked[1] == 1;
 }
 
-/* the point blip grown by radius each way, cut to the box: framed, or an oval */
-void Radar::Block(Rect blip, short radius, const RGBColor &ink, bool round)
+/* two logical pixels square, up and left of the point */
+void Radar::Block(int x, int y, const RGBColor &ink)
 {
-    InsetRect(&blip, -radius, -radius);
-    if (!SectRect(&blip, &box, &blip))
-        return;
-    if (round)
-        load.Oval(blip, ink);
-    else
-        load.Frame(blip, ink);
+    Rect r = { (short)(y - pen), (short)(x - pen), (short)(y + pen), (short)(x + pen) };
+
+    load.FillDevice(r, ink);
 }
 
-/* the system's nav-default spobs: stations and gates framed, planets as ovals sized by their sprite */
+/* a one-pixel ring `radius' logical pixels round the point's top-left corner */
+void Radar::Ring(int x, int y, short radius, const RGBColor &ink)
+{
+    int r = Scaled::DevicePen(radius, UI::Scale());
+    Rect d = { (short)(y - r), (short)(x - r), (short)(y + r), (short)(x + r) };
+
+    load.OvalDevice(d, ink, pen);
+}
+
+/* one logical pixel, right of and under the point */
+void Radar::Dot(int x, int y, const RGBColor &ink)
+{
+    Rect r = { (short)y, (short)x, (short)(y + pen), (short)(x + pen) };
+
+    load.FillDevice(r, ink);
+}
+
+/* the system's nav-default spobs: stations and gates as blocks, planets as rings sized by their sprite */
 void Radar::Spobs()
 {
-    Rect blip;
     short stellar;
+    int x;
+    int y;
 
     for (int32_t i = 0; i < kNavSlots; i++) {
         stellar = systemData[shipData[0].curSystem].navDefault[i];
         if (stellar == -1)
             continue;
         SpobRecord *spob = &stellarData[stellar];
-        blip.left = blip.right = PlaceX(spob->pos.h - shipData[0].pos.x);
-        blip.top = blip.bottom = PlaceY(spob->pos.v - shipData[0].pos.y);
+        bool placed = Place(spob->pos.h - shipData[0].pos.x, spob->pos.v - shipData[0].pos.y, x, y);
         RGBColor ink = SpobInk(spob);
-        if ((spob->flags & kSpobIsStation) != 0 || (spob->flags2 & kSpobGateOrWormhole) != 0)
-            Block(blip, 1, ink, false);
-        else
-            Block(blip, SpobRadius(spob), ink, true);
+        if ((spob->flags & kSpobIsStation) != 0 || (spob->flags2 & kSpobGateOrWormhole) != 0) {
+            if (placed)
+                Block(x, y, ink);
+        } else {
+            short radius = SpobRadius(spob);
+            if (placed)
+                Ring(x, y, radius, ink);
+        }
     }
 }
 
-/* other ships in the system: heavy ones framed under a density scanner, the rest one pixel */
+/* other ships in the system: heavy ones as blocks under a density scanner, the rest one pixel */
 void Radar::Ships()
 {
-    Rect blip;
+    int x;
+    int y;
 
     for (short i = 1; i < kMaxShips; i++) {
         if (shipData[i].active == 0 || shipData[i].curSystem != shipData[0].curSystem || !ShipVisible(i))
             continue;
-        blip.left = blip.right = PlaceX(shipData[i].pos.x - shipData[0].pos.x);
-        blip.top = blip.bottom = PlaceY(shipData[i].pos.y - shipData[0].pos.y);
+        bool placed = Place(shipData[i].pos.x - shipData[0].pos.x, shipData[i].pos.y - shipData[0].pos.y, x, y);
         RGBColor ink = ShipInk(i);
+        if (!placed)
+            continue;
         if (density != 0 && shipClass[shipData[i].type].mass >= 100)
-            Block(blip, 1, ink, false);
-        else if (blip.left >= box.left && blip.left <= box.right && blip.top >= box.top && blip.top <= box.bottom)
-            load.Line(blip.left, blip.top, blip.left, blip.top, ink);
+            Block(x, y, ink);
+        else
+            Dot(x, y, ink);
     }
 }
 
@@ -191,7 +247,7 @@ void Radar::Player()
         ColorCodeShip(shipData, &color);
     else
         color = *radarStatusColor[1];
-    load.Line(cx, cy, cx, cy, color);
+    Dot(dcx, dcy, color);
 }
 
 /* on every other radar tick, far from the system's centre, with nav-default spobs and no jump targeted: an arrow
@@ -220,13 +276,13 @@ void Radar::DepartureArrow()
     tip.y = barb.y = cy;
     Accel(angle, 25.0f, &tip);
     Accel(angle, 50.0f, &barb);
-    load.Line(tip.x, tip.y, barb.x, barb.y, ink);
+    load.LineStepsDevice(DeviceX(tip.x), DeviceY(tip.y), DeviceX(barb.x), DeviceY(barb.y), ink, pen);
     tip = barb;
     Accel((angle + 0x87), 6.0f, &tip);
-    load.Line(barb.x, barb.y, tip.x, tip.y, ink);
+    load.LineStepsDevice(DeviceX(barb.x), DeviceY(barb.y), DeviceX(tip.x), DeviceY(tip.y), ink, pen);
     tip = barb;
     Accel((angle - 0x87), 6.0f, &tip);
-    load.Line(barb.x, barb.y, tip.x, tip.y, ink);
+    load.LineStepsDevice(DeviceX(barb.x), DeviceY(barb.y), DeviceX(tip.x), DeviceY(tip.y), ink, pen);
 }
 
 void Radar::Show()
@@ -258,6 +314,7 @@ void DrawStatusRadar(Boolean highlight)
     } else {
         radar.Background();
         if (highlight == 0) {
+            UI::Painter::Clip clip(load, radar.Box());
             radar.Spobs();
             radar.Ships();
         }

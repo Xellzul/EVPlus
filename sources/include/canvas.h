@@ -43,7 +43,7 @@ public:
     void CopyMasked(CGrafPtr from, CGrafPtr mask, const Rect &src, const Rect &maskRect, const Rect &dst);
     void Sprite(DrawProcPtr draw, const SWFrameRec *sprite, const Rect &src, const Rect &dst);
 
-    /* between the two, on a scaled port: pictures, patterns and copies into area put together, stretched as one */
+    /* between the two, on a scaled port: pictures and copies into area put together, stretched as one */
     bool BeginComposition(const Rect &area);    /* false = nothing to end: one is open, or the port is not scaled */
     void EndComposition();
 
@@ -65,6 +65,10 @@ public:
     /* a circle around the device point, radius and pen in device pixels, its edges feathered: a ring `pen' wide
        inside the radius, or filled for pen < 0 */
     void RoundDevice(int x, int y, float radius, float pen, const RGBColor &colour);
+    /* hard edged, as Oval and Line draw: a circle centred in the device rect, radius half its height, a ring `pen'
+       wide (filled for pen < 0); a line of pen-wide blocks at each device step, the last step left out */
+    void OvalDevice(const Rect &device, const RGBColor &colour, int pen);
+    void LineStepsDevice(int x0, int y0, int x1, int y1, const RGBColor &colour, int pen);
     /* an image the caller keeps and frees after FlushAll, stretched to the place by the nearest pixel */
     void ImageDevice(PlatImage *image, float left, float top, float width, float height, Blit mode);
     void PictureDevice(const Image_t *pic, const PlatRect &place, Blit mode);

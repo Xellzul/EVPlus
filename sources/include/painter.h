@@ -125,6 +125,10 @@ public:
        inside the radius, or filled */
     void RingDevice(int x, int y, float radius, float pen, const RGBColor &colour);
     void DiscDevice(int x, int y, float radius, const RGBColor &colour);
+    /* hard edged, as Oval and Line draw: a circle centred in the device rect, radius half its height, a ring `pen'
+       wide; a line of pen-wide blocks at each device step, the last step left out */
+    void OvalDevice(const Rect &device, const RGBColor &colour, int pen);
+    void LineStepsDevice(int x0, int y0, int x1, int y1, const RGBColor &colour, int pen);
     /* stretched to the place: a picture as Picture stretches it, an icon as Icon does */
     void PictureDevice(PicHandle pic, const PlatRect &place, Blit mode);
     void IconDevice(CIconHandle icon, const PlatRect &place);

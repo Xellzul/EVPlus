@@ -747,30 +747,8 @@ void Canvas::AddSteps(int dx0, int dy0, int dx1, int dy1, int blockW, int blockH
 void Canvas::Oval(const Rect &r, const RGBColor &colour, short width)
 {
     Mapping map(port->pix);
-    Rect d = map.DeviceRect(r);
-    double cx = (d.left + d.right) / 2.0;
-    double cy = (d.top + d.bottom) / 2.0;
-    double radius = (d.bottom - d.top) / 2.0;
-    double inner = width < 0 ? -1 : radius - Scaled::DevicePen(width, map.ScaleY());
 
-    for (int y = (int)floor(cy - radius); y <= (int)ceil(cy + radius); y++) {
-        int last = (int)ceil(cx + radius);
-        int start = 0;
-        bool inside = false;
-        for (int x = (int)floor(cx - radius); x <= last; x++) {
-            double dx = x + 0.5 - cx;
-            double dy = y + 0.5 - cy;
-            double d2 = dx * dx + dy * dy;
-            bool on = d2 <= radius * radius && (inner < 0 || d2 > inner * inner);
-            if (on && !inside)
-                start = x;
-            else if (!on && inside)
-                AddFill(start, y, x, y + 1, colour, 255);
-            inside = on;
-        }
-        if (inside)
-            AddFill(start, y, last + 1, y + 1, colour, 255);
-    }
+    OvalDevice(map.DeviceRect(r), colour, width < 0 ? -1 : Scaled::DevicePen(width, map.ScaleY()));
 }
 
 /* -- in device pixels ---------------------------------------------------------------------------------------- */
@@ -901,6 +879,46 @@ void Canvas::LineDevice(float x0, float y0, float x1, float y1, const RGBColor &
     }
     if (count > 0)
         AddTriangles(corners, count, colour);
+}
+
+void Canvas::OvalDevice(const Rect &d, const RGBColor &colour, int pen)
+{
+    double cx = (d.left + d.right) / 2.0;
+    double cy = (d.top + d.bottom) / 2.0;
+    double radius = (d.bottom - d.top) / 2.0;
+    double inner = pen < 0 ? -1 : radius - pen;
+
+    for (int y = (int)floor(cy - radius); y <= (int)ceil(cy + radius); y++) {
+        int last = (int)ceil(cx + radius);
+        int start = 0;
+        bool inside = false;
+        for (int x = (int)floor(cx - radius); x <= last; x++) {
+            double dx = x + 0.5 - cx;
+            double dy = y + 0.5 - cy;
+            double d2 = dx * dx + dy * dy;
+            bool on = d2 <= radius * radius && (inner < 0 || d2 > inner * inner);
+            if (on && !inside)
+                start = x;
+            else if (!on && inside)
+                AddFill(start, y, x, y + 1, colour, 255);
+            inside = on;
+        }
+        if (inside)
+            AddFill(start, y, last + 1, y + 1, colour, 255);
+    }
+}
+
+void Canvas::LineStepsDevice(int x0, int y0, int x1, int y1, const RGBColor &colour, int pen)
+{
+    if (x0 > x1)
+        x0--;
+    else if (x0 != x1)
+        x1--;
+    if (y0 > y1)
+        y0--;
+    else if (y0 != y1)
+        y1--;
+    AddSteps(x0, y0, x1, y1, pen, pen, colour);
 }
 
 void Canvas::RoundDevice(int x, int y, float radius, float pen, const RGBColor &colour)
@@ -1040,43 +1058,28 @@ void Canvas::Compose(const uint32_t *pixels, int stride, const Rect &place)
     }
 }
 
-/* tiles from the rect's corner, cut at its far edges; on a scaled port put together and stretched as one */
+/* tiles from the rect's corner, cut at its far edges, scaled with the port by the nearest pixel; none while a
+   composition is open */
 void Canvas::Pattern(const Rect &r, const Image_t *pattern)
 {
     Mapping map(port->pix);
 
-    if (pattern == NULL || pattern->Width == 0 || pattern->Height == 0 || Width(r) <= 0 || Height(r) <= 0)
+    if (pattern == NULL || pattern->Width == 0 || pattern->Height == 0 || Width(r) <= 0 || Height(r) <= 0 || composing)
         return;
-    if (!map.Scaled()) {
-        PlatImage *image = Art::Pattern(pattern);
-        Rect d = map.DeviceRect(r);
-        if (image == NULL)
-            return;
-        PlatDraw &tiles = Add(kPlatDrawTiled, kPlatBlendCopy);
-        tiles.image = image;
-        tiles.x = d.left;
-        tiles.y = d.top;
-        tiles.w = (float)Width(d);
-        tiles.h = (float)Height(d);
-        tiles.tileX = d.left;
-        tiles.tileY = d.top;
+    PlatImage *image = Art::Pattern(pattern);
+    Rect d = map.DeviceRect(r);
+    if (image == NULL)
         return;
-    }
-    if (!Art::Pixels(pattern, false, whole))
-        return;
-    bool own = BeginComposition(r);
-    if (!composing)
-        return;
-    for (int y = r.top; y < r.bottom; y += pattern->Height) {
-        for (int x = r.left; x < r.right; x += pattern->Width) {
-            Rect tile;
-            SetRect(&tile, x, y, std::min(x + (int)pattern->Width, (int)r.right),
-                    std::min(y + (int)pattern->Height, (int)r.bottom));
-            Compose(whole.data(), pattern->Width, tile);
-        }
-    }
-    if (own)
-        EndComposition();
+    PlatDraw &tiles = Add(kPlatDrawTiled, kPlatBlendCopy);
+    tiles.image = image;
+    tiles.x = d.left;
+    tiles.y = d.top;
+    tiles.w = (float)Width(d);
+    tiles.h = (float)Height(d);
+    tiles.tileX = d.left;
+    tiles.tileY = d.top;
+    if (map.Scaled())
+        tiles.tileScale = (float)map.ScaleX();
 }
 
 void Canvas::Picture(const Image_t *pic, const Rect &dst)

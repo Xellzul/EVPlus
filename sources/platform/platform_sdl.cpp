@@ -1537,7 +1537,20 @@ static void RenderTiled(SDL_Texture *texture, const PlatDraw &d, const DrawSink 
     laid.w = SDL_ceilf((d.x + d.w - laid.x) / tileW) * tileW;
     laid.h = SDL_ceilf((d.y + d.h - laid.y) / tileH) * tileH;
     SDL_SetRenderClipRect(gRenderer, &area);
-    SDL_RenderTextureTiled(gRenderer, texture, &tile, scale, &laid);
+    if (scale != 1.0f && !PlatVideoSubPixelTriangles()) {
+        /* SDL's software renderer cuts each scaled tile to whole pixels and leaves gaps: tiles on whole-pixel edges */
+        for (float y = 0; y < laid.h; y += tileH) {
+            float top = SDL_roundf(laid.y + y);
+            float bottom = SDL_roundf(laid.y + y + tileH);
+            for (float x = 0; x < laid.w; x += tileW) {
+                float left = SDL_roundf(laid.x + x);
+                SDL_FRect place = { left, top, SDL_roundf(laid.x + x + tileW) - left, bottom - top };
+                SDL_RenderTexture(gRenderer, texture, &tile, &place);
+            }
+        }
+    } else {
+        SDL_RenderTextureTiled(gRenderer, texture, &tile, scale, &laid);
+    }
     SDL_SetRenderClipRect(gRenderer, sink.clip);
 }
 
