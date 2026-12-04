@@ -13,196 +13,256 @@
 #define kRadarRect          0
 #define kRadarScale         0.03125     /* 1/32: system units to radar pixels */
 #define kRadarStaticFrames  10
-#define kRadarArrowDist     7000000.0   /* draw the departure arrow past this */
+#define kRadarArrowDist     7000000.0   /* draw the departure arrow past this squared distance */
+
+namespace {
+
+/* one draw of the radar: the box on the load page, its centre, the player's scanners */
+class Radar {
+public:
+    Radar(UI::Painter &load, Boolean iff, Boolean density);
+
+    void Static();
+    void Background();
+    void Spobs();
+    void Ships();
+    void Player();
+    void DepartureArrow();
+    void Show();
+
+private:
+    short PlaceX(double dx) const;
+    short PlaceY(double dy) const;
+    RGBColor SpobInk(SpobRecord *spob) const;
+    RGBColor ShipInk(short ship) const;
+    static short SpobRadius(SpobRecord *spob);
+    static bool ShipVisible(short ship);
+    void Block(Rect blip, short radius, const RGBColor &ink, bool round);
+
+    UI::Painter &load;
+    Rect src;           /* in the status bar's picture */
+    Rect box;           /* on the load page */
+    int32_t cx;
+    int32_t cy;
+    Boolean iff;
+    Boolean density;
+};
+
+Radar::Radar(UI::Painter &load, Boolean iff, Boolean density) : load(load), iff(iff), density(density)
+{
+    src = statusOffRect[kRadarRect];
+    box = src;
+    OffsetRect(&box, GetCWindowPortRect(gWind)->right - kStatusBarWidth, 0);
+    cx = (box.left + box.right) * 0.5;
+    cy = (box.top + box.bottom) * 0.5;
+}
+
+/* a jamming frame; one Rand call each draw */
+void Radar::Static()
+{
+    int32_t frame = Rand(kRadarStaticFrames);
+
+    if (staticPat[frame] != NULL)
+        load.Pattern(box, (PixPatHandle)staticPat[frame]);
+}
+
+/* black under IFF, else the status bar's picture */
+void Radar::Background()
+{
+    if (iff != 0)
+        load.Fill(box, UI::kBlack);
+    else
+        load.Copy(UI::Surface(statusOffPort), src, box);
+}
+
+/* the radar column / row of an offset from the player in system units; double keeps the offset as computed */
+short Radar::PlaceX(double dx) const
+{
+    return cx + (int32_t)dx * kRadarScale;
+}
+
+short Radar::PlaceY(double dy) const
+{
+    return cy + (int32_t)dy * kRadarScale;
+}
+
+RGBColor Radar::SpobInk(SpobRecord *spob) const
+{
+    RGBColor color;
+
+    if (iff == 0)
+        return *radarStatusColor[0];
+    ColorCodeStellar(spob, &color);
+    return color;
+}
+
+/* the targeted ship blinks: light grey / bright on every other radar tick */
+RGBColor Radar::ShipInk(short ship) const
+{
+    RGBColor color;
+
+    if (shipData[0].targetShip == ship && radarCount != 0)
+        return iff != 0 ? rgbLightGrey : *radarStatusColor[1];
+    if (iff == 0)
+        return *radarStatusColor[0];
+    ColorCodeShip(&shipData[ship], &color);
+    return color;
+}
+
+/* 1, 2 or 3 by the width of the spob's sprite (32 without one) */
+short Radar::SpobRadius(SpobRecord *spob)
+{
+    short size = 0x20;
+
+    if (masterStellarSprite[spob->type] != NULL && masterStellarSprite[spob->type]->frameArray != NULL)
+        size = GetSpriteXSize(masterStellarSprite[spob->type]);
+    if (size >= 200)
+        return 3;
+    if (size >= 90)
+        return 2;
+    return 1;
+}
+
+/* cloaked ships show if their cloak leaves them on radar or the player sees cloaked ships */
+bool Radar::ShipVisible(short ship)
+{
+    if (shipData[ship].IsCloaked() == 0)
+        return true;
+    return shipData[ship].CloakVisibleOnRadar() != 0 || shipData[0].seesCloaked[1] == 1;
+}
+
+/* the point blip grown by radius each way, cut to the box: framed, or an oval */
+void Radar::Block(Rect blip, short radius, const RGBColor &ink, bool round)
+{
+    InsetRect(&blip, -radius, -radius);
+    if (!SectRect(&blip, &box, &blip))
+        return;
+    if (round)
+        load.Oval(blip, ink);
+    else
+        load.Frame(blip, ink);
+}
+
+/* the system's nav-default spobs: stations and gates framed, planets as ovals sized by their sprite */
+void Radar::Spobs()
+{
+    Rect blip;
+    short stellar;
+
+    for (int32_t i = 0; i < kNavSlots; i++) {
+        stellar = systemData[shipData[0].curSystem].navDefault[i];
+        if (stellar == -1)
+            continue;
+        SpobRecord *spob = &stellarData[stellar];
+        blip.left = blip.right = PlaceX(spob->pos.h - shipData[0].pos.x);
+        blip.top = blip.bottom = PlaceY(spob->pos.v - shipData[0].pos.y);
+        RGBColor ink = SpobInk(spob);
+        if ((spob->flags & kSpobIsStation) != 0 || (spob->flags2 & kSpobGateOrWormhole) != 0)
+            Block(blip, 1, ink, false);
+        else
+            Block(blip, SpobRadius(spob), ink, true);
+    }
+}
+
+/* other ships in the system: heavy ones framed under a density scanner, the rest one pixel */
+void Radar::Ships()
+{
+    Rect blip;
+
+    for (short i = 1; i < kMaxShips; i++) {
+        if (shipData[i].active == 0 || shipData[i].curSystem != shipData[0].curSystem || !ShipVisible(i))
+            continue;
+        blip.left = blip.right = PlaceX(shipData[i].pos.x - shipData[0].pos.x);
+        blip.top = blip.bottom = PlaceY(shipData[i].pos.y - shipData[0].pos.y);
+        RGBColor ink = ShipInk(i);
+        if (density != 0 && shipClass[shipData[i].type].mass >= 100)
+            Block(blip, 1, ink, false);
+        else if (blip.left >= box.left && blip.left <= box.right && blip.top >= box.top && blip.top <= box.bottom)
+            load.Line(blip.left, blip.top, blip.left, blip.top, ink);
+    }
+}
+
+/* the player's dot in the centre */
+void Radar::Player()
+{
+    RGBColor color;
+
+    if (iff != 0)
+        ColorCodeShip(shipData, &color);
+    else
+        color = *radarStatusColor[1];
+    load.Line(cx, cy, cx, cy, color);
+}
+
+/* on every other radar tick, far from the system's centre, with nav-default spobs and no jump targeted: an arrow
+   toward the centre */
+void Radar::DepartureArrow()
+{
+    FloatPoint tip;
+    FloatPoint barb;
+    int32_t links = 0;
+    int32_t angle;
+
+    if (radarCount == 0 || shipData[0].navTargetKind == kNavTargetLink)
+        return;
+    for (int32_t i = 0; i < kNavSlots; i++) {
+        if (systemData[shipData[0].curSystem].navDefault[i] != -1)
+            links++;
+    }
+    if (links <= 0)
+        return;
+    tip.x = tip.y = 0.0f;
+    if (!(XYFloatSquaredDist(&shipData[0].pos, &tip) > kRadarArrowDist))
+        return;
+    angle = CalcInterceptAngle(&shipData[0].pos, &tip);
+    RGBColor ink = *radarStatusColor[0];
+    tip.x = barb.x = cx;
+    tip.y = barb.y = cy;
+    Accel(angle, 25.0f, &tip);
+    Accel(angle, 50.0f, &barb);
+    load.Line(tip.x, tip.y, barb.x, barb.y, ink);
+    tip = barb;
+    Accel((angle + 0x87), 6.0f, &tip);
+    load.Line(barb.x, barb.y, tip.x, tip.y, ink);
+    tip = barb;
+    Accel((angle - 0x87), 6.0f, &tip);
+    load.Line(barb.x, barb.y, tip.x, tip.y, ink);
+}
+
+void Radar::Show()
+{
+    if (preventStatusCopy == 0)
+        UI::Painter(UI::Surface::Screen()).Copy(UI::Surface::Load(), box, box);
+}
+
+} // namespace
 
 // FUNCTION: EVNOVA 0x0045d600
 // MAC: _DrawStatusRadar i386 0x000496e0 ppc 0x000520ec
 void DrawStatusRadar(Boolean highlight)
 {
-    Rect dstRect;
-    Rect srcRect;
-    Rect blipRect;
-    FloatPoint tip;
-    FloatPoint barb;
-    RGBColor color;
-    RGBColor ink;
-    int32_t cx;
-    int32_t cy;
-    Boolean hasIFF;
-    Boolean hasDensity;
-    Boolean visible;
-    Boolean isStatic;
-    int32_t i;
-    int32_t stellar;
-    int32_t size;
-    int32_t angle;
-    int32_t links;
-
     if (statusOffRect[kRadarRect].left >= statusOffRect[kRadarRect].right ||
         statusOffRect[kRadarRect].top >= statusOffRect[kRadarRect].bottom)
         return;
     if (playerIsLanded)
         highlight = 1;
-    hasIFF = shipData->HasIFF();
-    hasDensity = shipData->HasDensityScanner();
+    Boolean iff = shipData->HasIFF();
+    Boolean density = shipData->HasDensityScanner();
     UI::Painter load(UI::Surface::Load());
+    Radar radar(load, iff, density);
 
-    srcRect = statusOffRect[kRadarRect];
-    dstRect = srcRect;
-    OffsetRect(&dstRect, GetCWindowPortRect(gWind)->right - kStatusBarWidth, 0);
-    isStatic = highlight == 0 && interferenceThisFrame != 0;
-    if (isStatic) {
-        cx = Rand(kRadarStaticFrames);
-        if (staticPat[cx] != NULL)
-            load.Pattern(dstRect, (PixPatHandle)staticPat[cx]);
+    // BUG (all versions): under static the exe draws the player dot and arrow at cx = the pattern index, cy unset
+    // (off the radar); skipped here
+    if (highlight == 0 && interferenceThisFrame != 0) {
+        radar.Static();
     } else {
-        if (hasIFF != 0)
-            load.Fill(dstRect, UI::kBlack);
-        else
-            load.Copy(UI::Surface(statusOffPort), srcRect, dstRect);
-        cx = (dstRect.left + dstRect.right) * 0.5;
-        cy = (dstRect.top + dstRect.bottom) * 0.5;
+        radar.Background();
         if (highlight == 0) {
-            for (i = 0; i < kNavSlots; i++) {
-                stellar = systemData[shipData[0].curSystem].navDefault[i];
-                if (stellar != -1) {
-                    blipRect.left = blipRect.right =
-                        (cx + (int32_t)(stellarData[stellar].pos.h -
-                                     shipData[0].pos.x) * kRadarScale);
-                    blipRect.top = blipRect.bottom =
-                        (cy + (int32_t)(stellarData[stellar].pos.v -
-                                     shipData[0].pos.y) * kRadarScale);
-                    if ((stellarData[stellar].flags & kSpobIsStation) != 0 ||
-                        (stellarData[stellar].flags2 & kSpobGateOrWormhole) != 0) {
-                        if (hasIFF != 0) {
-                            ColorCodeStellar(&stellarData[stellar], &color);
-                            ink = color;
-                        } else {
-                            ink = *radarStatusColor[0];
-                        }
-                        InsetRect(&blipRect, -1, -1);
-                        SectRect(&blipRect, &dstRect, &blipRect);
-                        if (blipRect.left != 0 || blipRect.top != 0 ||
-                            blipRect.left != 0 || blipRect.right != 0)
-                            load.Frame(blipRect, ink);
-                    } else {
-                        if (hasIFF != 0) {
-                            ColorCodeStellar(&stellarData[stellar], &color);
-                            ink = color;
-                        } else {
-                            ink = *radarStatusColor[0];
-                        }
-                        size = 0x20;
-                        if (masterStellarSprite[stellarData[stellar].type] != NULL &&
-                            masterStellarSprite[stellarData[stellar].type]->frameArray != NULL)
-                            size = GetSpriteXSize(masterStellarSprite[stellarData[stellar].type]);
-                        if (size >= 200)
-                            InsetRect(&blipRect, -3, -3);
-                        else if (size >= 90)
-                            InsetRect(&blipRect, -2, -2);
-                        else
-                            InsetRect(&blipRect, -1, -1);
-                        SectRect(&blipRect, &dstRect, &blipRect);
-                        if (blipRect.left != 0 || blipRect.top != 0 ||
-                            blipRect.left != 0 || blipRect.right != 0)
-                            load.Oval(blipRect, ink);
-                    }
-                }
-            }
-            for (i = 1; i < kMaxShips; i++) {
-                if (shipData[i].active != 0 &&
-                    shipData[i].curSystem == shipData[0].curSystem) {
-                    if (shipData[i].IsCloaked() != 0) {
-                        if (shipData[i].CloakVisibleOnRadar() != 0 ||
-                            shipData[0].seesCloaked[1] == 1)
-                            visible = 1;
-                        else
-                            visible = 0;
-                    } else
-                        visible = 1;
-                    if (visible) {
-                        blipRect.left = blipRect.right =
-                            (cx + (int32_t)(shipData[i].pos.x -
-                                         shipData[0].pos.x) * kRadarScale);
-                        blipRect.top = blipRect.bottom =
-                            (cy + (int32_t)(shipData[i].pos.y -
-                                         shipData[0].pos.y) * kRadarScale);
-                        if (shipData[0].targetShip == i) {
-                            if (radarCount != 0) {
-                                if (hasIFF != 0) {
-                                    ink = rgbLightGrey;
-                                } else {
-                                    ink = *radarStatusColor[1];
-                                }
-                            } else if (hasIFF != 0) {
-                                ColorCodeShip(&shipData[i], &color);
-                                ink = color;
-                            } else {
-                                ink = *radarStatusColor[0];
-                            }
-                        } else if (hasIFF != 0) {
-                            ColorCodeShip(&shipData[i], &color);
-                            ink = color;
-                        } else {
-                            ink = *radarStatusColor[0];
-                        }
-                        if (hasDensity != 0 &&
-                            shipClass[shipData[i].type].mass >= 100) {
-                            InsetRect(&blipRect, -1, -1);
-                            SectRect(&blipRect, &dstRect, &blipRect);
-                            if (blipRect.left != 0 || blipRect.top != 0 ||
-                                blipRect.left != 0 || blipRect.right != 0)
-                                load.Frame(blipRect, ink);
-                        } else {
-                            if (blipRect.left >= dstRect.left &&
-                                blipRect.left <= dstRect.right &&
-                                blipRect.top >= dstRect.top &&
-                                blipRect.top <= dstRect.bottom) {
-                                load.Line(blipRect.left, blipRect.top, blipRect.left, blipRect.top, ink);
-                            }
-                        }
-                    }
-                }
-            }
+            radar.Spobs();
+            radar.Ships();
         }
+        radar.Player();
+        radar.DepartureArrow();
     }
-    // BUG (all versions): static leaves cy unset, cx the pattern index; dot and arrow skipped (exe draws them off the radar)
-    if (!isStatic) {
-        if (hasIFF != 0) {
-            ColorCodeShip(shipData, &color);
-            ink = color;
-        } else {
-            ink = *radarStatusColor[1];
-        }
-        load.Line(cx, cy, cx, cy, ink);
-        if (radarCount != 0 && shipData[0].navTargetKind != 3) {
-            links = 0;
-            for (i = 0; i < kNavSlots; i++) {
-                if (systemData[shipData[0].curSystem].navDefault[i] != -1)
-                    links++;
-            }
-            if (links > 0) {
-                tip.x = tip.y = 0.0f;
-                if (XYFloatSquaredDist(&shipData[0].pos, &tip) > kRadarArrowDist) {
-                    angle = CalcInterceptAngle(&shipData[0].pos, &tip);
-                    tip.x = barb.x = cx;
-                    tip.y = barb.y = cy;
-                    Accel(angle, 25.0f, &tip);
-                    Accel(angle, 50.0f, &barb);
-                    ink = *radarStatusColor[0];
-                    load.Line(tip.x, tip.y, barb.x, barb.y, ink);
-                    tip.x = barb.x;
-                    tip.y = barb.y;
-                    Accel((angle + 0x87), 6.0f, &tip);
-                    load.Line(barb.x, barb.y, tip.x, tip.y, ink);
-                    tip.x = barb.x;
-                    tip.y = barb.y;
-                    Accel((angle - 0x87), 6.0f, &tip);
-                    load.Line(barb.x, barb.y, tip.x, tip.y, ink);
-                }
-            }
-        }
-    }
-    if (preventStatusCopy == 0)
-        UI::Painter(UI::Surface::Screen()).Copy(UI::Surface::Load(), dstRect, dstRect);
+    radar.Show();
 }
