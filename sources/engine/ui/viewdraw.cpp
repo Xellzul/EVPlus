@@ -163,11 +163,13 @@ void BlendDraws(PlatImage *image, const SpriteBlend &blend, const Rect &place, s
     if (own < kLevels) {
         PlatDraw &tint = AddDraw(list, kPlatDrawSilhouette, kPlatBlendAdd, image);
         Place(tint, place);
-        /* the tint colour scaled and rounded down per channel as in the 16-bit blend, so at full tint it
-           matches the system's background exactly */
-        tint.color = (uint16_t)(Pixel::ScalePair(blend.biasColor, kLevels - own) & 0x7fff);
+        /* the tint's share by the same steps as the sprite's, not rounded to 5 bits, so a sprite fades
+           steadily from its own colours to the tint as murk deepens (a painted channel to its share of the
+           tint); all of it where the sprite's is nothing */
+        tint.color = (uint16_t)(blend.biasColor & 0x7fff);
+        uint32_t share = own <= 1 ? kLevels : kLevels - own;
         for (int c = 0; c < 3; c++)
-            tint.mod[c] = Weight(weights[c]);
+            tint.mod[c] = Weight2(weights[c] * share);
     }
     uint32_t over[3] = { Field(blend.overR, 10), Field(blend.overG, 5), Field(blend.overB, 0) };
     if (over[0] != 0 || over[1] != 0 || over[2] != 0) {

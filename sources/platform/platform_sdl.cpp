@@ -1593,8 +1593,9 @@ static void RenderDraw(const PlatDraw &d, const DrawSink &sink, std::vector<SDL_
         if (texture == NULL)
             return;
         argb = DrawColor(d);
-        SetDrawColorMod(texture, d, ((argb >> 16) & 0xff) * d.mod[0] / 255, ((argb >> 8) & 0xff) * d.mod[1] / 255,
-                        (argb & 0xff) * d.mod[2] / 255);
+        /* rounded to nearest, as the fills are */
+        SetDrawColorMod(texture, d, (((argb >> 16) & 0xff) * d.mod[0] + 127) / 255,
+                        (((argb >> 8) & 0xff) * d.mod[1] + 127) / 255, ((argb & 0xff) * d.mod[2] + 127) / 255);
         SDL_RenderTexture(gRenderer, texture, from, &rect);
         break;
     case kPlatDrawFill:

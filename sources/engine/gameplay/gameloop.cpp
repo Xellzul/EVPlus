@@ -16,6 +16,7 @@
 #include "gameutil.h"
 #include "text.h"
 #include "platform.h"
+#include "pixel.h"
 #include "viewdraw.h"
 #include "gamerules.h"
 #include "shipactions.h"
@@ -4132,7 +4133,10 @@ void HandleSpriteMurkiness(short x, short y, SpriteRec *sprite)
     if (fade < 0)
         fade = 0;
     sprite->tintMode = fade;
-    sprite->tintColor = systemData[shipData->curSystem].mapPixel;
+    /* the original blend's own tint pixel; the GPU blend fades to the background's exact colour, so an
+       unpainted sprite lost in murk is lost in the background */
+    const SystRecord &system = systemData[shipData->curSystem];
+    sprite->tintColor = PlatVideoOrBlend() ? system.mapPixel : Pixel::FromColor(system.rgb);
 }
 
 /* floatingMapFrame/floatingEscortMenuFrame are new (name invented) - a per-strip

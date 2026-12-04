@@ -64,10 +64,6 @@ constexpr uint32_t kBluePair = 0x001f001f;
 constexpr uint32_t ScaleRedPair(uint32_t c, uint32_t k) { return ((c & kRedPair) >> 5) * k & kRedPair; }
 constexpr uint32_t ScaleGreenPair(uint32_t c, uint32_t k) { return (c & kGreenPair) * k >> 5 & kGreenPair; }
 constexpr uint32_t ScaleBluePair(uint32_t c, uint32_t k) { return (c & kBluePair) * k >> 5 & kBluePair; }
-constexpr uint32_t ScalePair(uint32_t c, uint32_t k)
-{
-    return ScaleRedPair(c, k) | ScaleGreenPair(c, k) | ScaleBluePair(c, k);
-}
 
 /* Two packed pixels added per channel, each channel clamped at 31: how a sprite's part and the screen's
    combine, as a GPU's additive blend does (the original ORed them). */
