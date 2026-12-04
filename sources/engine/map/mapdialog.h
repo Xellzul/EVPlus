@@ -11,9 +11,6 @@ constexpr short kMapClearRouteItem = 8;
 constexpr short kMapBordersItem = 9;
 constexpr short kMapSearchItem = 10;
 
-/* the map dialog's update proc: the whole dialog redrawn */
-void MapDialogUpdate(void);
-
 /* hypergate mode: the gate's destinations into list (room for kSpobHyperLinks), each active system once, in the gate's
    order; returns their count, 0 outside hypergate mode */
 short GateDestinations(short *list);

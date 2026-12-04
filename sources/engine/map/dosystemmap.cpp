@@ -4,15 +4,12 @@
 #include <algorithm>
 #include "ships.h"
 #include "game.h"
-#include "gameutil.h"
 #include "player.h"
 #include "render.h"
 #include "sound.h"
 #include "stellar.h"
 #include "gamedialog.h"
-#include "space.h"
 #include "buttons.h"
-#include "text.h"
 #include "painter.h"
 #include "textlayout.h"
 #include "hyperroute.h"
@@ -20,7 +17,6 @@
 #include "mapdialog.h"
 #include "mapinfopanel.h"
 #include "mappainter.h"
-#include "mapview.h"
 
 double mapZoom = 0.5625;
 double floatingMapZoom = 0.5625;
@@ -98,7 +94,7 @@ void MapDialog::Run()
     ShowTheCursor();
     MapDialog *previous = current;
     current = this;
-    dialog.Open(kMapDlogID, MapDialogUpdate, Filter, &mapDialog);
+    dialog.Open(kMapDlogID, Update, Filter, &mapDialog);
     if (!dialog.IsOpen()) {
         current = previous;
         return;
@@ -137,7 +133,7 @@ void MapDialog::Run()
     RevealGateDestinations();
     BuildBorders();
     RedrawDialog(mapDialog);
-    MapDialogUpdate();
+    Update();
     Loop();
     short halfW = (GetDialogPortRect(mapDialog)->right - GetDialogPortRect(mapDialog)->left) / 2;
     short halfH = (GetDialogPortRect(mapDialog)->bottom - GetDialogPortRect(mapDialog)->top) / 2;
@@ -264,7 +260,7 @@ void MapDialog::ClearRoute()
     InvalDialogItem(mapDialog, kMapPictItem);
     InvalDialogItem(mapDialog, kMapRouteItem);
     InvalDialogItem(mapDialog, kMapClearRouteItem);
-    MapDialogUpdate();
+    Update();
     if (portDialog == NULL || playerIsLanded == 0)  /* landed: the target is the planet, restored on close */
         shipData->targetStellar = -1;
     statusRedraw[kRedrawNav] = 1;
@@ -446,7 +442,7 @@ void MapDialog::Drag()
     MouseFlushWheel();      /* no zoom from notches turned during the drag */
     DevicePoint end = view.Origin();
     if (end.x != start.x || end.y != start.y)
-        MapDialogUpdate();
+        Update();
 }
 
 /* which zoom buttons are lit */
@@ -468,7 +464,7 @@ Boolean MapDialog::Filter(DialogPtr dlg, const DialogEvent &event, short *itemHi
             *itemHit = kMapPictItem;
             return 1;
         }
-        MapDialogUpdate();
+        Update();
         return ButtonItemHit(MapButtons().Track(pt), kMapSlotItems, itemHit);
     }
     if (event.what == DialogInput::Idle) {
@@ -612,7 +608,6 @@ void MapDialog::Draw()
     if (mapBackgroundPic != NULL)
         load.Picture(mapBackgroundPic, *GetDialogPortRect(mapDialog));
     UpdateZoomFlags();
-    MapButtons().Draw(load, -1);
     DrawMap(load);
     MapInfoPanel(load).Draw();
     MapButtons().Draw(load, -1);
@@ -639,9 +634,4 @@ void MapDialog::DrawMap(UI::Painter &load)
 void DoSystemMap(void)
 {
     MapDialog().Run();
-}
-
-void MapDialogUpdate(void)
-{
-    MapDialog::Update();
 }

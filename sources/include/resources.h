@@ -800,8 +800,6 @@ typedef struct PersRecord {
 
 typedef struct SystRecord {
     MapScroll pos;
-    short influenceX;
-    short influenceY;
     short govt;
     short links[16];
     short navDefault[16];

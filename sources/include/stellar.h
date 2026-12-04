@@ -8,7 +8,6 @@
 /* the stellar the player is docked at, or landed on */
 extern SpobRecord *dockedPort;
 
-extern void CompactHyperRoute(void);
 extern void AutoSetExploration(short sys, short maxDepth, short level);
 extern short CalcPortDemand(short commodity, uint32_t flags);
 extern void SpoolNextHyperRouteDest(void);

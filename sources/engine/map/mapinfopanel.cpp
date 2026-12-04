@@ -1,9 +1,7 @@
 /* mapinfopanel.cpp -- the map dialog's text panels: the selected system and the route */
 
 #include "game.h"
-#include "gameutil.h"
 #include "player.h"
-#include "render.h"
 #include "stellar.h"
 #include "gamedialog.h"
 #include "space.h"
@@ -496,10 +494,10 @@ void MapInfoPanel::Services(short sel, const Rect &route, short goodsExtra)
         }
         return;
     }
-    /* None Available at explore level 2; else <Unknown> when there are services or the system was seen */
+    /* None Available at explore level 2; else <Unknown> (only seen systems get here) */
     if (count == 0 && explored)
         load.Text(route.left + kValueLeft, v, IndStringRaw(kGameStrList, kStrNoServices), White());
-    else if (count > 0 || systemData[sel].exploreLevel >= 1)
+    else
         load.Text(route.left + kValueLeft, v, IndStringRaw(kGameStrList, kStrUnknown), White());
 }
 

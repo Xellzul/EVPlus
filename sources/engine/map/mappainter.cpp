@@ -2,10 +2,8 @@
 
 #include <algorithm>
 #include <math.h>
-#include "ships.h"
 #include "game.h"
 #include "gameutil.h"
-#include "player.h"
 #include "render.h"
 #include "stellar.h"
 #include "gamedialog.h"

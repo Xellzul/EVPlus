@@ -120,13 +120,13 @@ public:
     };
 
     /* `width' device pixels wide, the pen hanging right of and under the points, both ends drawn, edges feathered */
-    void LineDevice(float x0, float y0, float x1, float y1, const RGBColor &colour, float width = 1);
+    void LineDevice(float x0, float y0, float x1, float y1, const RGBColor &colour, float width);
     /* a circle around the device point, radius and pen in device pixels, its edges feathered: a ring `pen' wide
        inside the radius, or filled */
     void RingDevice(int x, int y, float radius, float pen, const RGBColor &colour);
     void DiscDevice(int x, int y, float radius, const RGBColor &colour);
     /* stretched to the place: a picture as Picture stretches it, an icon as Icon does */
-    void PictureDevice(PicHandle pic, const PlatRect &place, Blit mode = Blit::Copy);
+    void PictureDevice(PicHandle pic, const PlatRect &place, Blit mode);
     void IconDevice(CIconHandle icon, const PlatRect &place);
     /* an image the caller keeps and frees after Canvas::FlushAll, stretched by the nearest pixel */
     void ImageDevice(PlatImage *image, float left, float top, float width, float height, Blit mode);

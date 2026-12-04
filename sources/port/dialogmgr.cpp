@@ -8,7 +8,6 @@
 #include "canvas.h"
 #include "uiscale.h"
 #include "platform.h"
-#include "endianswap.h"
 #include "screen.h"
 #include "player.h"
 #include "dialoglayout.h"

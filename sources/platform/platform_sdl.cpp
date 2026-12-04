@@ -3239,11 +3239,6 @@ int main(int argc, char *argv[])
     return GameMain();
 }
 
-int PlatArgCount(void)
-{
-    return gArgCount;
-}
-
 const char *PlatArg(int index)
 {
     return (index >= 0 && index < gArgCount && gArgs[index] != NULL) ? gArgs[index] : "";

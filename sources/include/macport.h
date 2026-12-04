@@ -171,9 +171,6 @@ typedef struct RLEPixelData {
 
 #define ABS(x) (((x)<0) ? (-(x)) : (x))
 
-#define SW_PIXELPTR(frame, x, y) \
-    ((frame)->frameBaseAddr + SW_ROWBYTES(frame, y) + SW_PIXELBYTES(frame, x))
-
 #define SW_MIN(a, b)            ((a) < (b) ? (a) : (b))
 #define SW_MAX(a, b)            ((a) > (b) ? (a) : (b))
 
@@ -293,8 +290,6 @@ extern void IncrementDate(DateTimeRec *date);
 extern char *PtoCstr(unsigned char *str);
 extern unsigned char *CtoPstr(char *str);
 
-#define kBlue555  0x001f
-#define kGreen555 0x03e0
 #define kPictType 0x50494354   /* 'PICT' */
 constexpr uint32_t kDLOGType = 0x444c4f47;     /* 'DLOG' */
 constexpr uint32_t kDITLType = 0x4449544c;     /* 'DITL' */
@@ -303,7 +298,6 @@ constexpr uint32_t kMENUType = 0x4d454e55;     /* 'MENU' */
 #define kSoundType 0x736e6420  /* 'snd ' */
 #define kStringType 0x53545220 /* 'STR ' */
 #define kStringListType 0x53545223UL /* 'STR#' */
-#define kRed555   0x7c00
 
 
 #define shiftKey    0x0200

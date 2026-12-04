@@ -142,7 +142,6 @@ extern void PlatVideoTakeTimes(PlatVideoTimes *times);  /* since the last call *
 extern void PlatDesktopSize(int *width, int *height);
 /* the game's entry (port/winmain.cpp) and its UTF-8 arguments */
 extern int GameMain(void);
-extern int PlatArgCount(void);
 extern const char *PlatArg(int index);                     /* "" past the last */
 
 /* the file or folder the program was started to open: its first argument, or on macOS the file Finder handed it

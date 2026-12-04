@@ -2,8 +2,6 @@
 
 #include "ships.h"
 #include "game.h"
-#include "gameutil.h"
-#include "player.h"
 #include "stellar.h"
 #include "dialogs.h"
 #include "hyperroute.h"
@@ -142,16 +140,12 @@ RouteEdit HyperRoute::Edit(short sys)
     }
 
     /* sys at the last hop's position: that hop goes */
-    if (len > 0) {
-        short last = len - 1;
-        short end = hyperRoute[last];
-        if (end >= 0 && end < kMaxSystems
-            && systemData[sys].pos.h == systemData[end].pos.h
-            && systemData[sys].pos.v == systemData[end].pos.v) {
-            hyperRoute[last] = -1;
-            len--;
-            linked = false;
-        }
+    short end = hyperRoute[len - 1];
+    if (end >= 0 && end < kMaxSystems && systemData[sys].pos.h == systemData[end].pos.h
+        && systemData[sys].pos.v == systemData[end].pos.v) {
+        hyperRoute[len - 1] = -1;
+        len--;
+        linked = false;
     }
     if (!linked)
         return RouteEdit::None;
@@ -162,11 +156,6 @@ RouteEdit HyperRoute::Edit(short sys)
     hyperRoute[len] = sys;
     len++;
     return RouteEdit::Appended;
-}
-
-void CompactHyperRoute(void)
-{
-    HyperRoute::Compact();
 }
 
 void SpoolNextHyperRouteDest(void)
