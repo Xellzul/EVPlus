@@ -70,7 +70,6 @@ void OutfitDialogUpdate(void);
 void PlunderDialogUpdate(void);
 extern void PrefsDialogUpdate(void);
 extern void RandomizeNewsDialog(void);
-extern void CueNextHyperRouteDest(void);
 extern void DrawDialog(DialogPtr dlg);
 extern Point DialogMouse(DialogPtr dlg); /* the mouse in dlg's logical coordinates, read through its drawn pixels */
 extern void DrawDialogs(void);                  /* every visible dialog drawn and shown, the first opened first */

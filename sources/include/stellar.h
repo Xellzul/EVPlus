@@ -10,7 +10,6 @@ extern SpobRecord *dockedPort;
 
 extern void AutoSetExploration(short sys, short maxDepth, short level);
 extern short CalcPortDemand(short commodity, uint32_t flags);
-extern void SpoolNextHyperRouteDest(void);
 extern void DrawMapInFloatingFrame(void);
 extern void ColorCodeShip(ShipObj *ship, RGBColor *color);
 extern void ColorCodeStellar(SpobRecord *spob, RGBColor *color);

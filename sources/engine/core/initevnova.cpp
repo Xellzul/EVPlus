@@ -237,7 +237,6 @@ short localPriceFlux[2];
 short pendingVoiceMsg;
 short pendingVoiceGovt;
 short pendingVoiceParity;
-short hyperRoute[kMaxHyperRoute];
 int32_t playerKills;
 double gSpeedMult;
 DateTimeRec gameTime;

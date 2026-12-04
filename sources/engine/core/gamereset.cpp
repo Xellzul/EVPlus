@@ -10,6 +10,7 @@
 #include "player.h"
 #include "ships.h"
 #include "text.h"
+#include "hyperroute.h"
 
 #define kEscortCount     4
 
@@ -308,8 +309,7 @@ void InitObjects(void)
     for (i = 0; i < kEscortCount; i++)
         playerEscortOrders[i] = -1;
 
-    for (i = 0; i < kMaxHyperRoute; i++)
-        hyperRoute[i] = -1;
+    hyperRoute.Clear();
 
     for (i = 0; i <= kCargoTypes - 1; i++) {
         if (!LoadPluginString(i + kBasePriceStringID, buf))
@@ -475,8 +475,7 @@ void ResetPlayer(Boolean newPilot)
                 shipData->weap[i].ammo = shipClass[shipData->type].weapAmmo[i];
         }
     }
-    for (i = 0; i < kMaxHyperRoute; i++)
-        hyperRoute[i] = -1;
+    hyperRoute.Clear();
     for (i = 0; i < kMaxOutfits; i++) {
         if (newPilot || outfitSystem[i].persistent == 0)
             shipSystems[i] = 0;

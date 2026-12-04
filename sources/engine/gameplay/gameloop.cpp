@@ -20,6 +20,7 @@
 #include "viewdraw.h"
 #include "gamerules.h"
 #include "shipactions.h"
+#include "hyperroute.h"
 
 #define kFullHilite         0x20
 #define kNoHilite           (-32)
@@ -2443,22 +2444,11 @@ void HandleStellarSystemVisibility(void)
     Boolean used[256];
     short i;
     short j;
-    short sys;
     short other;
     short sprID;
     short err;
 
-    for (j = 0; j < kMaxHyperRoute; j++) {
-        i = hyperRoute[j];
-        if (i != -1 && !systemData[i].loaded) {
-            hyperRoute[j] = FindActiveCoLocatedSystem(i);
-            if (hyperRoute[j] == -1) {
-                for (sys = j; sys < kMaxHyperRoute; sys++)
-                    hyperRoute[sys] = -1;
-                break;
-            }
-        }
-    }
+    hyperRoute.RemapUnloaded();
 
     for (i = 0; i < kMaxSystems; i++) {
         if (systemData[i].prepared) {

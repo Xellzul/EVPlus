@@ -75,7 +75,6 @@ private:
 
     static MapDialog *current;
 
-    HyperRoute route;
     Rect box = {};      /* the map picture item's rect */
     MapView view;
     MapBorders borders;
@@ -105,10 +104,8 @@ void MapDialog::Run()
     short savedStellar = shipData->targetStellar;
     if (mapZoom <= 0.0)
         mapZoom = 1.0;
-    HyperRoute::Compact();
-    route.Measure();
     showClearRouteButton = 0;
-    if (hypergateMapMode == 0 && route.HasHops())
+    if (hypergateMapMode == 0 && hyperRoute.HasJumps())
         showClearRouteButton = 1;
     for (short i = 0; i < kMaxNebulae; i++) {
         if (nebulaData[i].loaded != 0 && nebulaData[i].explored != 0) {
@@ -170,9 +167,9 @@ void MapDialog::Finish(short savedStellar, unsigned char savedShow)
     if (portDialog != NULL && playerIsLanded != 0) {
         shipData->targetStellar = savedStellar;
     } else {
-        // BUG (all versions): the route's next hop replaces any target picked in the map
+        // BUG (all versions): the route's next jump replaces any target picked in the map
         if (hypergateMapMode == 0)
-            HyperRoute::Cue();
+            hyperRoute.Cue();
     }
     if (portDialog == NULL && playerIsLanded == 0
         && settings.showMapBorders != savedShow)
@@ -255,7 +252,7 @@ void MapDialog::Zoom(bool out)
 /* Clear Route: redrawn at once; the target is dropped (landed: kept), its kind is kept */
 void MapDialog::ClearRoute()
 {
-    route.Clear();
+    hyperRoute.Clear();
     showClearRouteButton = 0;
     InvalDialogItem(mapDialog, kMapPictItem);
     InvalDialogItem(mapDialog, kMapRouteItem);
@@ -323,10 +320,10 @@ short MapDialog::Pick(DevicePoint mouse, bool *gateDest)
 
         /* an unknown system: only a link of the current system, or with shift of the route's end */
         short prev;
-        if (!ShiftDown() || route.Len() <= 1) {
+        if (!ShiftDown() || !hyperRoute.HasJumps()) {
             prev = shipData->curSystem;
         } else {
-            prev = hyperRoute[route.Len() - 1];
+            prev = hyperRoute.Last();
             if (systemData[prev].pos.h == systemData[sys].pos.h
                 && systemData[prev].pos.v == systemData[sys].pos.v)
                 return sys;
@@ -348,19 +345,17 @@ short MapDialog::Pick(DevicePoint mouse, bool *gateDest)
 }
 
 /* shift-click: the route edited, a beep when full; when sys was appended or the route changed, sys is selected and
-   Clear Route lit while hops are left */
+   Clear Route lit while jumps are left */
 void MapDialog::EditRoute(short sys)
 {
-    short before[kMaxHyperRoute];
-
-    HyperRoute::Compact();    /* Edit's own tidy-up first, so only the edit counts as a change */
-    std::copy(hyperRoute, hyperRoute + kMaxHyperRoute, before);
-    RouteEdit edit = route.Edit(sys);
+    short before = hyperRoute.Count();
+    RouteEdit edit = hyperRoute.Edit(sys);
     if (edit == RouteEdit::Full)
         PlaySound(beepSnd[3], 1, gSoundVolume, gSoundVolume);
-    if (edit != RouteEdit::Appended && std::equal(hyperRoute, hyperRoute + kMaxHyperRoute, before))
+    /* anything but an append only cuts the route */
+    if (edit != RouteEdit::Appended && hyperRoute.Count() == before)
         return;
-    showClearRouteButton = route.HasHops() ? 1 : 0;
+    showClearRouteButton = hyperRoute.HasJumps() ? 1 : 0;
     InvalDialogItem(mapDialog, kMapPictItem);
     InvalDialogItem(mapDialog, kMapRouteItem);
     InvalDialogItem(mapDialog, kMapClearRouteItem);
@@ -496,7 +491,7 @@ bool MapDialog::Key(const DialogEvent &event, short *itemHit)
         else
             TabLink(event);
     } else if (key == 'c') {
-        /* as the button: nothing while it is unlit (no hops, or hypergate mode) */
+        /* as the button: nothing while it is unlit (no jumps, or hypergate mode) */
         if (showClearRouteButton == 0)
             return true;
         *itemHit = kMapClearRouteItem;

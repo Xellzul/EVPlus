@@ -588,7 +588,6 @@ extern char briefingTextPtr[kLongTextSize];
 extern unsigned char playerName[256];
 extern char creditsCString[0x20];
 extern short playerEscortOrders[4];
-extern short hyperRoute[32];
 extern std::string tonString;
 extern std::string tonsString;
 extern std::string lcCargoName[256];

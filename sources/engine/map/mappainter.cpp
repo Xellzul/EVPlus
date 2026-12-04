@@ -14,6 +14,7 @@
 #include "viewscale.h"
 #include "mapdialog.h"
 #include "mappainter.h"
+#include "hyperroute.h"
 
 /* half sizes around a system's anchor, big marks then small: its ring, the current system's dot, the brackets */
 constexpr short kRingBig = 6;
@@ -214,12 +215,15 @@ int MapPainter::RoutePen() const
     return link + 2 * std::max(1, SnapToPixel((kRoutePen * view.ScaleY() - link) / 2));
 }
 
-/* the hyper route in green, under the links */
 void MapPainter::Route()
 {
-    for (short i = 0; i < kMaxHyperRoute - 1; i++) {
-        if (hyperRoute[i] != -1 && hyperRoute[i + 1] != -1)
-            Link(systemData[hyperRoute[i]].pos, systemData[hyperRoute[i + 1]].pos, brightGreen, RoutePen());
+    short from = shipData->curSystem;
+
+    for (short i = 0; i < hyperRoute.Count(); i++) {
+        short to = hyperRoute.At(i);
+        if (systemData[from].pos.h != systemData[to].pos.h || systemData[from].pos.v != systemData[to].pos.v)
+            Link(systemData[from].pos, systemData[to].pos, brightGreen, RoutePen());
+        from = to;
     }
 }
 

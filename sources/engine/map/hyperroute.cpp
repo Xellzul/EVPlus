@@ -1,4 +1,4 @@
-/* hyperroute.cpp -- the hyper route's array operations and the map's shift-click route edit */
+/* hyperroute.cpp -- the player's hyper route and the map's shift-click route edit */
 
 #include "ships.h"
 #include "game.h"
@@ -6,58 +6,24 @@
 #include "dialogs.h"
 #include "hyperroute.h"
 
-namespace {
+HyperRoute hyperRoute;
 
-/* the start and the hops up to the first empty one: 1 with no hops, kMaxHyperRoute when full */
-short FilledLength()
-{
-    for (short i = 1; i < kMaxHyperRoute; i++) {
-        if (hyperRoute[i] == -1)
-            return i;
-    }
-    return kMaxHyperRoute;
-}
-
-} // namespace
-
-// FUNCTION: EVNOVA 0x004a7e80
-// MAC: _CompactHyperRoute i386 0x0000e16a ppc 0x000118c0
-/* drops an empty start; a route without hops becomes empty */
-void HyperRoute::Compact()
-{
-    if (hyperRoute[0] == -1) {
-        for (short i = 0; i < kMaxHyperRoute - 1; i++)
-            hyperRoute[i] = hyperRoute[i + 1];
-        hyperRoute[kMaxHyperRoute - 1] = -1;
-    }
-    if (hyperRoute[1] == -1) {
-        for (short i = 0; i < kMaxHyperRoute; i++)
-            hyperRoute[i] = -1;
-    }
-}
-
-// FUNCTION: EVNOVA 0x004a7fc0
-// MAC: _SpoolNextHyperRouteDest i386 0x00012103 ppc 0x00015adc
-/* after a jump: drops the start when the next hop was reached; a route without a next hop is cleared */
+/* after a jump: drops the next jump when its system was reached */
 void HyperRoute::Spool()
 {
-    short group = hyperRoute[1] != -1 ? FindActiveCoLocatedSystem(hyperRoute[1]) : -1;
-
-    if (group == FindActiveCoLocatedSystem(shipData[0].curSystem)) {
-        hyperRoute[0] = -1;
-        Compact();
-    } else if (hyperRoute[1] == -1) {
-        for (short i = 0; i < kMaxHyperRoute; i++)
-            hyperRoute[i] = -1;
-    }
+    if (count == 0 || FindActiveCoLocatedSystem(systems[0]) != FindActiveCoLocatedSystem(shipData[0].curSystem))
+        return;
+    for (short i = 0; i < count - 1; i++)
+        systems[i] = systems[i + 1];
+    count--;
 }
 
 // FUNCTION: EVNOVA 0x004a8080
 // MAC: _CueNextHyperRouteDest i386 0x0000e2dc ppc 0x00011a9c
-/* targets the link to the route's next hop (targetStellar then holds a link index) */
+/* targets the link to the route's next jump (targetStellar then holds a link index) */
 void HyperRoute::Cue()
 {
-    short sys = hyperRoute[1];
+    short sys = Next();
 
     if (sys == -1)
         return;
@@ -75,54 +41,43 @@ void HyperRoute::Cue()
     }
 }
 
-/* the length as the map opens: up to the first empty hop */
-void HyperRoute::Measure()
-{
-    len = FilledLength();
-}
-
-/* only the current system left */
 void HyperRoute::Clear()
 {
-    for (short i = 1; i < kMaxHyperRoute; i++)
-        hyperRoute[i] = -1;
-    hyperRoute[0] = shipData->curSystem;
-    len = 1;
+    count = 0;
 }
 
-bool HyperRoute::HasHops() const
+/* a jump whose system mission bits have hidden goes to the visible system at the same map spot instead;
+   with none there, the route ends before that jump */
+void HyperRoute::RemapUnloaded()
 {
-    for (short i = 1; i < kMaxHyperRoute; i++) {
-        if (hyperRoute[i] != -1)
-            return true;
+    for (short i = 0; i < count; i++) {
+        if (!systemData[systems[i]].loaded) {
+            systems[i] = FindActiveCoLocatedSystem(systems[i]);
+            if (systems[i] == -1) {
+                count = i;
+                break;
+            }
+        }
     }
-    return false;
 }
 
-/* shift-click on sys: cuts back to its group, drops the last hop at its position, or appends it; Full when it
+/* shift-click on sys: cuts back to its group, drops the last jump at its position, or appends it; Full when it
    would have been appended but the route has no room */
 RouteEdit HyperRoute::Edit(short sys)
 {
-    Compact();
-    if (FindFirstCoLocatedSystem(shipData->curSystem) == FindFirstCoLocatedSystem(sys)) {
-        for (short i = 0; i < kMaxHyperRoute; i++)
-            hyperRoute[i] = -1;
-    }
-    for (short i = 1; i < kMaxHyperRoute; i++) {
-        if (hyperRoute[i] == -1)
-            break;
-        if (FindFirstCoLocatedSystem(hyperRoute[i]) == FindFirstCoLocatedSystem(sys)) {
-            for (short j = i; j < kMaxHyperRoute; j++)
-                hyperRoute[j] = -1;
+    if (FindFirstCoLocatedSystem(shipData->curSystem) == FindFirstCoLocatedSystem(sys))
+        count = 0;
+    for (short i = 0; i < count; i++) {
+        if (FindFirstCoLocatedSystem(systems[i]) == FindFirstCoLocatedSystem(sys)) {
+            count = i;
             break;
         }
     }
-    len = FilledLength();
 
     /* sys must be an active link of the route's end, and the end explored or sys known */
     short prev = shipData->curSystem;
-    if (len > 1) {
-        prev = hyperRoute[len - 1];
+    if (HasJumps()) {
+        prev = Last();
         short active = FindActiveCoLocatedSystem(prev);
         if (active != prev && active != -1)
             prev = active;
@@ -139,31 +94,17 @@ RouteEdit HyperRoute::Edit(short sys)
         }
     }
 
-    /* sys at the last hop's position: that hop goes */
-    short end = hyperRoute[len - 1];
+    /* sys at the last jump's position: that jump goes */
+    short end = count > 0 ? Last() : -1;
     if (end >= 0 && end < kMaxSystems && systemData[sys].pos.h == systemData[end].pos.h
         && systemData[sys].pos.v == systemData[end].pos.v) {
-        hyperRoute[len - 1] = -1;
-        len--;
+        count--;
         linked = false;
     }
     if (!linked)
         return RouteEdit::None;
-    if (len >= kMaxHyperRoute)
+    if (count >= kMaxHyperRoute)
         return RouteEdit::Full;
-    if (hyperRoute[0] == -1)
-        hyperRoute[0] = shipData->curSystem;
-    hyperRoute[len] = sys;
-    len++;
+    systems[count++] = sys;
     return RouteEdit::Appended;
-}
-
-void SpoolNextHyperRouteDest(void)
-{
-    HyperRoute::Spool();
-}
-
-void CueNextHyperRouteDest(void)
-{
-    HyperRoute::Cue();
 }

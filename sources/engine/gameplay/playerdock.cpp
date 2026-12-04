@@ -18,6 +18,7 @@
 #include "viewdraw.h"
 #include "text.h"
 #include "gamerules.h"
+#include "hyperroute.h"
 
 /* The jump, hypergate and wormhole flash: the view white for a moment, black when the Hyperspace Effects
    preference is off. */
@@ -201,9 +202,7 @@ short PlayerEnterHypergate(void)
                 msg += " ";
                 msg += IndString(kGameStrList, 0x31);
             }
-            for (i = 1; i < kMaxHyperRoute; i++)
-                hyperRoute[i] = -1;
-            hyperRoute[0] = shipData->curSystem;
+            hyperRoute.Clear();
             PlaySound(warpOutSnd, 0x32, gSoundVolume, gSoundVolume);
             DisplayComm(msg, 0x168);
             crashlog_print("travelled through hypergate to system ");
@@ -213,9 +212,7 @@ short PlayerEnterHypergate(void)
             crashlog_print(")\n");
             shipData->navTargetKind = -1;
             shipData->targetStellar = -1;
-            hyperRoute[0] = shipData->curSystem;
-            for (i = 1; i < kMaxHyperRoute; i++)
-                hyperRoute[i] = -1;
+            hyperRoute.Clear();
             statusRedraw[kRedrawRadar] = 1;
             statusRedraw[kRedrawTarg] = 1;
             statusRedraw[kRedrawNav] = 1;
@@ -339,9 +336,7 @@ short PlayerEnterWormhole(void)
         msg += IndString(kGameStrList, 0x31);
     }
     DisplayComm(msg, kCommFrames);
-    for (i = 1; i < kMaxHyperRoute; i++)
-        hyperRoute[i] = -1;
-    hyperRoute[0] = shipData->curSystem;
+    hyperRoute.Clear();
     return destStellar;
 }
 
@@ -510,7 +505,7 @@ void HandlePlayerDockRequest(void)
                     EnterSystem(Arrival::Wormhole, commResult);
                 else
                     EnterSystem(Arrival::TakeOff, -1);
-                CueNextHyperRouteDest();
+                hyperRoute.Cue();
                 RedrawStatus(1);
                 AdjustSoundVolume();
                 frameCounter = -0xf;

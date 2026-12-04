@@ -21,6 +21,7 @@
 #include "profiler.h"
 #include "text.h"
 #include "gamerules.h"
+#include "hyperroute.h"
 
 /* the cheat keys HandlePlayer reads by code */
 #define kScanExploreCheat   kScanLang1
@@ -542,7 +543,7 @@ static void PlayerNavKeys(ShipObj *player, short &n)
                     && player->navTargetKind != kNavTargetLink) {
                 player->navTargetKind = kNavTargetLink;
                 player->targetStellar = -1;
-                CueNextHyperRouteDest();
+                hyperRoute.Cue();
             }
         }
         if (QuickKeyCheck(keyPrefs.hyperspace))
@@ -1217,22 +1218,26 @@ static bool PlayerJumpSequence(ShipObj *player, Boolean jumping, Boolean disable
             sys = systemData[player->curSystem].links[player->targetStellar];
             player->prevSystem = player->curSystem;
             routeDone = 0;
-            if (hyperRoute[1] != -1
+            if (hyperRoute.Next() != -1
                     && FindActiveCoLocatedSystem(sys)
-                       == FindActiveCoLocatedSystem(hyperRoute[1])
+                       == FindActiveCoLocatedSystem(hyperRoute.Next())
                     && (count = k = player->JumpsPerJump()) > 1) {
+                // BUG (1.0.10 decompile, not checked against the exe): the first pass goes to the system the jump
+                // already targets, so N jumps per jump pass through N-1 systems
                 for (i = 1; i < count; i++) {
-                    sys = FindActiveCoLocatedSystem(hyperRoute[1]);
+                    sys = FindActiveCoLocatedSystem(hyperRoute.Next());
                     if (sys == -1)
                         break;
                     player->curSystem = sys;
                     ExploreNebulaeFromSystem(sys);
-                    SpoolNextHyperRouteDest();
-                    if (hyperRoute[1] == -1)
+                    hyperRoute.Spool();
+                    if (hyperRoute.Next() == -1)
                         break;
                 }
                 routeDone = 1;
             }
+            // BUG (UB): sys is -1 when the targeted link and the next jump both have no visible system and the
+            // first pass breaks; everything after reads systemData[-1]
             player->curSystem = sys;
             ExploreNebulaeFromSystem(player->curSystem);
             player->navTargetKind = -1;
@@ -1285,15 +1290,13 @@ static bool PlayerJumpSequence(ShipObj *player, Boolean jumping, Boolean disable
                                  IndString(kGameStrList, lost == 1 ? 0xa4 : 0xa5).c_str());
                 DisplayComm(msg, kCommFrames);
             }
-            if (hyperRoute[1] != -1 && !routeDone) {
-                j = FindActiveCoLocatedSystem(hyperRoute[1]);
-                if (j != FindActiveCoLocatedSystem(shipData->curSystem)) {
-                    for (i = 0; i < kMaxHyperRoute; i++)
-                        hyperRoute[i] = -1;
-                }
+            if (hyperRoute.Next() != -1 && !routeDone) {
+                j = FindActiveCoLocatedSystem(hyperRoute.Next());
+                if (j != FindActiveCoLocatedSystem(shipData->curSystem))
+                    hyperRoute.Clear();
             }
-            SpoolNextHyperRouteDest();
-            CueNextHyperRouteDest();
+            hyperRoute.Spool();
+            hyperRoute.Cue();
             DrawMapInFloatingFrame();
             DoEscortPayment(days);
             return true;
