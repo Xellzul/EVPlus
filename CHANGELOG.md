@@ -1,5 +1,53 @@
 # Changelog
 
+## [0.4.0](https://github.com/Xellzul/EVPlus/compare/v0.3.0...v0.4.0) (2026-12-04)
+
+
+### Features
+
+* new installs start with mostly original games settings ([5150a69](https://github.com/Xellzul/EVPlus/commit/5150a69cee624189ca4442340f73df587b8a718c))
+* sharper galaxy map, borders stay visible while dragging ([695cb19](https://github.com/Xellzul/EVPlus/commit/695cb195809b009d6d5192bc3a372d2701799f2c))
+
+
+### Bug Fixes
+
+* a crash clicking a main-menu button with plug-ins ([9c1b791](https://github.com/Xellzul/EVPlus/commit/9c1b79142fcab7daca0280994744e2041fe9b614))
+* a crash entering a system with a plug-in planet that has no sprite ([b9c5d71](https://github.com/Xellzul/EVPlus/commit/b9c5d71dfbdd56ae916c66aac5a8fea588e05fcb))
+* a crash in asteroid fields when a plug-in asteroid sprite fails to load ([6c220e2](https://github.com/Xellzul/EVPlus/commit/6c220e2207c3d1bbd951b4dbc37f462f3cd3d262))
+* a crash in dialogs from plug-ins that leave out a dialog item ([914c4dd](https://github.com/Xellzul/EVPlus/commit/914c4ddf482dc464e3b8aa06135647843e58c772))
+* a crash in the mission computer with very many offered missions ([312dd4f](https://github.com/Xellzul/EVPlus/commit/312dd4f0b3c3b215bb4cc1952f60598b16777477))
+* a crash in the trade center with plug-ins whose disaster has no commodity ([4c60487](https://github.com/Xellzul/EVPlus/commit/4c60487fcaa1dddaefb6978f97ac7d8cf5e44393))
+* a crash when a plug-in planet fires a beam or silent weapon ([463d876](https://github.com/Xellzul/EVPlus/commit/463d87657638d8edc4d7043187f59cac3b0e19a7))
+* a crash when a plug-in ship without a shän fires ([5110d8c](https://github.com/Xellzul/EVPlus/commit/5110d8c38e6d789547d8217d40d870f2e73340dd))
+* a crash when plug-in missions abort each other ([ba05b6d](https://github.com/Xellzul/EVPlus/commit/ba05b6d35408a7a2ddbadfd3698058fbbb7af2d5))
+* a crash with plug-in pictures, icons or patterns of odd sizes. ([040291b](https://github.com/Xellzul/EVPlus/commit/040291b1491e6af363f750130e857a86014de2f2))
+* a crash with plug-ins whose fighter bay names a missing ship ([2b369ed](https://github.com/Xellzul/EVPlus/commit/2b369ed5d654dc536fbba4483ecd6ab877e03742))
+* a crash with plug-ins whose text lists are cut short ([aabb6c8](https://github.com/Xellzul/EVPlus/commit/aabb6c8d50d4a83203cafc115dd0c98f500a0695))
+* a rare crash when AI ships finish inspecting or refuelling ([af4359b](https://github.com/Xellzul/EVPlus/commit/af4359b21ee031fbf1b99eb2608f2444dfe95ee6))
+* a rare crash when an escort's carrier disappears while it is jumping or docking ([fcdec81](https://github.com/Xellzul/EVPlus/commit/fcdec816c9026898db33a8bea4599832a663ce81))
+* a ship's folding animation could go wrong after it fired some beams ([b0f57c1](https://github.com/Xellzul/EVPlus/commit/b0f57c129e356fda643def6cf45d6372f71091a4))
+* accepting the last mission in the mission computer no longer reads garbage for its title ([9241569](https://github.com/Xellzul/EVPlus/commit/92415693005036ea3fbc5cb526dee71257d13134))
+* AI ships launching Vell-os Darts no longer play a beep ([3d2994e](https://github.com/Xellzul/EVPlus/commit/3d2994e3cc9e81e8c3135f633883d40cfbfeb6d7))
+* bright weapon particles no longer turn dark or green ([3e73253](https://github.com/Xellzul/EVPlus/commit/3e73253b5bad52a473b024f1da5f68b49a3ea913))
+* crashes at startup with plug-ins that have broken sprite sizes or frame counts ([96bbce5](https://github.com/Xellzul/EVPlus/commit/96bbce5d9f16a956aa2d1ef1512e335232bf9b3f))
+* crashes with plug-in missions that name a missing düde, system or government, or an unknown cargo ([65d50f4](https://github.com/Xellzul/EVPlus/commit/65d50f40c29d46ea284b886392bf23fd1a1ab5e1))
+* destroy-planet mission ships no longer read far past the ship table ([c940a82](https://github.com/Xellzul/EVPlus/commit/c940a82a528b3b92390addc6ef911015ce88360c))
+* hailing a planet without a sprite no longer crashes the comm dialog ([c7dae78](https://github.com/Xellzul/EVPlus/commit/c7dae78e552110e2dd17975e3324e49a88daf85a))
+* murk fades objects smoothly into the background ([0ebcd0b](https://github.com/Xellzul/EVPlus/commit/0ebcd0bea2212c57bc5685ee5478f25f4d4b90d4))
+* odd advice text and lightning beams with some plug-ins ([0d861e8](https://github.com/Xellzul/EVPlus/commit/0d861e847f88d0199bce053cac9a87b72acd57ac))
+* plotted route survives systems switching off behind you ([944aa3f](https://github.com/Xellzul/EVPlus/commit/944aa3f65720cdb2f3d7d45fe3ab2e013b74d15c))
+* random missions no longer read past the system table for planets in hidden systems ([1e46b04](https://github.com/Xellzul/EVPlus/commit/1e46b044e6d4f8bde2335a55b344ba5a1ccec956))
+* sharper outfitter and shipyard pictures when the interface is scaled up ([6ae7afb](https://github.com/Xellzul/EVPlus/commit/6ae7afb4041bd286cd1e5ec435370c515e33555d))
+* the debug log shows the real build version, date and system ([2e2b15d](https://github.com/Xellzul/EVPlus/commit/2e2b15d1e6db4872aab9a1a9a7fc3d306398fbaf))
+* the hypergate map no longer labels unlinked systems as "linked" ([e3eecf3](https://github.com/Xellzul/EVPlus/commit/e3eecf3d922c3cba00408061ed4a9a092898b51b))
+* the landing approach greets and measures the planet you asked to land on ([619f14e](https://github.com/Xellzul/EVPlus/commit/619f14e691d7daa41550f3a5c79561572ff7c3d8))
+* the Open Pilot dialog on macOS no longer hangs when it closes without OK or Cancel ([0c260cb](https://github.com/Xellzul/EVPlus/commit/0c260cb43f3a95bc4f278ba7a9dcee3e738c5047))
+
+
+### Performance
+
+* the spaceport planet picture is drawn on the GPU ([1742f81](https://github.com/Xellzul/EVPlus/commit/1742f81a287dac7496bf225a8946bdcaaabd1b1a))
+
 ## [0.3.0](https://github.com/Xellzul/EVPlus/compare/v0.2.0...v0.3.0) (2026-12-01)
 
 
