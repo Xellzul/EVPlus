@@ -263,6 +263,77 @@ Painter::Composition::~Composition()
         canvas->EndComposition();
 }
 
+/* -- in device pixels -- */
+
+Painter::Clip::Clip(Painter &painter, const Rect &area) : canvas(painter.canvas), began(false)
+{
+    if (canvas != nullptr)
+        began = canvas->BeginClip(area);
+}
+
+Painter::Clip::~Clip()
+{
+    if (began)
+        canvas->EndClip();
+}
+
+void Painter::LineDevice(float x0, float y0, float x1, float y1, const RGBColor &colour, float width)
+{
+    if (Drawn())
+        canvas->LineDevice(x0, y0, x1, y1, colour, width);
+}
+
+void Painter::RingDevice(int x, int y, float radius, float pen, const RGBColor &colour)
+{
+    if (Drawn())
+        canvas->RoundDevice(x, y, radius, std::max(pen, 0.0f), colour);
+}
+
+void Painter::DiscDevice(int x, int y, float radius, const RGBColor &colour)
+{
+    if (Drawn())
+        canvas->RoundDevice(x, y, radius, -1, colour);
+}
+
+void Painter::PictureDevice(PicHandle pic, const PlatRect &place, Blit mode)
+{
+    if (Drawn())
+        canvas->PictureDevice(pic, place, mode);
+}
+
+void Painter::IconDevice(CIconHandle icon, const PlatRect &place)
+{
+    if (Drawn())
+        canvas->IconDevice(icon, place);
+}
+
+void Painter::ImageDevice(PlatImage *image, float left, float top, float width, float height, Blit mode)
+{
+    if (Drawn())
+        canvas->ImageDevice(image, left, top, width, height, mode);
+}
+
+int Painter::TextDevice(int x, int y, const std::string &text, const TextSpec &spec)
+{
+    TextLayout::Setup setup;
+
+    if (!Drawn() || !TextLayout::SetupFor(FontOf(spec), port->pix, &setup))
+        return x;
+    /* the baseline lies under the pen as Text puts it */
+    int baseline = y - Mapping(port->pix).DeviceLengthY(setup.size - setup.ascent);
+    return canvas->TextDevice(setup, x, baseline, text.data(), (uint32_t)text.size(), spec.colour);
+}
+
+int Painter::DeviceX(short h) const
+{
+    return port != nullptr ? Mapping(port->pix).X(h) : h;
+}
+
+int Painter::DeviceY(short v) const
+{
+    return port != nullptr ? Mapping(port->pix).Y(v) : v;
+}
+
 /* -- text -- */
 
 /* text from the pen in spec's font; the pen moves to its end */

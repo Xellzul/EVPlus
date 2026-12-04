@@ -55,7 +55,7 @@ extern void DoPrefsDialog(void);
 extern void DoRaceDialog(void);
 void DoShipyardDescription(void);
 extern void DoShipyardDialog(void);
-extern void DoSystemSearch(void);
+extern bool DoSystemSearch(void);          /* true = a system found: selected, mapScroll on it */
 extern void DoTradeDialog(void);
 extern void DrawButton(UI::Painter &p, const Rect &bounds, const unsigned char *label, short state,
                        short selected, PicHandle pic);
@@ -70,9 +70,9 @@ void OutfitDialogUpdate(void);
 void PlunderDialogUpdate(void);
 extern void PrefsDialogUpdate(void);
 extern void RandomizeNewsDialog(void);
-extern void ScrollMapDisplay(short dh, short dv);
 extern void CueNextHyperRouteDest(void);
 extern void DrawDialog(DialogPtr dlg);
+extern Point DialogMouse(DialogPtr dlg); /* the mouse in dlg's logical coordinates, read through its drawn pixels */
 extern void DrawDialogs(void);                  /* every visible dialog drawn and shown, the first opened first */
 void SetPlunderValues(void);
 void SetupMissionInfoList(void);

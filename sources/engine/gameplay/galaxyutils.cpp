@@ -750,6 +750,28 @@ Boolean StellarsAreDistant(short a, short b)
     return 1;
 }
 
+short NextShownLink(short sys, short from, bool back, short *count)
+{
+    const short *links = systemData[sys].links;
+    short next = -1;
+    short shown = 0;
+
+    /* from none: start just past one end, so the first step lands on the first (back: the last) slot */
+    if (from < 0 || from >= kMaxSystemLinks)
+        from = back ? 0 : kMaxSystemLinks - 1;
+    for (short step = 1; step <= kMaxSystemLinks; step++) {
+        short slot = (from + (back ? kMaxSystemLinks - step : step)) % kMaxSystemLinks;
+        if (links[slot] != -1 && FindActiveCoLocatedSystem(links[slot]) != -1) {
+            shown++;
+            if (next == -1)
+                next = slot;
+        }
+    }
+    if (count != nullptr)
+        *count = shown;
+    return next;
+}
+
 /* the first system of the group that has actually been loaded */
 // FUNCTION: EVNOVA 0x0046b920
 // MAC: _FindActiveCoLocatedSystem i386 0x00004be0 ppc 0x000060b8

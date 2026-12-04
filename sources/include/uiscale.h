@@ -27,7 +27,7 @@ public:
     /* a vertical logical length in device pixels, rounded */
     int DeviceLengthY(int logical) const;
 
-    /* back from device to logical, for the mouse */
+    /* back from device to logical, for the mouse: the logical pixel whose span on the screen holds the device one */
     int LogicalX(int device) const;
     int LogicalY(int device) const;
 
@@ -72,6 +72,10 @@ void SetScreenSize(short width, short height, int deviceWidth, int deviceHeight)
 /* a logical length or position on the screen, in device pixels */
 int ScreenDeviceX(int logical);
 int ScreenDeviceY(int logical);
+/* a port's start moved a pixel at most to where its screen span is as many device pixels as the port has,
+   so it shows one to one there */
+short FitStartX(short start, short length);
+short FitStartY(short start, short length);
 
 /* The menu scale, for the main menu and the startup and intro pictures; set after SetScreenSize. */
 void SetMenuScale(double scale);

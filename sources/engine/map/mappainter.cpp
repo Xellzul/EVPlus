@@ -1,5 +1,7 @@
-/* mappainter.cpp -- the galaxy map's picture: routes, links, systems, arrows and names; the floating map */
+/* mappainter.cpp -- the galaxy map's picture: nebulae, routes, links, systems, arrows and names; the floating map */
 
+#include <algorithm>
+#include <math.h>
 #include "ships.h"
 #include "game.h"
 #include "gameutil.h"
@@ -7,14 +9,15 @@
 #include "render.h"
 #include "stellar.h"
 #include "gamedialog.h"
-#include "viewscale.h"
 #include "space.h"
 #include "text.h"
 #include "painter.h"
+#include "textlayout.h"
+#include "viewscale.h"
 #include "mapdialog.h"
 #include "mappainter.h"
 
-/* half sizes around a system's centre, big marks then small: its ring, the current system's dot, the brackets */
+/* half sizes around a system's anchor, big marks then small: its ring, the current system's dot, the brackets */
 constexpr short kRingBig = 6;
 constexpr short kRingSmall = 4;
 constexpr short kDotBig = 3;
@@ -30,32 +33,63 @@ constexpr short kGatePenSelected = 3;
 constexpr short kGatePen = 2;
 /* the mission arrows: 16 px icons off the ring's top corners */
 constexpr short kArrowSize = 0x10;
-/* the name's offset from the system's centre */
+/* the name's pen off the system's anchor */
 constexpr double kNameOffsetH = 7.0;
 constexpr double kNameOffsetV = 4.0;
 /* a gate arrow's arms: their length and angle off the line */
 constexpr float kGateArmLength = 8.0f;
 constexpr short kGateArmAngle = 45;
+/* the in-flight map's click boxes: half their side, wider with big marks */
+constexpr double kFloatingPickSlop = 8;
+constexpr double kFloatingWidePickSlop = 12;
 
-MapView::MapView(const Rect &box) : box(box)
-{
-    width = box.right - box.left;
-    height = box.bottom - box.top;
-    originH = box.left + width / 2;
-    originV = box.top + height / 2;
-    scrollH = mapScroll.h;
-    scrollV = mapScroll.v;
-    zoom = mapZoom;
-}
+namespace {
 
+/* the active system of the gate's hyperLinks[link] destination, or -1; as PlayerEnterHypergate finds it */
 short GateDestSystem(short link)
 {
     short stellar = stellarData[hypergateMapModeStellar].hyperLinks[link];
-    short sys = stellarData[stellar].system;
 
+    if (stellar < 0 || stellar >= kMaxStellars)
+        return -1;
+    short sys = stellarData[stellar].system;
     if (sys < 0 || sys >= kMaxSystems)
         sys = FindSystemFromStellar(stellar);
     return FindActiveCoLocatedSystem(sys);
+}
+
+} // namespace
+
+short GateDestinations(short *list)
+{
+    short n = 0;
+
+    if (hypergateMapMode == 0 || hypergateMapModeStellar < 0 || hypergateMapModeStellar >= kMaxStellars)
+        return 0;
+    for (short link = 0; link < kSpobHyperLinks; link++) {
+        short dest = GateDestSystem(link);
+        if (dest == -1 || std::find(list, list + n, dest) != list + n)
+            continue;
+        list[n++] = dest;
+    }
+    return n;
+}
+
+bool IsGateDestination(short sys)
+{
+    short list[kSpobHyperLinks];
+    short n = GateDestinations(list);
+
+    return std::find(list, list + n, sys) != list + n;
+}
+
+short TargetedLinkSystem(void)
+{
+    short slot = shipData->targetStellar;
+
+    if (shipData->navTargetKind != kNavTargetLink || slot < 0 || slot >= kMaxSystemLinks)
+        return -1;
+    return FindActiveCoLocatedSystem(systemData[shipData->curSystem].links[slot]);
 }
 
 namespace {
@@ -89,27 +123,44 @@ void MissionArrows(short sys, bool &red, bool &green)
     }
 }
 
+/* named: explored, and zoomed out only the selected one */
+bool IsNamed(short sys, double zoom)
+{
+    return systemData[sys].loaded != 0 && systemData[sys].exploreLevel > 0
+        && (zoom <= kMapZoomAllNames || sys == selSystem);
+}
+
+/* a device rect from its edges, kept to what a Rect holds */
+Rect DeviceRect(int left, int top, int right, int bottom)
+{
+    Rect r;
+
+    SetRect(&r, TextLayout::ClampShort(left), TextLayout::ClampShort(top), TextLayout::ClampShort(right),
+            TextLayout::ClampShort(bottom));
+    return r;
+}
+
 } // namespace
 
-/* the explored nebulae at the first picture size that covers them, laid over the map (partial: copied) */
-void MapPainter::Nebulae(UI::Painter &back, bool partial)
+/* a logical pen width in device pixels, by the vertical scale like the rings */
+int MapPainter::Pen(short logical) const
 {
+    return Scaled::DevicePen(logical, view.ScaleY());
+}
+
+/* the explored nebulae, each channel the greater of picture and map, at the first picture size that covers their device
+   rect */
+void MapPainter::Nebulae()
+{
+    const PlatRect &box = view.DeviceBox();
+
     for (short i = 0; i < kMaxNebulae; i++) {
         if (nebulaData[i].loaded == 0 || nebulaData[i].explored == 0)
             continue;
-        Rect nebR;
-        nebR.left = (view.originH
-                            + nebulaData[i].xPos / (float)mapZoom
-                            - view.scrollH / mapZoom);
-        nebR.top = (view.originV
-                           + nebulaData[i].yPos / (float)mapZoom
-                           - view.scrollV / mapZoom);
-        nebR.right = (nebR.left
-                             + nebulaData[i].width / (float)mapZoom);
-        nebR.bottom = (nebR.top
-                              + nebulaData[i].height / (float)mapZoom);
-        Rect shown;
-        if (!SectRect(&nebR, &view.box, &shown))
+        DevicePoint at = view.At({ nebulaData[i].xPos, nebulaData[i].yPos });
+        PlatRect place = { at.x, at.y, view.GalaxyX(nebulaData[i].width), view.GalaxyY(nebulaData[i].height) };
+        if (place.x >= box.x + box.w || place.y >= box.y + box.h || place.x + place.w <= box.x
+                || place.y + place.h <= box.y)
             continue;
         short fit = 0;
         for (short j = 0; j < kNebulaSizes; j++) {
@@ -117,21 +168,17 @@ void MapPainter::Nebulae(UI::Painter &back, bool partial)
                 Rect bounds;
                 QDGetPictureBounds(nebulaPic[i][j], &bounds);
                 fit = j;
-                if (bounds.right - bounds.left >= nebR.right - nebR.left
-                        || bounds.bottom - bounds.top >= nebR.bottom - nebR.top)
+                if (bounds.right - bounds.left >= place.w || bounds.bottom - bounds.top >= place.h)
                     break;
             }
         }
-        if (nebulaPic[i][fit] != 0) {
-            Rect r2;
-            SectRect(&view.box, &nebR, &r2);
-            back.Picture(nebulaPic[i][fit], nebR);
-            p.Copy(UI::Surface(View::UIBack()), r2, r2, partial ? UI::Blit::Copy : UI::Blit::AdMax);
-        }
+        if (nebulaPic[i][fit] != 0)
+            p.PictureDevice(nebulaPic[i][fit], place, UI::Blit::AdMax);
     }
 }
 
-/* the map in overdraw order: route, links, rings and arrows, current dot, gate arrows, names */
+/* the map in overdraw order: route, links, rings and arrows, current dot, gate arrows; names come after, over
+   whatever the caller draws between */
 void MapPainter::Map()
 {
     if (hypergateMapMode == 0)
@@ -142,39 +189,65 @@ void MapPainter::Map()
     Systems();
     CurrentDot();
     GateArrows();
-    MapNames();
 }
 
-void MapPainter::Link(MapScroll from, MapScroll to, const RGBColor &colour, short pen)
+void MapPainter::Link(MapScroll from, MapScroll to, const RGBColor &colour, int pen)
 {
-    p.Line(view.X(from.h), view.Y(from.v), view.X(to.h), view.Y(to.v), colour, pen);
+    DevicePoint a = view.At(from);
+    DevicePoint b = view.At(to);
+
+    Line((float)a.x, (float)a.y, (float)b.x, (float)b.y, colour, pen);
 }
 
-/* the hyper route, 2 px green */
+/* a line centred on its points: pulled back by half its pen, in whole pixels so it stays sharp; an odd pen still sits
+   half a pixel right and down */
+void MapPainter::Line(float x0, float y0, float x1, float y1, const RGBColor &colour, int pen)
+{
+    float hang = (float)(pen / 2);
+
+    p.LineDevice(x0 - hang, y0 - hang, x1 - hang, y1 - hang, colour, (float)pen);
+}
+
+/* the route's pen: a link's plus an equal fringe each side, at least a pixel, so green shows beside a link over it */
+int MapPainter::RoutePen() const
+{
+    int link = Pen(1);
+
+    return link + 2 * std::max(1, SnapToPixel((kRoutePen * view.ScaleY() - link) / 2));
+}
+
+/* the hyper route in green, under the links */
 void MapPainter::Route()
 {
     for (short i = 0; i < kMaxHyperRoute - 1; i++) {
         if (hyperRoute[i] != -1 && hyperRoute[i + 1] != -1)
-            Link(systemData[hyperRoute[i]].pos, systemData[hyperRoute[i + 1]].pos, brightGreen, kRoutePen);
+            Link(systemData[hyperRoute[i]].pos, systemData[hyperRoute[i + 1]].pos, brightGreen, RoutePen());
     }
 }
 
-/* every link of the current system, over the route */
+/* the targeted link slot when its system is shown, else -1 */
+short MapPainter::TargetedSlot() const
+{
+    return TargetedLinkSystem() != -1 ? shipData->targetStellar : -1;
+}
+
+/* the current system's links except the targeted one */
 void MapPainter::CurrentLinks()
 {
     short i = shipData->curSystem;
+    short targeted = TargetedSlot();
 
     for (short j = 0; j < kMaxSystemLinks; j++) {
-        if (systemData[i].links[j] != -1) {
+        if (systemData[i].links[j] != -1 && j != targeted) {
             short dest = FindActiveCoLocatedSystem(systemData[i].links[j]);
             if (dest != -1)
                 Link(systemData[i].pos, systemData[dest].pos,
-                     hypergateMapMode != 0 ? rgbRealDarkGrey : rgbLessDarkGrey);
+                     hypergateMapMode != 0 ? rgbRealDarkGrey : rgbLessDarkGrey, Pen(1));
         }
     }
 }
 
-/* known systems' links, skipping those into the current system or an earlier known one */
+/* the other known systems' links, skipping those into the current system or an earlier known one */
 void MapPainter::KnownLinks()
 {
     bool done[kMaxSystems] = {};
@@ -183,43 +256,43 @@ void MapPainter::KnownLinks()
     for (short i = 0; i < kMaxSystems; i++) {
         if (systemData[i].loaded == 0 || systemData[i].exploreLevel <= 0 || systemData[i].known == 0)
             continue;
-        for (short j = 0; j < kMaxSystemLinks; j++) {
+        /* CurrentLinks draws the current system's links; a line drawn twice gets heavier edges */
+        for (short j = 0; j < kMaxSystemLinks && i != shipData->curSystem; j++) {
             if (systemData[i].links[j] == -1)
                 continue;
             short dest = FindActiveCoLocatedSystem(systemData[i].links[j]);
             if (dest == -1 || done[dest])
                 continue;
-            RGBColor color;
-            if (i == shipData->curSystem && shipData->navTargetKind == kNavTargetLink
-                && j == shipData->targetStellar)
-                color = dimGreen;
-            else if (hypergateMapMode != 0)
-                color = rgbRealDarkGrey;
-            else
-                color = rgbLessDarkGrey;
-            Link(systemData[i].pos, systemData[dest].pos, color);
+            Link(systemData[i].pos, systemData[dest].pos,
+                 hypergateMapMode != 0 ? rgbRealDarkGrey : rgbLessDarkGrey, Pen(1));
         }
         done[i] = true;
     }
 }
 
-/* the targeted link once more, dim green */
+/* the targeted link over every other, dim green */
 void MapPainter::TargetLink()
 {
-    if (shipData->navTargetKind != kNavTargetLink)
-        return;
     short i = shipData->curSystem;
-    short j = shipData->targetStellar;
-    if (j >= 0 && j < kMaxSystemLinks && systemData[i].links[j] != -1) {
-        short dest = FindActiveCoLocatedSystem(systemData[i].links[j]);
-        if (dest != -1)
-            Link(systemData[i].pos, systemData[dest].pos, dimGreen);
-    }
+    short j = TargetedSlot();
+
+    if (j != -1)
+        Link(systemData[i].pos, systemData[FindActiveCoLocatedSystem(systemData[i].links[j])].pos, dimGreen, Pen(1));
 }
 
-/* each shown system's ring, then its mission arrows */
+/* each shown system's ring on a black disc that ends under the ring's middle, so only the ring smooths the outer
+   edge; then its mission arrows off the top corners of the ring's box */
 void MapPainter::Systems()
 {
+    bool big = view.Zoom() <= kMapZoomBigMarks;
+    short half = big ? kRingBig : kRingSmall;
+    float radius = (float)(half * view.ScaleY());
+    float pen = (float)((big ? kRingPenBig : kRingPenSmall) * view.ScaleY());
+    int sideX = view.OffsetX(half);
+    int sideY = view.OffsetY(half);
+    int arrowW = view.OffsetX(kArrowSize);
+    int arrowH = view.OffsetY(kArrowSize);
+
     for (short i = 0; i < kMaxSystems; i++) {
         if (systemData[i].loaded == 0 || systemData[i].prepared == 0)
             continue;
@@ -229,153 +302,138 @@ void MapPainter::Systems()
         MissionArrows(i, redArrow, greenArrow);
         if (!show && !redArrow && !greenArrow)
             continue;
-        Rect sysBox;
-        sysBox.left = view.X(systemData[i].pos.h);
-        sysBox.top = view.Y(systemData[i].pos.v);
-        sysBox.right = sysBox.left;
-        sysBox.bottom = sysBox.top;
-        short pen;
-        if (view.zoom <= kMapZoomBigMarks) {
-            pen = kRingPenBig;
-            InsetRect(&sysBox, -kRingBig, -kRingBig);
-        } else {
-            pen = kRingPenSmall;
-            InsetRect(&sysBox, -kRingSmall, -kRingSmall);
-        }
-        p.FillOval(sysBox, UI::kBlack);
+        DevicePoint at = view.At(systemData[i].pos);
+        p.DiscDevice(at.x, at.y, radius - pen / 2, UI::kBlack);
         RGBColor color;
         ColorCodeSystem(i, &color);
-        p.Oval(sysBox, color, pen);
-        Rect arrowBox;
-        if (redArrow) {
-            SetRect(&arrowBox, sysBox.left - kArrowSize, sysBox.top - kArrowSize, sysBox.left, sysBox.top);
-            if (redMapArrow != NULL)
-                p.Icon(redMapArrow, arrowBox);
-        }
-        if (greenArrow) {
-            SetRect(&arrowBox, sysBox.right, sysBox.top - kArrowSize, sysBox.right + kArrowSize, sysBox.top);
-            if (greenMapArrow != NULL)
-                p.Icon(greenMapArrow, arrowBox);
-        }
+        p.RingDevice(at.x, at.y, radius, pen, color);
+        if (redArrow && redMapArrow != NULL)
+            p.IconDevice(redMapArrow, { at.x - sideX - arrowW, at.y - sideY - arrowH, arrowW, arrowH });
+        if (greenArrow && greenMapArrow != NULL)
+            p.IconDevice(greenMapArrow, { at.x + sideX, at.y - sideY - arrowH, arrowW, arrowH });
     }
 }
 
-/* the current system's cyan dot */
+/* the current system's cyan dot, around the same point as its ring */
 void MapPainter::CurrentDot()
 {
     short cur = shipData->curSystem;
 
     if (cur < 0 || cur >= kMaxSystems)
         return;
-    Rect sysBox;
-    sysBox.left = view.X(systemData[cur].pos.h);
-    sysBox.top = view.Y(systemData[cur].pos.v);
-    sysBox.right = sysBox.left;
-    sysBox.bottom = sysBox.top;
-    if (view.zoom <= kMapZoomBigMarks)
-        InsetRect(&sysBox, -kDotBig, -kDotBig);
-    else
-        InsetRect(&sysBox, -kDotSmall, -kDotSmall);
-    p.FillOval(sysBox, *cyanColor);
-    p.Oval(sysBox, *cyanColor);
+    DevicePoint at = view.At(systemData[cur].pos);
+    short half = view.Zoom() <= kMapZoomBigMarks ? kDotBig : kDotSmall;
+    p.DiscDevice(at.x, at.y, (float)(half * view.ScaleY()), *cyanColor);
 }
 
-/* hypergate mode: an arrow from each destination to the current system, white when selected; marks it known */
+/* hypergate mode: an arrow from each destination to the current system, white when selected */
 void MapPainter::GateArrows()
 {
-    // BUG: the upper bound tests hypergateMapMode, not the stellar, and can never fail
-    if (!(hypergateMapMode != 0 && hypergateMapModeStellar >= 0
-          && hypergateMapMode < kMaxSystems))
-        return;
-    for (short gateLink = 0; gateLink < kSpobHyperLinks; gateLink++) {
-        if (stellarData[hypergateMapModeStellar].hyperLinks[gateLink] == -1)
-            continue;
-        short dest = GateDestSystem(gateLink);
-        if (dest < 0 || dest >= kMaxSystems)
-            continue;
-        RGBColor color;
-        short pen;
-        if (dest == selSystem) {
-            color = UI::kWhite;
-            pen = kGatePenSelected;
-        } else {
-            color = *cyanColor;
-            pen = kGatePen;
-        }
-        MapScroll from = systemData[shipData->curSystem].pos;
-        MapScroll to = systemData[dest].pos;
-        FloatPoint curPt;
-        FloatPoint destPt;
-        curPt.x = view.X(from.h);
-        curPt.y = view.Y(from.v);
-        destPt.x = view.X(to.h);
-        destPt.y = view.Y(to.v);
-        p.Line(destPt.x, destPt.y, curPt.x, curPt.y, color, pen);
+    short dests[kSpobHyperLinks];
+    short count = GateDestinations(dests);
+
+    for (short k = 0; k < count; k++) {
+        short dest = dests[k];
+        bool selected = dest == selSystem;
+        RGBColor color = selected ? UI::kWhite : *cyanColor;
+        int pen = Pen(selected ? kGatePenSelected : kGatePen);
+        DevicePoint cur = view.At(systemData[shipData->curSystem].pos);
+        DevicePoint at = view.At(systemData[dest].pos);
+        FloatPoint curPt = { (float)cur.x, (float)cur.y };
+        FloatPoint destPt = { (float)at.x, (float)at.y };
+        /* the tip on the destination's anchor: the line's half-pen hang and its half-pen overrun past the end are taken
+           back */
         short angle = CalcInterceptAngle(&destPt, &curPt);
-        curPt = destPt;
-        Accel(angle + kGateArmAngle, kGateArmLength, &curPt);
-        p.Line(destPt.x, destPt.y, curPt.x, curPt.y, color, pen);
-        curPt = destPt;
-        Accel((angle + kFullCircle - kGateArmAngle) % kFullCircle, kGateArmLength, &curPt);
-        p.Line(destPt.x, destPt.y, curPt.x, curPt.y, color, pen);
-        systemData[dest].known = 1;
-    }
-}
-
-/* the explored systems' resource names; zoomed out only the selected one's */
-void MapPainter::MapNames()
-{
-    // BUG (all versions): FromPascal reads past the 32-byte name when its length byte is over 31
-    for (short i = 0; i < kMaxSystems; i++) {
-        if (systemData[i].loaded != 0 && systemData[i].exploreLevel > 0
-            && (view.zoom <= kMapZoomAllNames || i == selSystem)) {
-            p.Text(view.X(systemData[i].pos.h) + kNameOffsetH, view.Y(systemData[i].pos.v) + kNameOffsetV,
-                   FromPascal(systemData[i].name), { UI::Style::Small, UI::kWhite });
+        float dx = curPt.x - destPt.x;
+        float dy = curPt.y - destPt.y;
+        float length = sqrtf(dx * dx + dy * dy);
+        float half = pen / 2.0f;
+        float ux = length > 0 ? dx / length * half : 0;
+        float uy = length > 0 ? dy / length * half : 0;
+        p.LineDevice(destPt.x + ux - half, destPt.y + uy - half, curPt.x - half, curPt.y - half, color, (float)pen);
+        for (short turn : { angle + kGateArmAngle, (angle + kFullCircle - kGateArmAngle) % kFullCircle }) {
+            FloatPoint arm = { 0, 0 };
+            Accel(turn, kGateArmLength, &arm);
+            float ax = arm.x * (float)view.ScaleX();
+            float ay = arm.y * (float)view.ScaleY();
+            float armLength = sqrtf(ax * ax + ay * ay);
+            float bx = armLength > 0 ? ax / armLength * half : 0;
+            float by = armLength > 0 ? ay / armLength * half : 0;
+            p.LineDevice(destPt.x + bx - half, destPt.y + by - half, destPt.x + ax - half, destPt.y + ay - half, color,
+                         (float)pen);
         }
     }
 }
 
-/* the selection's bright green corner brackets */
+/* a system's name at the name offset from its anchor; with big marks it starts past the selection's bracket */
+void MapPainter::Name(short sys, const std::string &name)
+{
+    DevicePoint at = view.At(systemData[sys].pos);
+    double offset = view.Zoom() <= kMapZoomBigMarks ? kBracketBig : kNameOffsetH;
+
+    p.TextDevice(at.x + view.OffsetX(offset), at.y + view.OffsetY(kNameOffsetV), name,
+                 { UI::Style::Small, UI::kWhite });
+}
+
+/* the selection's bright green corner brackets: arms a pen thick along the four lines of a box */
 void MapPainter::Selection(short sys)
 {
     if (sys == -1)
         return;
-    Rect r2;
-    r2.left = view.X(systemData[sys].pos.h);
-    r2.top = view.Y(systemData[sys].pos.v);
-    r2.right = r2.left;
-    r2.bottom = r2.top;
-    if (view.zoom <= kMapZoomBigMarks)
-        InsetRect(&r2, -kBracketBig, -kBracketBig);
-    else
-        InsetRect(&r2, -kBracketSmall, -kBracketSmall);
-    // BUG (all versions): Line leaves out its end pixel, so the arms are 3 px and the corners lopsided
-    p.Line(r2.left + 1, r2.top, r2.left + kBracketArm, r2.top, brightGreen);
-    p.Line(r2.left + 1, r2.bottom, r2.left + kBracketArm, r2.bottom, brightGreen);
-    p.Line(r2.right - 1, r2.top, r2.right - kBracketArm, r2.top, brightGreen);
-    p.Line(r2.right - 1, r2.bottom, r2.right - kBracketArm, r2.bottom, brightGreen);
-    p.Line(r2.left, r2.top + 1, r2.left, r2.top + kBracketArm, brightGreen);
-    p.Line(r2.left, r2.bottom - 1, r2.left, r2.bottom - kBracketArm, brightGreen);
-    p.Line(r2.right, r2.top + 1, r2.right, r2.top + kBracketArm, brightGreen);
-    p.Line(r2.right, r2.bottom - 1, r2.right, r2.bottom - kBracketArm, brightGreen);
-}
+    DevicePoint at = view.At(systemData[sys].pos);
+    double reach = view.Zoom() <= kMapZoomBigMarks ? kBracketBig : kBracketSmall;
+    /* the box spans -reach..reach around the anchor; each arm runs from a pen in from the corner, which stays open, to
+       reach - kBracketArm */
+    int penX = Scaled::DevicePen(1, view.ScaleX());
+    int penY = Scaled::DevicePen(1, view.ScaleY());
+    int edgeX = view.OffsetX(reach);
+    int edgeY = view.OffsetY(reach);
+    int armX = view.OffsetX(reach - kBracketArm);
+    int armY = view.OffsetY(reach - kBracketArm);
+    const int spansX[2][2] = { { -edgeX + penX, -armX }, { armX, edgeX - penX } };
+    const int spansY[2][2] = { { -edgeY + penY, -armY }, { armY, edgeY - penY } };
 
-/* the names once more over the brackets, from the display names */
-void MapPainter::Names()
-{
-    const UI::TextSpec white = { UI::Style::Small, UI::kWhite };
-
-    for (short i = 0; i < kMaxSystems; i++) {
-        if (systemData[i].loaded != 0 && systemData[i].exploreLevel > 0
-            && (view.zoom <= kMapZoomAllNames || i == selSystem)) {
-            p.Text(view.X(systemData[i].pos.h) + kNameOffsetH, view.Y(systemData[i].pos.v) + kNameOffsetV,
-                   SystName(i), white);
+    for (int side : { -1, 1 }) {
+        int lineX = at.x + (side < 0 ? -edgeX : edgeX - penX);
+        int lineY = at.y + (side < 0 ? -edgeY : edgeY - penY);
+        for (int k = 0; k < 2; k++) {
+            p.FillDevice(DeviceRect(at.x + spansX[k][0], lineY, at.x + spansX[k][1], lineY + penY), brightGreen);
+            p.FillDevice(DeviceRect(lineX, at.y + spansY[k][0], lineX + penX, at.y + spansY[k][1]), brightGreen);
         }
     }
 }
 
-// FUNCTION: EVNOVA 0x004a99f0
-// MAC: _DrawMapInFloatingFrame i386 0x00011304 ppc 0x00014c38
+/* the named systems' names (IsNamed), over the brackets on the galaxy map */
+void MapPainter::Names()
+{
+    for (short i = 0; i < kMaxSystems; i++) {
+        if (IsNamed(i, view.Zoom()))
+            Name(i, SystName(i));
+    }
+}
+
+namespace {
+
+/* the in-flight map's view: the current system in the middle */
+MapView FloatingMapView()
+{
+    MapView view(floatingMapFrame->frameRect, floatingMapFrame->framePort->pix, floatingMapZoom);
+
+    view.SetScroll(systemData[shipData->curSystem].pos.h, systemData[shipData->curSystem].pos.v);
+    return view;
+}
+
+/* the mouse in the box -slop .. slop - 1 logical pixels around an anchor, compared in device pixels */
+bool NearMark(DevicePoint mouse, DevicePoint at, const MapView &view, double slop)
+{
+    int h = view.OffsetX(slop);
+    int v = view.OffsetY(slop);
+
+    return mouse.x >= at.x - h && mouse.x < at.x + h && mouse.y >= at.y - v && mouse.y < at.y + v;
+}
+
+} // namespace
+
 /* the in-flight map around the current system; it leaves mapScroll there */
 void DrawMapInFloatingFrame(void)
 {
@@ -384,14 +442,37 @@ void DrawMapInFloatingFrame(void)
     mapScroll.h = systemData[shipData[0].curSystem].pos.h;
     mapScroll.v = systemData[shipData[0].curSystem].pos.v;
 
-    double savedZoom = mapZoom;
-    mapZoom = floatingMapZoom;
-
+    MapView view = FloatingMapView();
     p.Fill(floatingMapFrame->frameRect, UI::kBlack);
+    MapPainter painter(p, view);
+    painter.Map();
+    painter.Names();
+    /* the border last, so marks and names near the edge do not cover it */
     p.Frame(floatingMapFrame->frameRect, floatingBorderColor);
-    MapPainter(p, floatingMapFrame->frameRect).Map();
+}
 
-    mapZoom = savedZoom;
+/* measured where the map is drawn: the overlay shows the frame's pixels one to one on the screen */
+short FloatingMapClick(void)
+{
+    int32_t h;
+    int32_t v;
+
+    MouseReadPosition(&h, &v);
+    Rect place = View::ScreenRectOfView(floatingMapRect);
+    DevicePoint mouse = { h - place.left, v - place.top };
+    MapView view = FloatingMapView();
+    const SystRecord &current = systemData[shipData->curSystem];
+
+    if (NearMark(mouse, view.At(current.pos), view, kFloatingPickSlop))
+        return -1;
+    double slop = floatingMapZoom <= kMapZoomBigMarks ? kFloatingWidePickSlop : kFloatingPickSlop;
+    for (short link = 0; link < kMaxSystemLinks; link++) {
+        short dest = current.links[link];
+        if (dest != -1 && FindActiveCoLocatedSystem(dest) != -1
+            && NearMark(mouse, view.At(systemData[dest].pos), view, slop))
+            return link;
+    }
+    return -2;
 }
 
 // FUNCTION: EVNOVA 0x004a9b30
@@ -401,16 +482,7 @@ void ShowFloatingMap(void)
 {
     if (floatingMapZoom <= 0.0)
         floatingMapZoom = 1.0;
-    selSystem = -1;
-    if (shipData->navTargetKind == kNavTargetLink) {
-        short route = shipData->targetStellar;
-        if (route >= 0 && route < kMaxSystemLinks) {
-            short link = systemData[shipData->curSystem].links[route];
-            // BUG (all versions): an empty link slot reads systemData[-1]
-            if (systemData[link].loaded != 0)
-                selSystem = link;
-        }
-    }
+    selSystem = TargetedLinkSystem();
     hypergateMapMode = 0;
     showFloatingMap = 1;
     floatingMapStartTime = ReadTick();

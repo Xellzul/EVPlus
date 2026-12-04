@@ -2245,6 +2245,39 @@ static void TestTargets(UITest &test)
     PlatTargetDraw(target, &d, 1, vertices, 6, NULL);
     ExpectPixel(test, "triangles", target, 3, 27, 0xffffff00u, 1);
 
+    /* feathered triangles between pixels: a 1-pixel line on a row's centre, a 2-pixel one on an edge, a ramp */
+    if (PlatVideoSubPixelTriangles()) {
+        const Uint32 kWhite = 0xffffffffu;
+        const Uint32 kBlack = 0xff000000u;
+        std::vector<PlatVertex> soft;
+        auto quad = [&](float left, float right, float top, float bottom, Uint8 topAlpha, Uint8 bottomAlpha) {
+            const PlatVertex corners[4] = { { left, top, 0, topAlpha }, { right, top, 0, topAlpha },
+                                            { right, bottom, 0, bottomAlpha }, { left, bottom, 0, bottomAlpha } };
+            for (int i : { 0, 1, 2, 0, 2, 3 })
+                soft.push_back(corners[i]);
+        };
+        quad(1, 7, 0.5f, 1.5f, 0, 255);
+        quad(1, 7, 1.5f, 2.5f, 255, 0);
+        quad(1, 7, 3.5f, 4.5f, 0, 255);
+        quad(1, 7, 4.5f, 5.5f, 255, 255);
+        quad(1, 7, 5.5f, 6.5f, 255, 0);
+        quad(1, 4, 6, 8, 0, 255);
+        d = TestFill(kPlatBlendCopy, 0, 0, 8, 8, 0, 0, 0, 255);
+        PlatTargetDraw(other, &d, 1, NULL, 0, NULL);
+        d = TestDraw(kPlatDrawTriangles, kPlatBlendMix, 0, 0, 8, 8);
+        d.deep = 1;
+        d.rgb[0] = d.rgb[1] = d.rgb[2] = 255;
+        d.count = (int)soft.size();
+        PlatTargetDraw(other, &d, 1, soft.data(), (int)soft.size(), NULL);
+        ExpectPixel(test, "a feathered line on a row's centre", other, 4, 1, kWhite, 2);
+        ExpectPixel(test, "above a feathered line", other, 4, 0, kBlack, 2);
+        ExpectPixel(test, "under a feathered line", other, 4, 2, kBlack, 2);
+        ExpectPixel(test, "a feathered 2-pixel line's first row", other, 4, 4, kWhite, 2);
+        ExpectPixel(test, "a feathered 2-pixel line's second row", other, 4, 5, kWhite, 2);
+        ExpectPixel(test, "a feathered ramp's first row", other, 2, 6, 0xff404040u, 4);
+        ExpectPixel(test, "a feathered ramp's second row", other, 2, 7, 0xffbfbfbfu, 4);
+    }
+
     /* a part of an image replaced, its texture there */
     PlatImageUpdate32(image, &corner, &green, sizeof(Uint32));
     d = TestDraw(kPlatDrawImage, kPlatBlendCopy, 30, 34, 2, 2);
@@ -2680,6 +2713,21 @@ int PlatMaxTextureSize(void)
         return 0;
     return (int)SDL_GetNumberProperty(SDL_GetRendererProperties(gRenderer), SDL_PROP_RENDERER_MAX_TEXTURE_SIZE_NUMBER,
                                       0);
+}
+
+/* 1 unless the renderer is SDL's software one, which cuts triangle vertices to whole pixels; checked once per renderer
+   */
+int PlatVideoSubPixelTriangles(void)
+{
+    static SDL_Renderer *askedFor = NULL;
+    static int subPixel = 0;
+
+    if (gRenderer != askedFor) {
+        const char *name = gRenderer != NULL ? SDL_GetRendererName(gRenderer) : NULL;
+        subPixel = name != NULL && SDL_strcmp(name, SDL_SOFTWARE_RENDERER) != 0;
+        askedFor = gRenderer;
+    }
+    return subPixel;
 }
 
 int PlatVideoIsFullScreen(void)

@@ -49,7 +49,7 @@ struct ControlRecord {
     virtual void Draw(UI::Painter &) const {}                          /* on the dialog, through its Painter */
     virtual bool Focusable() const { return true; }                     /* click, Tab and first focus */
     virtual bool HoldsText() const { return true; }                     /* the text accessors read it */
-    virtual bool Track(Point, bool) { return true; }                    /* a click at a global point; false: no hit */
+    virtual bool Track(bool) { return true; }                           /* a click on the item; false: no hit */
     virtual KeyResult Key(int32_t ch, int32_t) { return ch == ' ' ? KeyResult::Redraw : KeyResult::Ignored; }
 };
 
@@ -59,7 +59,7 @@ namespace DialogItem {
 class PushButton final : public ControlRecord {
 public:
     void Draw(UI::Painter &p) const override;
-    bool Track(Point where, bool) override;
+    bool Track(bool) override;
     KeyResult Key(int32_t ch, int32_t) override;
 };
 
@@ -67,7 +67,7 @@ public:
 class CheckBox final : public ControlRecord {
 public:
     void Draw(UI::Painter &p) const override;
-    bool Track(Point where, bool) override;
+    bool Track(bool) override;
     KeyResult Key(int32_t ch, int32_t) override;
 };
 
@@ -84,7 +84,7 @@ public:
     static constexpr size_t kMaxLength = kStr255Max;
 
     void Draw(UI::Painter &p) const override;
-    bool Track(Point where, bool doubleClick) override;
+    bool Track(bool doubleClick) override;
     KeyResult Key(int32_t ch, int32_t mods) override;
 
 private:
@@ -102,7 +102,7 @@ public:
     Rect MenuPart() const;                      /* the box right of the title */
 
     void Draw(UI::Painter &p) const override;
-    bool Track(Point, bool) override;
+    bool Track(bool) override;
     KeyResult Key(int32_t ch, int32_t) override;
     int32_t SelectFromMenu();                   /* the entry released on, from 1, or 0 */
 

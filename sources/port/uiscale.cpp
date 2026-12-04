@@ -25,12 +25,14 @@ int MulDivRound(int a, int b, int c)
     return (int)(n >= 0 ? n / d : -((-n + d - 1) / d));
 }
 
-/* a * b / c rounded down (b, c > 0): the logical pixel a device pixel lies in */
-int MulDivFloor(int a, int b, int c)
+/* the logical pixel p whose device span [X(p), X(p + 1)) holds device pixel a, where X rounds p * c / b:
+   the largest p with 2 * p * c < b * (2 * a + 1), so a click lands in the screen rect drawn there */
+int DeviceToLogical(int a, int b, int c)
 {
-    long long n = (long long)a * b;
+    long long n = (long long)b * (2LL * a + 1) - 1;
+    long long d = 2LL * c;
 
-    return (int)(n >= 0 ? n / c : -((-n + c - 1) / c));
+    return (int)(n >= 0 ? n / d : -((-n + d - 1) / d));
 }
 
 } // namespace
@@ -93,12 +95,12 @@ int Mapping::DeviceLengthY(int logical) const
 
 int Mapping::LogicalX(int device) const
 {
-    return left + MulDivFloor(device, logicalX, deviceX);
+    return left + DeviceToLogical(device, logicalX, deviceX);
 }
 
 int Mapping::LogicalY(int device) const
 {
-    return top + MulDivFloor(device, logicalY, deviceY);
+    return top + DeviceToLogical(device, logicalY, deviceY);
 }
 
 namespace {
@@ -167,6 +169,33 @@ int ScreenDeviceX(int logical)
 int ScreenDeviceY(int logical)
 {
     return gScreenHeight > 0 ? MulDivRound(logical, gDeviceHeight, gScreenHeight) : logical;
+}
+
+namespace {
+
+/* start, else one pixel before, else one after: the first whose device span is device(length); start if none */
+short FitStart(short start, short length, int (*device)(int))
+{
+    static const short kTries[] = { 0, -1, 1 };
+
+    for (short shift : kTries) {
+        int at = start + shift;
+        if (device(at + length) - device(at) == device(length))
+            return (short)at;
+    }
+    return start;
+}
+
+} // namespace
+
+short FitStartX(short start, short length)
+{
+    return FitStart(start, length, ScreenDeviceX);
+}
+
+short FitStartY(short start, short length)
+{
+    return FitStart(start, length, ScreenDeviceY);
 }
 
 double Scale()

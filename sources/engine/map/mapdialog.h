@@ -11,8 +11,13 @@ constexpr short kMapClearRouteItem = 8;
 constexpr short kMapBordersItem = 9;
 constexpr short kMapSearchItem = 10;
 
-/* the map dialog's update proc: the whole dialog, or only the map while partialMapDialogUpdate is set */
+/* the map dialog's update proc: the whole dialog redrawn */
 void MapDialogUpdate(void);
 
-/* the active system of the gate's hyperLinks[link] destination, or -1 */
-short GateDestSystem(short link);
+/* hypergate mode: the gate's destinations into list (room for kSpobHyperLinks), each active system once, in the gate's
+   order; returns their count, 0 outside hypergate mode */
+short GateDestinations(short *list);
+bool IsGateDestination(short sys);
+
+/* the targeted link's active system, or -1 when no link is targeted or its system is hidden */
+short TargetedLinkSystem(void);

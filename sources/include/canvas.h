@@ -54,6 +54,25 @@ public:
     int TextWrapped(const TextLayout::Setup &setup, const Rect &box, const void *text, uint32_t length,
                     const RGBColor &colour, int scroll, const TextSpan *spans, int spanCount);
 
+    /* -- in the target's device pixels -- */
+
+    /* between the two every draw is kept to area; the draws gathered so far are sent first, unclipped */
+    bool BeginClip(const Rect &area);           /* false = a clip is already set, nothing changed */
+    void EndClip();
+    /* a line `width' device pixels wide, its pen hanging right of and under its points, both ends drawn, its
+       edges feathered; stepped in whole pixels where the renderer cuts vertices to them */
+    void LineDevice(float x0, float y0, float x1, float y1, const RGBColor &colour, float width);
+    /* a circle around the device point, radius and pen in device pixels, its edges feathered: a ring `pen' wide
+       inside the radius, or filled for pen < 0 */
+    void RoundDevice(int x, int y, float radius, float pen, const RGBColor &colour);
+    /* an image the caller keeps and frees after FlushAll, stretched to the place by the nearest pixel */
+    void ImageDevice(PlatImage *image, float left, float top, float width, float height, Blit mode);
+    void PictureDevice(const Image_t *pic, const PlatRect &place, Blit mode);
+    void IconDevice(const Image_t *icon, const PlatRect &place);
+    /* one line from device x on a device baseline; returns the x after it */
+    int TextDevice(const TextLayout::Setup &setup, int x, int baseline, const void *text, uint32_t length,
+                   const RGBColor &colour);
+
     PlatDraw &Add(unsigned char kind, unsigned char blend);            /* a draw, in the target's device pixels */
 
 private:
@@ -66,8 +85,10 @@ private:
     static PlatTarget *CopyOfPart(PlatTarget *from, const Rect &part, int pad);
 
     void Touch();
-    void Send(const PlatDraw *list, int count, const PlatRect *clip);
+    void Send(const PlatDraw *list, int count, const PlatRect *within);
     void AddFill(int left, int top, int right, int bottom, const RGBColor &colour, unsigned char alpha);
+    void AddSteps(int x0, int y0, int x1, int y1, int blockW, int blockH, const RGBColor &colour);
+    void AddTriangles(const PlatVertex *corners, int count, const RGBColor &colour);
     void AddImage(PlatImage *image, PlatTarget *source, const Rect *part, const Rect &place, unsigned char blend,
                   bool smooth);
     void AddPixels(const uint32_t *pixels, const Rect &place, unsigned char blend);
@@ -83,6 +104,9 @@ private:
     PlatTarget *target = nullptr;
     int users = 0;
     std::vector<PlatDraw> draws;
+    std::vector<PlatVertex> vertices;           /* vertices of the triangle draws */
+    bool clipping = false;
+    PlatRect clipRect;                          /* device pixels the draws sent are kept to, while clipping */
     std::vector<const void *> used;             /* kept images and targets the draws use: changed after a flush */
     bool composing = false;
     Rect composed;                              /* the composition's logical area */

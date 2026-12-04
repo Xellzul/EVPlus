@@ -24,6 +24,30 @@ void GetGlobalMouse(Point *pt)
     pt->v = (short)screen.LogicalY(v);
 }
 
+void PortDeviceMouse(short left, short top, int32_t *h, int32_t *v)
+{
+    UI::Mapping screen(gGamePort.pix);
+
+    MouseReadPosition(h, v);
+    *h -= screen.X(left);
+    *v -= screen.Y(top);
+}
+
+/* measured from the port's corner in device pixels and read back through the port's own scale, so the point
+   is the one drawn under the mouse */
+Point PortMouse(const PixMap &pix, short left, short top)
+{
+    int32_t h;
+    int32_t v;
+    Point pt;
+
+    PortDeviceMouse(left, top, &h, &v);
+    UI::Mapping local(pix);
+    pt.h = (short)local.LogicalX(h);
+    pt.v = (short)local.LogicalY(v);
+    return pt;
+}
+
 // FUNCTION: EVNOVA 0x004b68d0
 void FlushEvents(unsigned short whichMask, unsigned short stopMask)
 {

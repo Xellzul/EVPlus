@@ -511,7 +511,6 @@ static void PlayerNavKeys(ShipObj *player, short &n)
 {
     short i;
     short j;
-    Boolean linked[kNavSlots];
 
     if (QuickKeyCheck(keyPrefs.clearTarget) && (KeyCheck(kScanLAlt) || KeyCheck(kScanRAlt))) {
         keyPressedThisFrame = 1;
@@ -557,28 +556,12 @@ static void PlayerNavKeys(ShipObj *player, short &n)
         if (!navTargetSelectFlag && player->jumpTimer <= 0.0f) {
             navTargetSelectFlag = 1;
             statusRedraw[kRedrawNav] = 1;
-            n = 0;
-            for (i = 0; i < kNavSlots; i++) {
-                linked[i] = 0;
-                if (systemData[player->curSystem].links[i] != -1
-                        && FindActiveCoLocatedSystem(
-                               systemData[player->curSystem].links[i]) != -1) {
-                    linked[i] = 1;
-                    n++;
-                }
-            }
-            if (n > 0) {
+            short from = player->navTargetKind == kNavTargetLink ? player->targetStellar : -1;
+            short next = NextShownLink(player->curSystem, from, false, &n);
+            if (next != -1) {
                 PlaySound(beepSnd[2], 1, gSoundVolume, gSoundVolume);
-                if (player->navTargetKind != kNavTargetLink)
-                    player->targetStellar = -1;
                 player->navTargetKind = kNavTargetLink;
-                do {
-                    player->targetStellar += 1;
-                    if (player->targetStellar >= kNavSlots)
-                        player->targetStellar = 0;
-                    if (player->targetStellar < 0)
-                        player->targetStellar = kNavSlots - 1;
-                } while (!linked[player->targetStellar]);
+                player->targetStellar = next;
             } else {
                 player->targetStellar = -1;
             }
@@ -639,7 +622,6 @@ static void PlayerTargetSelect(ShipObj *player, short &n)
 {
     short i;
     short j;
-    short mapLink;
     Point pt;
     Rect box;
     Rect hit;
@@ -696,51 +678,13 @@ static void PlayerTargetSelect(ShipObj *player, short &n)
                 }
             } else if (showFloatingMap > 0 && player->jumpTimer <= 0.0f
                     && PtInRectPoint(pt, &floatingMapRect)) {
-                Rect map = View::OverlayLocalRect(floatingMapRect);
-                Point at = View::ToOverlay(pt, floatingMapRect);
-                hit.left = hit.right =
-                    (map.left + map.right) / 2;
-                hit.top = hit.bottom =
-                    (map.top + map.bottom) / 2;
-                InsetRect(&hit, -8, -8);
-                if (PtInRectPoint(at, &hit)) {
+                short clicked = FloatingMapClick();
+                if (clicked != -2) {
+                    player->targetStellar = clicked;
                     player->navTargetKind = kNavTargetLink;
-                    player->targetStellar = -1;
                     statusRedraw[kRedrawNav] = 1;
                     ShowFloatingMap();
-                    PlaySound(beepSnd[2], 1, gSoundVolume,
-                              gSoundVolume);
-                } else {
-                    for (mapLink = 0; mapLink < kNavSlots; mapLink++) {
-                        if (systemData[player->curSystem].links[mapLink] != -1
-                                && FindActiveCoLocatedSystem(
-                                       systemData[player->curSystem].links[mapLink])
-                                   != -1) {
-                            hit.left = hit.right =
-                                (map.left + map.right) / 2
-                                + (systemData[systemData[player->curSystem].links[mapLink]].pos.h
-                                   - systemData[player->curSystem].pos.h)
-                                  / floatingMapZoom;
-                            hit.top = hit.bottom =
-                                (map.top + map.bottom) / 2
-                                + (systemData[systemData[player->curSystem].links[mapLink]].pos.v
-                                   - systemData[player->curSystem].pos.v)
-                                  / floatingMapZoom;
-                            if (floatingMapZoom <= 0.5)
-                                InsetRect(&hit, -12, -12);
-                            else
-                                InsetRect(&hit, -8, -8);
-                            if (PtInRectPoint(at, &hit)) {
-                                player->targetStellar = mapLink;
-                                player->navTargetKind = kNavTargetLink;
-                                statusRedraw[kRedrawNav] = 1;
-                                ShowFloatingMap();
-                                PlaySound(beepSnd[2], 1, gSoundVolume,
-                                          gSoundVolume);
-                                break;
-                            }
-                        }
-                    }
+                    PlaySound(beepSnd[2], 1, gSoundVolume, gSoundVolume);
                 }
             } else if (PtInRectPoint(pt, &box)) {
                 View::Unzoom(&pt);
@@ -2668,15 +2612,15 @@ static void PlayerEndOfFrame(ShipObj *player, float heading)
             && !QuickKeyCheck(kScanLCtrl) && !QuickKeyCheck(kScanRCtrl)
             && !QuickKeyCheck(kScanLAlt) && !QuickKeyCheck(kScanRAlt)) {
         if ((QuickKeyCheck(kScanMinus) || QuickKeyCheck(kScanPadMinus)) && !mapZoomFlag
-                && floatingMapZoom < 2.0) {
-            floatingMapZoom *= 1.333333;
+                && floatingMapZoom < kMapZoomOutLimit) {
+            floatingMapZoom /= kMapZoomStep;
             floatingMapStartTime = ReadTick();
             DrawMapInFloatingFrame();
             PlaySound(beepSnd[0], 1, gSoundVolume, gSoundVolume);
         }
         if ((QuickKeyCheck(kScanEquals) || QuickKeyCheck(kScanPadPlus)) && !mapZoomFlag
-                && floatingMapZoom > 0.5) {
-            floatingMapZoom *= 0.75;
+                && floatingMapZoom > kMapZoomInLimit) {
+            floatingMapZoom *= kMapZoomStep;
             floatingMapStartTime = ReadTick();
             DrawMapInFloatingFrame();
             PlaySound(beepSnd[0], 1, gSoundVolume, gSoundVolume);

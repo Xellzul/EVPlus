@@ -3,14 +3,11 @@
 #define STELLAR_H
 #include "shipobj.h"
 
-#define kMapBordersWidth    860         /* the border grid in 2 px cells: maps up to 1720x1024 */
-#define kMapBordersHeight   512
 #define kMissionSystMax     32          /* missionSyst[]: the systems with a red mission arrow */
 
 /* the stellar the player is docked at, or landed on */
 extern SpobRecord *dockedPort;
 
-extern Boolean AddSystemInfluenceToMap(short sys, Rect *r);
 extern void CompactHyperRoute(void);
 extern void AutoSetExploration(short sys, short maxDepth, short level);
 extern short CalcPortDemand(short commodity, uint32_t flags);
@@ -28,6 +25,9 @@ extern short EscapeStellarSearch(short system);
 extern void FadeScreenIn(void);
 extern void FadeScreenOut(void);
 extern short FindActiveCoLocatedSystem(short sys);
+/* sys's next link slot after from (back: the previous) whose system is shown, wrapping, so the only one can be from;
+   from -1 or out of range starts at the first (back: the last); -1 when none; count gets how many are shown */
+extern short NextShownLink(short sys, short from, bool back, short *count = nullptr);
 extern short FindNearestStellar(ShipObj *ship);
 extern short FindNearestThreatToPlayer(void);
 extern void HandleStatus(void);
@@ -35,9 +35,6 @@ extern void HandleStellarSystemVisibility(void);
 extern void SetupDialogs(void);
 extern void InitStatus(void);
 extern float RandomSkillLevel(short type);
-extern void RecalcAllMapInfluence(Rect *r);
-extern void RecalcMapInfluence(int32_t left, int32_t top, int32_t right, int32_t bottom,
-                               Rect *r);
 extern void RecalcMissionSystsForMap(void);
 void RecursiveAutoExplore(short sys, short depth, short level);
 short RecursiveEscapeStellarSearch(short sys);
@@ -46,6 +43,8 @@ extern Boolean SetupPortAvailableItems(SpobRecord *spob);
 extern void SetupPortAvailableShipTypes(SpobRecord *port);
 extern bool PortOffersTech(const SpobRecord *port, short techLevel);
 extern void ShowFloatingMap(void);
+/* the in-flight map's system under the mouse: -1 the current one, a link slot, or -2 none */
+extern short FloatingMapClick(void);
 extern Boolean StellarsAreDistant(short a, short b);
 extern Boolean StellarsAreIdentical(short a, short b);
 extern Boolean SystemHasService(short sysID, short kind);
@@ -62,17 +61,16 @@ extern RGBColor *cyanColor;
 extern short maxAutoExploreJumps;
 extern RGBColor floatingBorderColor;
 extern double floatingMapZoom;
-extern Boolean partialMapDialogUpdate;
 extern short hypergateMapModeStellar;
-extern Boolean influenceCoordsCached;
-extern unsigned char influenceOwner[kMapBordersWidth][kMapBordersHeight][4];
-extern short influenceStepSize;
-extern unsigned char influenceValue[kMapBordersWidth][kMapBordersHeight][4];
 extern PicHandle mapBackgroundPic;
 extern PicHandle nebulaPic[32][7];
 extern double mapZoom;
+/* the galaxy and in-flight maps' zoom step (galaxy units per logical pixel) and its limits; zoom in multiplies, zoom
+   out divides, so the levels stay powers of 0.75 */
+constexpr double kMapZoomStep = 0.75;
+constexpr double kMapZoomInLimit = 0.5;     /* zoom in while above it */
+constexpr double kMapZoomOutLimit = 2.0;    /* zoom out while below it */
 extern short missionSyst[];
-extern short nextInfluenceSyst;
 extern short selSystem;
 extern Boolean showClearRouteButton;
 extern DialogPtr shipDescDialog;

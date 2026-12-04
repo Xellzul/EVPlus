@@ -274,4 +274,15 @@ int Draw(Sink *sink, const UI::Mapping &map, const Setup &setup, const void *tex
     return Wrapped(sink, map, setup, units.data(), byteCount, logicalBox, scroll, clip, spans, spanCount);
 }
 
+int DrawAt(Sink *sink, const Setup &setup, const void *text, uint32_t byteCount, int x, int baseline)
+{
+    const Clip surface = { 0, 0, setup.width, setup.height };
+
+    if (text == NULL || byteCount == 0)
+        return x;
+    std::vector<Unit> units(byteCount);
+    FromMacRoman((const char *)text, byteCount, units.data());
+    return Run(sink, setup.glyphs, units.data(), byteCount, x, baseline, surface, NULL);
+}
+
 } // namespace TextLayout

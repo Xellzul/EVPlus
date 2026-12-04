@@ -43,13 +43,24 @@ static void AddLayoutItems(DialogPtr dlg, const DialogLayout &layout)
     }
 }
 
-/* sets the dialog's size, centred on the screen */
+/* moves the dialog a pixel at most from where it was put, so it shows one to one on the screen; the last shift is
+   undone first, so repeated moves do not drift */
+static void FitDialogToScreen(DialogPtr dlg)
+{
+    OffsetRect(&dlg->bounds, -dlg->fit.h, -dlg->fit.v);
+    dlg->fit.h = UI::FitStartX(dlg->bounds.left, dlg->bounds.right - dlg->bounds.left) - dlg->bounds.left;
+    dlg->fit.v = UI::FitStartY(dlg->bounds.top, dlg->bounds.bottom - dlg->bounds.top) - dlg->bounds.top;
+    OffsetRect(&dlg->bounds, dlg->fit.h, dlg->fit.v);
+}
+
+/* sets a new dialog's size, centred on the screen and fitted; its fit must still be 0 */
 static void SetDialogBounds(DialogPtr dlg, short width, short height)
 {
     dlg->bounds.top = ((int32_t)UI::ScreenHeight() - height) / 2;
     dlg->bounds.left = ((int32_t)UI::ScreenWidth() - width) / 2;
     dlg->bounds.bottom = dlg->bounds.top + height;
     dlg->bounds.right = dlg->bounds.left + width;
+    FitDialogToScreen(dlg);
 }
 
 /* the dialog's GPU target, filled with paper; fatal when it cannot be made */
@@ -539,13 +550,11 @@ void ModalDialog(void *filterProc, short *itemHitPtr)
     int32_t keyChar;
     short itemHit;
     int32_t tick;
-    Point pt;
     char res;
     DialogPtr dlg;
     ControlRecord *rec;
     bool gotKey;
     DialogEvent event = {};
-    Point pt2;
 
     handled = 0;
     doubleClick = 0;
@@ -575,9 +584,9 @@ void ModalDialog(void *filterProc, short *itemHitPtr)
     itemHit = 0;
     // BUG (all versions): a key popped above is lost when a click is taken in its place.
     if (clicked != 0) {
-        GetGlobalMouse(&pt2);
-        localH = pt2.h - dlg->bounds.left;
-        clicked = pt2.v - dlg->bounds.top;
+        Point local = DialogMouse(dlg);
+        localH = local.h;
+        clicked = local.v;
         // BUG (all versions): a click on empty space keeps the last item, so empty space then that item counts as a
         // double click
         rec = dlg->items->At(dlg->items->Count());
@@ -617,7 +626,7 @@ void ModalDialog(void *filterProc, short *itemHitPtr)
             res = 0;
         }
         if (itemHit != 0 && res == 0) {
-            if (!rec->Track(pt2, doubleClick != 0))
+            if (!rec->Track(doubleClick != 0))
                 itemHit = 0;
             if (itemHit != 0) {
                 dlg->editItem = rec->itemNo;
@@ -627,9 +636,7 @@ void ModalDialog(void *filterProc, short *itemHitPtr)
     } else {
         if (gotKey) {
             if (dlg->eventProc != NULL) {
-                GetGlobalMouse(&pt);
-                event.where.h = pt.h - dlg->bounds.left;
-                event.where.v = pt.v - dlg->bounds.top;
+                event.where = DialogMouse(dlg);
                 event.what = DialogInput::Key;
                 event.ch = keyChar;
                 event.mods = mods;
@@ -659,10 +666,8 @@ void ModalDialog(void *filterProc, short *itemHitPtr)
             }
         } else {
             if (dlg->eventProc != NULL) {
-                GetGlobalMouse(&pt);
                 event.what = DialogInput::Idle;
-                event.where.h = pt.h - dlg->bounds.left;
-                event.where.v = pt.v - dlg->bounds.top;
+                event.where = DialogMouse(dlg);
                 event.mods = mods;
                 event.when = TickCount();
                 res = RunFilter(dlg, event, &itemHit);
@@ -784,13 +789,17 @@ CGrafPtr GetDialogPort(DialogPtr dlg)
     return port;
 }
 
+/* its fit shows the dialog one to one from its corner, so PortMouse reads it */
+Point DialogMouse(DialogPtr dlg)
+{
+    return PortMouse(dlg->port->pix, dlg->bounds.left, dlg->bounds.top);
+}
+
 /* in the current dialog's coordinates */
 // FUNCTION: EVNOVA 0x004d17e0
 void GetMouse(Point *pt)
 {
-    GetGlobalMouse(pt);
-    pt->h -= gCurDialog->bounds.left;
-    pt->v -= gCurDialog->bounds.top;
+    *pt = DialogMouse(gCurDialog);
 }
 
 // FUNCTION: EVNOVA 0x004d1810
@@ -819,6 +828,7 @@ void SizeDialogWindow(DialogPtr dlg, short width, short height, char update)
         return;
     dlg->bounds.right = dlg->bounds.left + width;
     dlg->bounds.bottom = dlg->bounds.top + height;
+    FitDialogToScreen(dlg);
     dlg->portRect.top = dlg->bounds.top;
     dlg->portRect.left = dlg->bounds.left;
     dlg->portRect.bottom = dlg->bounds.bottom;
@@ -840,6 +850,7 @@ void SizeDialogWindow(DialogPtr dlg, short width, short height, char update)
 void OffsetDialogWindow(DialogPtr dlg, short dh, short dv, char redraw)
 {
     OffsetRect(&dlg->bounds, dh, dv);
+    FitDialogToScreen(dlg);
     dlg->needsUpdate = 1;
 }
 

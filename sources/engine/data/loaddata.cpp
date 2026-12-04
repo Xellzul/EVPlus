@@ -198,9 +198,10 @@ static void LoadStellars(unsigned char *name)
             stellarData[i].defenseDude = res.defenseDude;
             stellarData[i].animDelay = res.animDelay;
             stellarData[i].frame0Bias = res.frame0Bias;
+            /* a link to a missing spob, such as a bad plug-in ID, becomes -1 so no reader indexes past the table */
             for (j = 0; j < kSpobHyperLinks; j++) {
-                stellarData[i].hyperLinks[j] = res.hyperLink[j];
-                stellarData[i].hyperLinks[j] = ResIndex(stellarData[i].hyperLinks[j]);
+                short link = ResIndex(res.hyperLink[j]);
+                stellarData[i].hyperLinks[j] = link >= 0 && link < kMaxStellars ? link : (short)-1;
             }
             if (stellarData[i].defCount > 1000) {
                 if (stellarData[i].defCount > 10000)

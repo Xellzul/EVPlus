@@ -2,6 +2,7 @@
 #pragma once
 #include "game.h"
 #include "painter.h"
+#include "mapview.h"
 
 /* at or below this zoom (galaxy units per pixel) systems get the big ring and bracket */
 constexpr double kMapZoomBigMarks = 0.5;
@@ -11,36 +12,20 @@ constexpr double kMapZoomAllNames = 1.1;
 /* nebula pictures come in 7 sizes */
 constexpr short kNebulaSizes = 7;
 
-/* galaxy positions to pixels in one map box, at mapScroll and mapZoom as they are when it is made */
-// BUG (all versions): callers truncate X and Y to short, which is UB for far-off points
-struct MapView {
-    explicit MapView(const Rect &box);
-
-    double X(short gx) const { return originH + gx / zoom - scrollH / zoom; }
-    double Y(short gy) const { return originV + gy / zoom - scrollV / zoom; }
-
-    Rect box;
-    short width;
-    short height;
-    int originH;        /* box.left + width / 2 */
-    int originV;
-    short scrollH;
-    short scrollV;
-    double zoom;
-};
-
-/* draws the map into one box; the dialog adds nebulae under Map and the selection and names over it */
+/* draws the map in a view's device pixels; callers add nebulae under Map and the selection and Names over it */
 class MapPainter {
 public:
-    MapPainter(UI::Painter &p, const Rect &box) : p(p), view(box) {}
+    MapPainter(UI::Painter &p, const MapView &view) : p(p), view(view) {}
 
-    void Nebulae(UI::Painter &back, bool partial);
+    void Nebulae();
     void Map();
     void Selection(short sys);
     void Names();
 
 private:
-    void Link(MapScroll from, MapScroll to, const RGBColor &colour, short pen = 1);
+    void Link(MapScroll from, MapScroll to, const RGBColor &colour, int pen);
+    void Line(float x0, float y0, float x1, float y1, const RGBColor &colour, int pen);
+    short TargetedSlot() const;
     void Route();
     void CurrentLinks();
     void KnownLinks();
@@ -48,8 +33,10 @@ private:
     void Systems();
     void CurrentDot();
     void GateArrows();
-    void MapNames();
+    void Name(short sys, const std::string &name);
+    int Pen(short logical) const;
+    int RoutePen() const;
 
     UI::Painter &p;
-    MapView view;
+    const MapView &view;
 };

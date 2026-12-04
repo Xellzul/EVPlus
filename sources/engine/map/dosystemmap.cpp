@@ -1,5 +1,7 @@
 /* dosystemmap.cpp -- the galaxy map dialog: its input, selection, route edit and redraw */
 
+#include <math.h>
+#include <algorithm>
 #include "ships.h"
 #include "game.h"
 #include "gameutil.h"
@@ -8,16 +10,17 @@
 #include "sound.h"
 #include "stellar.h"
 #include "gamedialog.h"
-#include "viewscale.h"
 #include "space.h"
 #include "buttons.h"
 #include "text.h"
 #include "painter.h"
+#include "textlayout.h"
 #include "hyperroute.h"
+#include "mapborders.h"
 #include "mapdialog.h"
-#include "mapinfluence.h"
 #include "mapinfopanel.h"
 #include "mappainter.h"
+#include "mapview.h"
 
 double mapZoom = 0.5625;
 double floatingMapZoom = 0.5625;
@@ -26,14 +29,9 @@ constexpr short kMapDlogID = 2000;
 constexpr short kMapPictID = 0x213d;
 constexpr short kNebulaPictBase = 0x251c;
 
-/* zoom steps (galaxy units per pixel) and the limits they stop at */
-constexpr double kZoomOutStep = 1.333333;
-constexpr double kZoomInStep = 0.75;
-constexpr double kZoomInLimit = 0.5;        /* zoom in while above it */
-constexpr double kZoomOutLimit = 2.0;       /* zoom out while below it */
 /* an arrow key's scroll, in galaxy units */
 constexpr short kArrowScroll = 10;
-/* a system's click rect around its centre: -10..+9 */
+/* a system's click rect around its anchor: -10..+9 */
 constexpr short kPickSlop = 10;
 /* the button bar's slots */
 constexpr short kMapSlotItems[] = {
@@ -51,33 +49,43 @@ bool ShiftDown()
 class MapDialog final : public GameDialog {
 public:
     void Run();
-    static void Draw();
+    static void Update();
 
 private:
     void Hit(short itemHit) override;
     static Boolean Filter(DialogPtr dlg, const DialogEvent &event, short *itemHit);
     static void UpdateZoomFlags();
     void Finish(short savedStellar, unsigned char savedShow);
+    void RevealGateDestinations();
+    void Draw();
+    void DrawMap(UI::Painter &load);
+    void SetScroll(double h, double v);
+    void BuildBorders();
 
     bool Key(const DialogEvent &event, short *itemHit);
     void TabGate(const DialogEvent &event);
-    void TabLink();
+    void TabLink(const DialogEvent &event);
     void CenterOnCurrent();
     void Scroll(short dh, short dv);
 
     void ToggleBorders();
-    void Zoom(double step);
+    void Zoom(bool out);
     void ClearRoute();
     void ClickMap();
-    short Pick(Point mouse, bool *gateDest);
+    short Pick(DevicePoint mouse, bool *gateDest);
     void EditRoute(short sys);
     void Target(short sys, bool gateDest);
-    void Drag(Point mouse);
+    void Drag();
 
     static MapDialog *current;
 
     HyperRoute route;
-    Rect box;           /* the map picture item's rect */
+    Rect box = {};      /* the map picture item's rect */
+    MapView view;
+    MapBorders borders;
+    /* the galaxy point in the box's middle, finer than mapScroll holds it */
+    double scrollH = 0;
+    double scrollV = 0;
 };
 
 MapDialog *MapDialog::current = nullptr;
@@ -98,7 +106,6 @@ void MapDialog::Run()
     Picture nebulae[kMaxNebulae][kNebulaSizes];
     Picture backdrop(mapBackgroundPic);
     unsigned char savedShow = settings.showMapBorders;
-    influenceCoordsCached = 0;
     short savedStellar = shipData->targetStellar;
     if (mapZoom <= 0.0)
         mapZoom = 1.0;
@@ -115,24 +122,22 @@ void MapDialog::Run()
             }
         }
     }
-    partialMapDialogUpdate = 0;
-    ClearMapInfluence();
     RecalcMissionSystsForMap();
-    // BUG (all versions): a targeted link that is now hidden selects -1
-    if (shipData->navTargetKind == kNavTargetLink && shipData->targetStellar != -1 && onPlanet == 0)
-        selSystem = FindActiveCoLocatedSystem(
-            systemData[shipData->curSystem].links[shipData->targetStellar]);
-    else
+    /* the targeted link's system, else (landed, none, or hidden) the current one */
+    selSystem = onPlanet == 0 ? TargetedLinkSystem() : -1;
+    if (selSystem == -1)
         selSystem = shipData->curSystem;
     backdrop.Load(kMapPictID);
     FlushEvents(everyEvent - diskMask, 0);
-    RedrawDialog(mapDialog);
-    MapDialogUpdate();
     short itemType;
     Handle item;
     GetDialogItem(mapDialog, kMapPictItem, &itemType, &item, &box);
-    if (settings.showMapBorders != 0)
-        RecalcAllMapInfluence(&box);
+    view = MapView(box, loadPort.world->pix, mapZoom);
+    SetScroll(mapScroll.h, mapScroll.v);
+    RevealGateDestinations();
+    BuildBorders();
+    RedrawDialog(mapDialog);
+    MapDialogUpdate();
     Loop();
     short halfW = (GetDialogPortRect(mapDialog)->right - GetDialogPortRect(mapDialog)->left) / 2;
     short halfH = (GetDialogPortRect(mapDialog)->bottom - GetDialogPortRect(mapDialog)->top) / 2;
@@ -140,6 +145,7 @@ void MapDialog::Run()
         BusyIdle();
     dialog.Close();
     current = previous;
+    borders.Drop();
     for (short i = 0; i < kMaxNebulae; i++)
         for (short j = 0; j < kNebulaSizes; j++)
             nebulae[i][j].Release();
@@ -177,6 +183,36 @@ void MapDialog::Finish(short savedStellar, unsigned char savedShow)
         SavePrefs();
 }
 
+/* hypergate mode: the gate's destinations become known before the map is first drawn */
+void MapDialog::RevealGateDestinations()
+{
+    short dests[kSpobHyperLinks];
+    short count = GateDestinations(dests);
+
+    for (short k = 0; k < count; k++)
+        systemData[dests[k]].known = 1;
+}
+
+/* the map scrolled there; mapScroll gets it cut to whole units */
+void MapDialog::SetScroll(double h, double v)
+{
+    mapScroll.h = TextLayout::ClampShort(h);
+    mapScroll.v = TextLayout::ClampShort(v);
+    /* a scroll past mapScroll's range stops at its end */
+    scrollH = fabs(h - mapScroll.h) < 1 ? h : mapScroll.h;
+    scrollV = fabs(v - mapScroll.v) < 1 ? v : mapScroll.v;
+    view.SetScroll(scrollH, scrollV);
+}
+
+/* the borders rebuilt for the zoom while shown, else dropped; a scroll needs no rebuild */
+void MapDialog::BuildBorders()
+{
+    if (settings.showMapBorders != 0)
+        borders.Build(mapZoom, view.ScaleX());
+    else
+        borders.Drop();
+}
+
 void MapDialog::Hit(short itemHit)
 {
     if (itemHit == kItemAccept)
@@ -188,13 +224,13 @@ void MapDialog::Hit(short itemHit)
     if (itemHit == kMapBordersItem)
         ToggleBorders();
     if (itemHit == kMapZoomOutItem && canZoomOut != 0)
-        Zoom(kZoomOutStep);
+        Zoom(true);
     if (itemHit == kMapZoomInItem && canZoomIn != 0)
-        Zoom(kZoomInStep);
+        Zoom(false);
     if (itemHit == kMapClearRouteItem)
         ClearRoute();
-    if (itemHit == kMapSearchItem)
-        DoSystemSearch();
+    if (itemHit == kMapSearchItem && DoSystemSearch())
+        SetScroll(mapScroll.h, mapScroll.v);
     if (itemHit == kMapPictItem)
         ClickMap();
 }
@@ -204,21 +240,20 @@ void MapDialog::ToggleBorders()
     settings.showMapBorders = (settings.showMapBorders == 0);
     InvalDialogItem(mapDialog, kMapBordersItem);
     InvalDialogItem(mapDialog, kMapPictItem);
-    if (settings.showMapBorders != 0)
-        RecalcAllMapInfluence(&box);
+    BuildBorders();
 }
 
-void MapDialog::Zoom(double step)
+void MapDialog::Zoom(bool out)
 {
-    // BUG (all versions): 1.333333 x 0.75 is not 1, so zooming out and in drifts
-    mapZoom = mapZoom * step;
+    mapZoom = out ? mapZoom / kMapZoomStep : mapZoom * kMapZoomStep;
     InvalDialogItem(mapDialog, kMapInfoItem);
     InvalDialogItem(mapDialog, kMapPictItem);
     InvalDialogItem(mapDialog, kMapZoomOutItem);
     InvalDialogItem(mapDialog, kMapZoomInItem);
     InvalDialogItem(mapDialog, kMapRouteItem);
-    if (settings.showMapBorders != 0)
-        RecalcAllMapInfluence(&box);
+    view = MapView(box, loadPort.world->pix, mapZoom);
+    view.SetScroll(scrollH, scrollV);
+    BuildBorders();
 }
 
 /* Clear Route: redrawn at once; the target is dropped (landed: kept), its kind is kept */
@@ -239,15 +274,16 @@ void MapDialog::ClearRoute()
 /* a click in the map: a system is selected (shift: the route edited), empty space drags the map */
 void MapDialog::ClickMap()
 {
-    Point mouse;
+    DevicePoint mouse;
     bool gateDest = false;
 
-    GetMouse(&mouse);
+    /* the dialog, the load page the map is drawn on and the view share device pixels */
+    PortDeviceMouse(mapDialog->bounds.left, mapDialog->bounds.top, &mouse.x, &mouse.y);
     short sys = Pick(mouse, &gateDest);
     if (sys != -1)
         sys = FindActiveCoLocatedSystem(sys);
     if (sys == -1) {
-        Drag(mouse);
+        Drag();
         return;
     }
     InvalDialogItem(mapDialog, kMapInfoItem);
@@ -260,20 +296,17 @@ void MapDialog::ClickMap()
 }
 
 /* the clickable system under the mouse, first by index, or -1; gateDest: the last tested one's gate flag */
-short MapDialog::Pick(Point mouse, bool *gateDest)
+short MapDialog::Pick(DevicePoint mouse, bool *gateDest)
 {
-    MapView view(box);
+    /* a system's click rect lies around its anchor, in the view's device pixels */
+    int slopH = view.OffsetX(kPickSlop);
+    int slopV = view.OffsetY(kPickSlop);
 
     for (short sys = 0; sys < kMaxSystems; sys++) {
         if (systemData[sys].loaded == 0)
             continue;
-        Rect r;
-        r.left = view.X(systemData[sys].pos.h);
-        r.top = view.Y(systemData[sys].pos.v);
-        r.right = r.left;
-        r.bottom = r.top;
-        InsetRect(&r, -kPickSlop, -kPickSlop);
-        if (!PtInRectPoint(mouse, &r))
+        DevicePoint at = view.At(systemData[sys].pos);
+        if (mouse.x < at.x - slopH || mouse.x >= at.x + slopH || mouse.y < at.y - slopV || mouse.y >= at.y + slopV)
             continue;
         bool inRoute = false;
         for (short k = 0; k < kMissionSystMax; k++) {
@@ -283,17 +316,7 @@ short MapDialog::Pick(Point mouse, bool *gateDest)
             }
         }
         bool selected = greenMissionSyst == sys;
-        *gateDest = false;
-        if (hypergateMapMode != 0 && hypergateMapModeStellar >= 0
-            && hypergateMapModeStellar < kMaxStellars) {
-            for (short i = 0; i < kSpobHyperLinks; i++) {
-                if (stellarData[hypergateMapModeStellar].hyperLinks[i] != -1
-                    && GateDestSystem(i) == sys) {
-                    *gateDest = true;
-                    break;
-                }
-            }
-        }
+        *gateDest = IsGateDestination(sys);
         if (hypergateMapMode != 0 && !*gateDest
             && sys != shipData->curSystem)
             continue;
@@ -328,13 +351,20 @@ short MapDialog::Pick(Point mouse, bool *gateDest)
     return -1;
 }
 
-/* shift-click: the route edited; an appended hop is selected and lights Clear Route */
+/* shift-click: the route edited, a beep when full; when sys was appended or the route changed, sys is selected and
+   Clear Route lit while hops are left */
 void MapDialog::EditRoute(short sys)
 {
-    // BUG (all versions): a cut keeps the selection and never turns Clear Route off, even down to no hops
-    if (!route.Edit(sys))
+    short before[kMaxHyperRoute];
+
+    HyperRoute::Compact();    /* Edit's own tidy-up first, so only the edit counts as a change */
+    std::copy(hyperRoute, hyperRoute + kMaxHyperRoute, before);
+    RouteEdit edit = route.Edit(sys);
+    if (edit == RouteEdit::Full)
+        PlaySound(beepSnd[3], 1, gSoundVolume, gSoundVolume);
+    if (edit != RouteEdit::Appended && std::equal(hyperRoute, hyperRoute + kMaxHyperRoute, before))
         return;
-    showClearRouteButton = 1;
+    showClearRouteButton = route.HasHops() ? 1 : 0;
     InvalDialogItem(mapDialog, kMapPictItem);
     InvalDialogItem(mapDialog, kMapRouteItem);
     InvalDialogItem(mapDialog, kMapClearRouteItem);
@@ -384,43 +414,49 @@ void MapDialog::Target(short sys, bool gateDest)
     DrawStatus();
 }
 
-/* drags the map while the button is down, redrawing only the map; then the borders and a full redraw */
-void MapDialog::Drag(Point mouse)
+/* drags the map while the button is down, by the mouse's device pixels; only the map is redrawn until it ends */
+void MapDialog::Drag()
 {
     if (!StillDown())
         return;
-    Point anchor;
-    GetMouse(&anchor);
-    MapScroll savedScroll = mapScroll;
+    int32_t anchorH;
+    int32_t anchorV;
+    MouseReadPosition(&anchorH, &anchorV);
+    DevicePoint start = view.Origin();
+    int32_t lastH = anchorH;
+    int32_t lastV = anchorV;
     while (StillDown()) {
         BusyIdle();
-        short prevV = mouse.v;
-        short prevH = mouse.h;
-        GetMouse(&mouse);
-        // BUG (all versions): a far drag converts an out-of-range double to short (UB)
-        mapScroll.h = (savedScroll.h
-                              - (mouse.h - anchor.h) * mapZoom);
-        mapScroll.v = (savedScroll.v
-                              - (mouse.v - anchor.v) * mapZoom);
-        ScrollMapDisplay(mouse.h - prevH, mouse.v - prevV);
+        int32_t h;
+        int32_t v;
+        MouseReadPosition(&h, &v);
+        if (h != lastH || v != lastV) {
+            view.SetOrigin({ start.x + (h - anchorH), start.y + (v - anchorV) });
+            SetScroll(view.ScrollH(), view.ScrollV());
+            {
+                UI::Painter load(UI::Surface::Load());
+                DrawMap(load);
+            }
+            LoadPageToDialog(mapDialog, box);
+            lastH = h;
+            lastV = v;
+        }
         nv_UpdateDialogWindow(0);
     }
     MouseFlushWheel();      /* no zoom from notches turned during the drag */
-    if (settings.showMapBorders != 0)
-        RecalcAllMapInfluence(&box);
-    if (mapScroll.h != savedScroll.h
-        || mapScroll.v != savedScroll.v)
+    DevicePoint end = view.Origin();
+    if (end.x != start.x || end.y != start.y)
         MapDialogUpdate();
 }
 
 /* which zoom buttons are lit */
 void MapDialog::UpdateZoomFlags()
 {
-    canZoomIn = mapZoom > kZoomInLimit ? 1 : 0;
-    canZoomOut = mapZoom < kZoomOutLimit ? 1 : 0;
+    canZoomIn = mapZoom > kMapZoomInLimit ? 1 : 0;
+    canZoomOut = mapZoom < kMapZoomOutLimit ? 1 : 0;
 }
 
-/* keys, clicks outside the map (the buttons, after a full redraw), the borders' idle refine and the wheel */
+/* keys, clicks outside the map (the buttons, after a full redraw) and the wheel */
 Boolean MapDialog::Filter(DialogPtr dlg, const DialogEvent &event, short *itemHit)
 {
     UpdateZoomFlags();
@@ -435,9 +471,6 @@ Boolean MapDialog::Filter(DialogPtr dlg, const DialogEvent &event, short *itemHi
         MapDialogUpdate();
         return ButtonItemHit(MapButtons().Track(pt), kMapSlotItems, itemHit);
     }
-    if (event.what == DialogInput::Idle && settings.showMapBorders != 0
-        && influenceCoordsCached != 0)
-        RefineMapInfluence();
     if (event.what == DialogInput::Idle) {
         /* the wheel: one notch up presses + while it is lit, one notch down - */
         short notches = MouseTakeWheel();
@@ -462,13 +495,14 @@ bool MapDialog::Key(const DialogEvent &event, short *itemHit)
         *itemHit = kItemAccept;
         return true;
     } else if ((key == kTabChar || key == '\\') && onPlanet == 0) {
-        if (hypergateMapMode != 0 && hypergateMapModeStellar >= 0
-            && hypergateMapModeStellar < kMaxStellars)
+        if (hypergateMapMode != 0)
             TabGate(event);
         else
-            TabLink();
+            TabLink(event);
     } else if (key == 'c') {
-        // BUG (all versions): c clears the route while Clear Route is unlit, in hypergate mode too
+        /* as the button: nothing while it is unlit (no hops, or hypergate mode) */
+        if (showClearRouteButton == 0)
+            return true;
         *itemHit = kMapClearRouteItem;
         return true;
     } else if (key == 'b') {
@@ -501,36 +535,20 @@ bool MapDialog::Key(const DialogEvent &event, short *itemHit)
     return false;
 }
 
-/* Tab in hypergate mode: the next gate destination (shift: the previous) targeted and selected */
+/* Tab in hypergate mode: the next gate destination (shift: the previous) targeted and selected; from a system
+   that is none of them, the first */
 void MapDialog::TabGate(const DialogEvent &event)
 {
     short list[kSpobHyperLinks];
-    short n = 0;
+    short n = GateDestinations(list);
 
-    for (short i = 0; i < kSpobHyperLinks; i++)
-        list[i] = -1;
-    for (short i = 0; i < kSpobHyperLinks; i++) {
-        short stellar = stellarData[hypergateMapModeStellar].hyperLinks[i];
-        // BUG (all versions): a stellar index bounded by kMaxSystems, not kMaxStellars
-        if (stellar >= 0 && stellar < kMaxSystems) {
-            // BUG (all versions): not the active co-located member clicks use, so a jump can miss it
-            list[n] = FindSystemFromStellar(stellar);
-            n++;
-        }
-    }
     if (n <= 0)
         return;
-    short cur = -1;
-    for (short i = 0; i < n; i++) {
-        if (selSystem == list[i]) {
-            cur = i;
-            break;
-        }
-    }
-    if (cur == -1)
+    short cur = (short)(std::find(list, list + n, selSystem) - list);
+    if (cur == n)
         cur = 0;
     else if ((event.mods & shiftKey) != 0)
-        cur = cur == 0 ? n - 1 : cur - 1;
+        cur = (cur + n - 1) % n;
     else
         cur = (cur + 1) % n;
     shipData[0].navTargetKind = kNavTargetGate;
@@ -541,103 +559,79 @@ void MapDialog::TabGate(const DialogEvent &event)
     InvalDialogItem(mapDialog, kMapRouteItem);
 }
 
-/* Tab: the next shown link of the current system targeted, its system selected */
-void MapDialog::TabLink()
+/* Tab: the next shown link of the current system (shift: the previous) targeted, its system selected; with no link
+   targeted, the first (shift: the last) */
+void MapDialog::TabLink(const DialogEvent &event)
 {
-    bool ok[kMaxSystemLinks];
-    short count = 0;
+    short from = shipData->navTargetKind == kNavTargetLink ? shipData->targetStellar : -1;
+    short next = NextShownLink(shipData->curSystem, from, (event.mods & shiftKey) != 0);
 
-    shipData[0].navTargetKind = kNavTargetLink;
-    for (short i = 0; i < kMaxSystemLinks; i++) {
-        ok[i] = systemData[shipData[0].curSystem].links[i] != -1
-            && FindActiveCoLocatedSystem(systemData[shipData[0].curSystem].links[i]) != -1;
-        if (ok[i])
-            count++;
-    }
-    // BUG (all versions): steps on from whatever targetStellar held (even a planet) and ignores shift
-    if (count > 0) {
-        do {
-            shipData[0].targetStellar += 1;
-            if (shipData[0].targetStellar >= kMaxSystemLinks)
-                shipData[0].targetStellar = 0;
-            if (shipData[0].targetStellar < 0)
-                shipData[0].targetStellar = kMaxSystemLinks - 1;
-        } while (!ok[shipData[0].targetStellar]);
-    } else
-        shipData[0].targetStellar = -1;
+    shipData->navTargetKind = kNavTargetLink;
+    shipData->targetStellar = next;
     statusRedraw[kRedrawNav] = 1;
     InvalDialogItem(mapDialog, kMapInfoItem);
     InvalDialogItem(mapDialog, kMapPictItem);
     InvalDialogItem(mapDialog, kMapRouteItem);
     DrawStatus();
-    if (shipData[0].navTargetKind == kNavTargetLink && shipData[0].targetStellar != -1)
-        selSystem = FindActiveCoLocatedSystem(
-            systemData[shipData[0].curSystem].links[shipData[0].targetStellar]);
-    else
-        selSystem = shipData[0].curSystem;
+    selSystem = TargetedLinkSystem();
+    if (selSystem == -1)
+        selSystem = shipData->curSystem;
 }
 
 /* space: back to the current system, selected; the target stays */
 void MapDialog::CenterOnCurrent()
 {
     PlaySound(beepSnd[4], 1, gSoundVolume, gSoundVolume);
-    mapScroll.h = systemData[shipData[0].curSystem].pos.h;
-    mapScroll.v = systemData[shipData[0].curSystem].pos.v;
+    SetScroll(systemData[shipData[0].curSystem].pos.h, systemData[shipData[0].curSystem].pos.v);
     selSystem = shipData[0].curSystem;
     InvalDialogItem(mapDialog, kMapInfoItem);
     InvalDialogItem(mapDialog, kMapRouteItem);
     InvalDialogItem(mapDialog, kMapPictItem);
-    if (settings.showMapBorders != 0)
-        RecalcAllMapInfluence(&box);
 }
 
 /* an arrow key: the scroll moves in galaxy units whatever the zoom */
 void MapDialog::Scroll(short dh, short dv)
 {
-    // BUG (all versions): the scroll is unbounded and wraps around the short
-    mapScroll.h += dh;
-    mapScroll.v += dv;
+    SetScroll(scrollH + dh, scrollV + dv);
     InvalDialogItem(mapDialog, kMapPictItem);
-    if (settings.showMapBorders != 0)
-        RecalcAllMapInfluence(&box);
 }
 
-/* the whole dialog put together (partial: only the map, on the load page, without borders) */
+/* redraws the open map, if one is open */
+void MapDialog::Update()
+{
+    if (current != nullptr)
+        current->Draw();
+}
+
+/* the whole dialog put together on the load page: backdrop, buttons, the map, the panels */
 void MapDialog::Draw()
 {
     UI::Painter load(UI::Surface::Load());
-    UI::Painter work{UI::Surface(View::UIWork())};
-    UI::Painter back{UI::Surface(View::UIBack())};
-    UI::Painter &map = partialMapDialogUpdate != 0 ? load : work;
 
     load.Fill(*GetDialogPortRect(mapDialog), UI::kBlack);
-    if (partialMapDialogUpdate == 0 && mapBackgroundPic != NULL)
+    if (mapBackgroundPic != NULL)
         load.Picture(mapBackgroundPic, *GetDialogPortRect(mapDialog));
-    if (partialMapDialogUpdate == 0) {
-        UpdateZoomFlags();
-        MapButtons().Draw(load, -1);
-    }
-    /* fetched here: the first draw comes before Run stores box */
-    Handle item;
-    short itemType;
-    Rect box;
-    GetDialogItem(mapDialog, kMapPictItem, &itemType, &item, &box);
-    map.Fill(box, UI::kBlack);
-    if (partialMapDialogUpdate == 0 && settings.showMapBorders != 0)
-        DrawMapInfluence(work, box);
-    MapPainter painter(map, box);
-    painter.Nebulae(back, partialMapDialogUpdate != 0);
-    painter.Map();
-    painter.Selection(selSystem);
-    painter.Names();
-    if (partialMapDialogUpdate != 0) {
-        LoadPageToDialog(mapDialog, box);
-        return;
-    }
-    load.Copy(UI::Surface(View::UIWork()), box, box);
+    UpdateZoomFlags();
+    MapButtons().Draw(load, -1);
+    DrawMap(load);
     MapInfoPanel(load).Draw();
     MapButtons().Draw(load, -1);
     LoadPageToDialog(mapDialog);
+}
+
+/* the map kept to its box: borders, nebulae, the map, the selection's brackets, the names over them */
+void MapDialog::DrawMap(UI::Painter &load)
+{
+    UI::Painter::Clip clip(load, box);
+    MapPainter painter(load, view);
+
+    load.Fill(box, UI::kBlack);
+    if (settings.showMapBorders != 0)
+        borders.Draw(load, view);
+    painter.Nebulae();
+    painter.Map();
+    painter.Selection(selSystem);
+    painter.Names();
 }
 
 } // namespace
@@ -649,5 +643,5 @@ void DoSystemMap(void)
 
 void MapDialogUpdate(void)
 {
-    MapDialog::Draw();
+    MapDialog::Update();
 }

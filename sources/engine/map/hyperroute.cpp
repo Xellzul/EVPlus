@@ -8,6 +8,20 @@
 #include "dialogs.h"
 #include "hyperroute.h"
 
+namespace {
+
+/* the start and the hops up to the first empty one: 1 with no hops, kMaxHyperRoute when full */
+short FilledLength()
+{
+    for (short i = 1; i < kMaxHyperRoute; i++) {
+        if (hyperRoute[i] == -1)
+            return i;
+    }
+    return kMaxHyperRoute;
+}
+
+} // namespace
+
 // FUNCTION: EVNOVA 0x004a7e80
 // MAC: _CompactHyperRoute i386 0x0000e16a ppc 0x000118c0
 /* drops an empty start; a route without hops becomes empty */
@@ -66,14 +80,7 @@ void HyperRoute::Cue()
 /* the length as the map opens: up to the first empty hop */
 void HyperRoute::Measure()
 {
-    // BUG (all versions): a full route measures 1, so clicks pick hops from the current system
-    len = 1;
-    for (short i = 1; i < kMaxHyperRoute; i++) {
-        if (hyperRoute[i] == -1) {
-            len = i;
-            break;
-        }
-    }
+    len = FilledLength();
 }
 
 /* only the current system left */
@@ -94,11 +101,11 @@ bool HyperRoute::HasHops() const
     return false;
 }
 
-/* shift-click on sys: cuts back to its group, drops the last hop at its position, or appends it; true if appended */
-bool HyperRoute::Edit(short sys)
+/* shift-click on sys: cuts back to its group, drops the last hop at its position, or appends it; Full when it
+   would have been appended but the route has no room */
+RouteEdit HyperRoute::Edit(short sys)
 {
     Compact();
-    len = -1;
     if (FindFirstCoLocatedSystem(shipData->curSystem) == FindFirstCoLocatedSystem(sys)) {
         for (short i = 0; i < kMaxHyperRoute; i++)
             hyperRoute[i] = -1;
@@ -112,18 +119,7 @@ bool HyperRoute::Edit(short sys)
             break;
         }
     }
-    for (short i = 1; i < kMaxHyperRoute; i++) {
-        if (hyperRoute[i] == -1) {
-            len = i;
-            break;
-        }
-    }
-    // BUG (all versions): a full route gets len 1, so the appended hop overwrites hyperRoute[1]
-    if (len == -1) {
-        if (hyperRoute[0] == -1)
-            hyperRoute[0] = shipData->curSystem;
-        len = 1;
-    }
+    len = FilledLength();
 
     /* sys must be an active link of the route's end, and the end explored or sys known */
     short prev = shipData->curSystem;
@@ -158,19 +154,14 @@ bool HyperRoute::Edit(short sys)
         }
     }
     if (!linked)
-        return false;
-    if (len != -1) {
-        if (hyperRoute[0] == -1)
-            hyperRoute[0] = shipData->curSystem;
-        hyperRoute[len] = sys;
-        len++;
-    } else {
-        // BUG (all versions): dead branch, len is never -1 here
+        return RouteEdit::None;
+    if (len >= kMaxHyperRoute)
+        return RouteEdit::Full;
+    if (hyperRoute[0] == -1)
         hyperRoute[0] = shipData->curSystem;
-        hyperRoute[1] = sys;
-        len = 2;
-    }
-    return true;
+    hyperRoute[len] = sys;
+    len++;
+    return RouteEdit::Appended;
 }
 
 void CompactHyperRoute(void)

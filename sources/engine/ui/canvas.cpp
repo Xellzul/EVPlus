@@ -1,7 +1,9 @@
 /* canvas.cpp -- the Painter's GPU backend (canvas.h): shapes in the device pixels scaleddraw.cpp fills, art and
    text as images, one PlatTargetDraw for all a target's Painters gathered. */
 #include <math.h>
+#include <stdint.h>
 #include <algorithm>
+#include <vector>
 #include "burger.h"
 #include "canvas.h"
 #include "glyphatlas.h"
@@ -44,17 +46,43 @@ struct Scratch {
     const void *Made() const { return image != NULL ? (const void *)image : target; }
 };
 
+/* a circle's coverage, drawn as a silhouette: a ring `pen' wide inside the radius, or filled for pen < 0 */
+struct RoundMask {
+    float radius;
+    float pen;
+    int size;                           /* the mask's side: the circle lies in its middle */
+    PlatImage *image;
+};
+
 std::vector<PortImage> mirrors;
 std::vector<Scratch> scratch;
+std::vector<RoundMask> rounds;
 unsigned frames;                        /* FrameDone's count: the mirrors' clock */
 
 constexpr int kScratchStep = 64;                /* scratch sizes are multiples of this, to fit more draws */
 constexpr size_t kScratchTexels = 1 << 20;      /* scratch of each kind kept between draws, in pixels */
 constexpr unsigned kMirrorIdle = 512;           /* frames after which a port's image not copied from is freed */
 constexpr unsigned kMirrorSweep = 64;           /* frames between two looks for such images */
+constexpr int kRoundSamples = 8;                /* a round mask's coverage is counted on this many points a side */
+constexpr float kFeather = 0.5f;                /* a feathered edge fades this far to each side of it */
 
 int Width(const Rect &r) { return r.right - r.left; }
 int Height(const Rect &r) { return r.bottom - r.top; }
+
+unsigned char BlendOf(Blit mode)
+{
+    switch (mode) {
+    case Blit::Copy:
+        return kPlatBlendCopy;
+    case Blit::AdMax:
+        return kPlatBlendMax;
+    case Blit::Over:
+        return kPlatBlendMix;
+    case Blit::AddOver:
+        break;
+    }
+    return kPlatBlendAdd;
+}
 
 void Ink(PlatDraw &d, const RGBColor &colour)
 {
@@ -217,6 +245,39 @@ void TrimScratch(bool (*waiting)(const void *))
     }
 }
 
+/* the mask for that radius and pen, made once and kept: each pixel's alpha is the share the shape covers */
+const RoundMask *RoundMaskOf(float radius, float pen)
+{
+    for (const RoundMask &each : rounds)
+        if (each.radius == radius && each.pen == pen)
+            return &each;
+    int size = 2 * (int)ceilf(radius);
+    double middle = size / 2.0;
+    double inner = pen < 0 ? -1.0 : std::max((double)radius - pen, 0.0);
+    std::vector<uint32_t> pixels((size_t)size * size);
+    for (int y = 0; y < size; y++) {
+        for (int x = 0; x < size; x++) {
+            int covered = 0;
+            for (int j = 0; j < kRoundSamples; j++) {
+                for (int i = 0; i < kRoundSamples; i++) {
+                    double dx = x + (i + 0.5) / kRoundSamples - middle;
+                    double dy = y + (j + 0.5) / kRoundSamples - middle;
+                    double d2 = dx * dx + dy * dy;
+                    if (d2 <= (double)radius * radius && (inner < 0 || d2 > inner * inner))
+                        covered++;
+                }
+            }
+            uint32_t alpha = (uint32_t)(covered * 255 / (kRoundSamples * kRoundSamples));
+            pixels[(size_t)y * size + x] = alpha * 0x01010101u;
+        }
+    }
+    PlatImage *image = PlatImageCreate32(size, size, pixels.data(), size * (int)sizeof(uint32_t));
+    if (image == NULL)
+        return NULL;
+    rounds.push_back({ radius, pen, size, image });
+    return &rounds.back();
+}
+
 /* the layout's glyphs as parts of the atlas in the text's colour */
 class GlyphSink : public TextLayout::Sink {
 public:
@@ -288,6 +349,7 @@ Canvas *Canvas::Open(CGrafPtr port)
     canvas->target = port->target;
     canvas->users = 1;
     canvas->composing = false;
+    canvas->clipping = false;
     open.push_back(canvas);
     return canvas;
 }
@@ -297,17 +359,31 @@ void Canvas::Close()
     if (--users > 0)
         return;
     EndComposition();
+    EndClip();
     Flush();
     open.erase(std::find(open.begin(), open.end(), this));
     spare.push_back(this);
 }
 
-/* draws into the target now, kept to clip; the screen is told what they cover */
-void Canvas::Send(const PlatDraw *list, int count, const PlatRect *clip)
+/* draws into the target now, kept to `within' and the clip that is set; the screen is told what they cover */
+void Canvas::Send(const PlatDraw *list, int count, const PlatRect *within)
 {
+    PlatRect both;
+
     if (count <= 0 || target == NULL)
         return;
-    PlatTargetDraw(target, list, count, NULL, 0, clip);
+    if (clipping && within != NULL) {
+        int right = std::min(clipRect.x + clipRect.w, within->x + within->w);
+        int bottom = std::min(clipRect.y + clipRect.h, within->y + within->h);
+        both.x = std::max(clipRect.x, within->x);
+        both.y = std::max(clipRect.y, within->y);
+        both.w = std::max(right - both.x, 0);
+        both.h = std::max(bottom - both.y, 0);
+        within = &both;
+    } else if (clipping) {
+        within = &clipRect;
+    }
+    PlatTargetDraw(target, list, count, vertices.data(), (int)vertices.size(), within);
     if (port != &gGamePort)
         return;
     float left = list[0].x;
@@ -327,6 +403,7 @@ void Canvas::Flush()
 {
     Send(draws.data(), (int)draws.size(), NULL);
     draws.clear();
+    vertices.clear();
     used.clear();
     TrimScratch(Waiting);
     SpareScratch(work);
@@ -401,6 +478,9 @@ void Canvas::Release()
     for (const Scratch &each : scratch)
         FreeScratch(each);
     scratch.clear();
+    for (const RoundMask &each : rounds)
+        PlatImageDestroy(each.image);
+    rounds.clear();
 }
 
 /* before a draw into this target: a canvas whose waiting draws read it sends them, to read it as it is now */
@@ -627,12 +707,13 @@ void Canvas::Line(short h0, short v0, short h1, short v1, const RGBColor &colour
         return;
     }
 
-    int blockW = Scaled::DevicePen(width, map.ScaleX());
-    int blockH = Scaled::DevicePen(width, map.ScaleY());
-    int dx0 = map.X(x0);
-    int dy0 = map.Y(y0);
-    int dx1 = map.X(x1);
-    int dy1 = map.Y(y1);
+    AddSteps(map.X(x0), map.Y(y0), map.X(x1), map.Y(y1), Scaled::DevicePen(width, map.ScaleX()),
+             Scaled::DevicePen(width, map.ScaleY()), colour);
+}
+
+/* the pen's block at each device step between the points, straight runs joined into one fill */
+void Canvas::AddSteps(int dx0, int dy0, int dx1, int dy1, int blockW, int blockH, const RGBColor &colour)
+{
     int steps = std::max(abs(dx1 - dx0), abs(dy1 - dy0));
     int left = 0;
     int top = 0;
@@ -690,6 +771,179 @@ void Canvas::Oval(const Rect &r, const RGBColor &colour, short width)
         if (inside)
             AddFill(start, y, last + 1, y + 1, colour, 255);
     }
+}
+
+/* -- in device pixels ---------------------------------------------------------------------------------------- */
+
+bool Canvas::BeginClip(const Rect &area)
+{
+    if (clipping)
+        return false;
+    Rect d = Mapping(port->pix).DeviceRect(area);
+    Flush();
+    clipRect = { d.left, d.top, std::max(Width(d), 0), std::max(Height(d), 0) };
+    clipping = true;
+    return true;
+}
+
+void Canvas::EndClip()
+{
+    if (!clipping)
+        return;
+    Flush();
+    clipping = false;
+}
+
+/* triangles in one colour, each corner with its alpha; joined to the previous draw when it is the same kind */
+void Canvas::AddTriangles(const PlatVertex *corners, int count, const RGBColor &colour)
+{
+    float left = corners[0].x;
+    float top = corners[0].y;
+    float right = left;
+    float bottom = top;
+
+    for (int i = 1; i < count; i++) {
+        left = std::min(left, corners[i].x);
+        top = std::min(top, corners[i].y);
+        right = std::max(right, corners[i].x);
+        bottom = std::max(bottom, corners[i].y);
+    }
+    size_t first = vertices.size();
+    vertices.insert(vertices.end(), corners, corners + count);
+    if (!draws.empty()) {
+        PlatDraw &last = draws.back();
+        if (last.kind == kPlatDrawTriangles && last.blend == kPlatBlendMix && last.deep != 0
+                && last.rgb[0] == colour.red && last.rgb[1] == colour.green && last.rgb[2] == colour.blue
+                && (size_t)(last.first + last.count) == first) {
+            Touch();
+            float lastRight = std::max<float>(last.x + last.w, right);
+            float lastBottom = std::max<float>(last.y + last.h, bottom);
+            last.x = std::min(last.x, left);
+            last.y = std::min(last.y, top);
+            last.w = lastRight - last.x;
+            last.h = lastBottom - last.y;
+            last.count += count;
+            return;
+        }
+    }
+    PlatDraw &d = Add(kPlatDrawTriangles, kPlatBlendMix);
+    Ink(d, colour);
+    d.first = (int)first;
+    d.count = count;
+    d.x = left;
+    d.y = top;
+    d.w = right - left;
+    d.h = bottom - top;
+}
+
+/* a feathered line as triangles, or pen-block steps where vertices are cut to whole pixels; nothing while a composition
+   is open */
+void Canvas::LineDevice(float x0, float y0, float x1, float y1, const RGBColor &colour, float width)
+{
+    constexpr int kGrid = 4;                    /* a feathered rect's lines each way: clear, full, full, clear */
+    constexpr int kCellVertices = 6;            /* a cell of the grid is two triangles */
+    constexpr unsigned char kFull = 255;
+
+    if (composing)
+        return;
+    if (!PlatVideoSubPixelTriangles()) {
+        int block = std::max((int)floorf(width + 0.5f), 1);
+        AddSteps((int)floorf(x0 + 0.5f), (int)floorf(y0 + 0.5f), (int)floorf(x1 + 0.5f), (int)floorf(y1 + 0.5f),
+                 block, block, colour);
+        return;
+    }
+    /* the pen's middle runs half a width right of and under the points, and that far past both ends */
+    float half = width / 2;
+    float ax = x0 + half;
+    float ay = y0 + half;
+    float dx = x1 - x0;
+    float dy = y1 - y0;
+    float length = sqrtf(dx * dx + dy * dy);
+    float ux = length > 0 ? dx / length : 1;
+    float uy = length > 0 ? dy / length : 0;
+    const float along[kGrid] = { -half - kFeather, -half + kFeather, length + half - kFeather,
+                                 length + half + kFeather };
+    const float across[kGrid] = { -half - kFeather, -half + kFeather, half - kFeather, half + kFeather };
+    const unsigned char level[kGrid] = { 0, kFull, kFull, 0 };
+    PlatVertex corners[(kGrid - 1) * (kGrid - 1) * kCellVertices];
+    int count = 0;
+
+    /* the grid's 3 x 3 cells: a corner is full only where both of its lines are */
+    auto corner = [&](int i, int j) {
+        PlatVertex &v = corners[count++];
+        v.x = ax + ux * along[i] - uy * across[j];
+        v.y = ay + uy * along[i] + ux * across[j];
+        v.color = 0;
+        v.alpha = std::min(level[i], level[j]);
+    };
+    for (int i = 0; i + 1 < kGrid; i++) {
+        for (int j = 0; j + 1 < kGrid; j++) {
+            if (along[i + 1] <= along[i] || across[j + 1] <= across[j])
+                continue;
+            /* a corner cell has one full corner: its two triangles meet there, so the fade is even */
+            bool turned = i != j && i + j == kGrid - 2;
+            if (turned) {
+                corner(i, j + 1);
+                corner(i, j);
+                corner(i + 1, j);
+                corner(i, j + 1);
+                corner(i + 1, j);
+                corner(i + 1, j + 1);
+            } else {
+                corner(i, j);
+                corner(i + 1, j);
+                corner(i + 1, j + 1);
+                corner(i, j);
+                corner(i + 1, j + 1);
+                corner(i, j + 1);
+            }
+        }
+    }
+    if (count > 0)
+        AddTriangles(corners, count, colour);
+}
+
+void Canvas::RoundDevice(int x, int y, float radius, float pen, const RGBColor &colour)
+{
+    const RoundMask *mask = radius > 0 && !composing ? RoundMaskOf(radius, pen) : NULL;
+
+    if (mask == NULL)
+        return;
+    PlatDraw &d = Add(kPlatDrawSilhouette, kPlatBlendMix);
+    Ink(d, colour);
+    d.image = mask->image;
+    d.x = (float)(x - mask->size / 2);
+    d.y = (float)(y - mask->size / 2);
+    d.w = d.h = (float)mask->size;
+}
+
+void Canvas::ImageDevice(PlatImage *image, float left, float top, float width, float height, Blit mode)
+{
+    if (image == NULL || width <= 0 || height <= 0 || composing)
+        return;
+    used.push_back(image);
+    PlatDraw &d = Add(kPlatDrawImage, BlendOf(mode));
+    d.image = image;
+    d.x = left;
+    d.y = top;
+    d.w = width;
+    d.h = height;
+}
+
+void Canvas::PictureDevice(const Image_t *pic, const PlatRect &place, Blit mode)
+{
+    if (pic == NULL || place.w <= 0 || place.h <= 0 || composing)
+        return;
+    ImageDevice(Art::Picture(pic, place.w, place.h), (float)place.x, (float)place.y, (float)place.w, (float)place.h,
+                mode);
+}
+
+void Canvas::IconDevice(const Image_t *icon, const PlatRect &place)
+{
+    if (icon == NULL || place.w <= 0 || place.h <= 0 || composing)
+        return;
+    ImageDevice(Art::Icon(icon, place.w, place.h), (float)place.x, (float)place.y, (float)place.w, (float)place.h,
+                Blit::Over);
 }
 
 /* -- art ----------------------------------------------------------------------------------------------------- */
@@ -856,7 +1110,7 @@ void Canvas::Icon(const Image_t *icon, const Rect &dst, IconFit fit)
 
 void Canvas::Copy(CGrafPtr from, const Rect &src, const Rect &dst, Blit mode)
 {
-    unsigned char blend = mode == Blit::Copy ? kPlatBlendCopy : mode == Blit::AdMax ? kPlatBlendMax : kPlatBlendAdd;
+    unsigned char blend = BlendOf(mode);
 
     if (from == NULL)
         return;
@@ -1041,6 +1295,16 @@ void Canvas::Text(const TextLayout::Setup &setup, TextLayout::Pen &pen, const vo
     GlyphSink sink(*this, colour, deviceClip);
 
     TextLayout::Draw(&sink, Mapping(port->pix), setup, text, length, clip, false, 0, NULL, 0, pen);
+}
+
+int Canvas::TextDevice(const TextLayout::Setup &setup, int x, int baseline, const void *text, uint32_t length,
+                       const RGBColor &colour)
+{
+    if (composing)
+        return x;
+    GlyphSink sink(*this, colour);
+
+    return TextLayout::DrawAt(&sink, setup, text, length, x, baseline);
 }
 
 int Canvas::TextWrapped(const TextLayout::Setup &setup, const Rect &box, const void *text, uint32_t length,

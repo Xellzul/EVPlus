@@ -65,7 +65,6 @@ constexpr short kGoodsLine = 0xa8;
 constexpr short kGoodsHeight = 0x48;         /* room for Goods Traded above Services: six lines */
 constexpr short kServicesLabel = 0xfa;
 constexpr short kServicesLine = 0x107;
-constexpr short kNoServicesLine = 0x106;
 /* price levels after a good: wrapped when past the panel's right less the margin, indented on the next line */
 constexpr short kPriceMargin = 5;
 constexpr short kPriceIndent = 0x19;
@@ -94,6 +93,12 @@ UI::TextSpec White()
     return { UI::Style::Small, UI::kWhite };
 }
 
+/* explored; no selection counts as unexplored */
+bool IsExplored(short sel)
+{
+    return sel != -1 && systemData[sel].exploreLevel > 0;
+}
+
 /* a good's price levels shown (kDemandLow/Medium/High, or-ed) and those under an active disaster */
 struct PriceLevels {
     short shown;
@@ -106,7 +111,8 @@ void DrawPiece(UI::Painter &load, const std::string &text, const RGBColor &color
     load.Text(text, { UI::Style::Small, color });
 }
 
-/* a good's levels after its name, wrapped and indented if too wide; disasters add Higher/Lower; the extra height */
+/* a good's levels from where its name ended, wrapped and indented if too wide; disasters add Higher/Lower; returns the
+   extra height */
 short DrawPriceLevels(UI::Painter &load, const PriceLevels &levels, const Rect &panel, short h, short v)
 {
     static const short kLevels[kPriceLevelCount] = { kDemandLow, kDemandMedium, kDemandHigh };
@@ -143,8 +149,8 @@ short DrawPriceLevels(UI::Painter &load, const PriceLevels &levels, const Rect &
         h = panel.left + kPriceIndent;
         v += kLineHeight;
         extra = kLineHeight;
+        load.Pen(h, v);
     }
-    load.Pen(h, v);
     DrawPiece(load, open, rgbLightGrey);
     bool first = true;
     for (short i = 0; i < kPriceLevelCount; i++) {
@@ -233,9 +239,7 @@ void MapInfoPanel::GateHint(const Rect &info)
 {
     std::string text = IndString(kGameStrList, kStrGateHint);
 
-    // BUG (all versions): box.left + box.right / 2 is not the box's middle; the text sits right of it
-    load.Text(info.left + info.right / 2 - load.Measure(text, UI::Style::Small) / 2, info.top + kSecondLine, text,
-              Light());
+    load.Text(info.left, info.right, info.top + kSecondLine, text, Light(), UI::Align::Center);
 }
 
 /* the system's ports, comma separated */
@@ -243,8 +247,7 @@ void MapInfoPanel::Ports(short sel, const Rect &info, const Rect &route)
 {
     load.Text(info.left + kLabelLeft, info.top + kFirstLine, IndStringRaw(kGameStrList, kStrPorts), Light());
     load.Pen(info.left + kPortsLeft, info.top + kFirstLine);
-    // BUG (all versions): a targeted link hidden since makes sel -1 on open, reading systemData[-1]
-    if (systemData[sel].exploreLevel <= 0) {
+    if (!IsExplored(sel)) {
         UnknownOrId(sel);
         return;
     }
@@ -259,15 +262,17 @@ void MapInfoPanel::Ports(short sel, const Rect &info, const Rect &route)
     }
     short drawn = 0;
     short xoff = 0;
+    bool wrapped = false;
     for (short i = 0; i < kNavSlots; i++) {
         if (!IsPort(systemData[sel].navDefault[i]))
             continue;
         std::string text = SpobName(systemData[sel].navDefault[i]);
         short sw = load.Measure(text, UI::Style::Small);
-        // BUG (all versions): every wrap goes to the second line, so a third line overdraws it
-        if (info.left + kPortsLeft + sw + xoff > route.right - kPortsWrapMargin) {
+        /* one wrap at most: the second line is the last, a longer list runs on past the right there */
+        if (!wrapped && info.left + kPortsLeft + sw + xoff > route.right - kPortsWrapMargin) {
             load.Pen(info.left + kPortsLeft, info.top + kSecondLine);
-            xoff = 0;
+            xoff = sw;
+            wrapped = true;
         } else {
             xoff += sw;
         }
@@ -285,7 +290,7 @@ void MapInfoPanel::Hazards(short sel, const Rect &info)
 {
     load.Text(info.left + kLabelLeft, info.top + kThirdLine, IndStringRaw(kGameStrList, kStrHazards), Light());
     load.Pen(info.left + kHazardsLeft, info.top + kThirdLine);
-    if (systemData[sel].exploreLevel > 0)
+    if (IsExplored(sel))
         load.Text(HazardsText(sel), White());
     else
         UnknownOrId(sel);
@@ -361,8 +366,11 @@ void MapInfoPanel::Date(const Rect &info)
         line = NumText(1.0 / mapZoom * 1000.0);
     else
         line = DateMedText(gameTime);
-    load.Text(info.right - load.Measure(line, UI::Style::Small) - kDateMargin, info.top + kThirdLine, line,
-              { UI::Style::Small, rgbDarkGrey });
+    /* ending at the margin in device pixels, as wide as it is drawn */
+    UI::TextSpec spec = { UI::Style::Small, rgbDarkGrey };
+    int right = load.DeviceX(info.right - kDateMargin);
+    load.TextDevice(right - load.DeviceWidth(line, (int)line.size(), spec), load.DeviceY(info.top + kThirdLine), line,
+                    spec);
 }
 
 /* Current, Selected, Destination or Hypergate Destination System */
@@ -379,20 +387,9 @@ void MapInfoPanel::RouteStatus(const Rect &route)
             load.Text(IndStringRaw(kGameStrList, kStrSelectedSystem), Light());
         return;
     }
-    bool linked = false;
-    if (hypergateMapMode != 0 && hypergateMapModeStellar >= 0
-        && hypergateMapModeStellar < kMaxStellars) {
-        for (short j = 0; j < kSpobHyperLinks; j++) {
-            if (stellarData[hypergateMapModeStellar].hyperLinks[j] != -1
-                && GateDestSystem(j) == selSystem) {
-                linked = true;
-                break;
-            }
-        }
-    }
     if (selSystem == shipData->curSystem)
         load.Text(IndStringRaw(kGameStrList, kStrCurrentSystem), Light());
-    else if (linked)
+    else if (IsGateDestination(selSystem))
         load.Text(IndStringRaw(kGameStrList, kStrGateDestination), Light());
     else
         load.Text(IndStringRaw(kGameStrList, kStrSelectedSystem), Light());
@@ -402,8 +399,7 @@ void MapInfoPanel::RouteStatus(const Rect &route)
 void MapInfoPanel::SystemFacts(short sel, const Rect &route)
 {
     load.Pen(route.left + kValueLeft, route.top + kNameLine);
-    // BUG (all versions): sel can be -1 here, reading systemData[-1]
-    if (systemData[sel].exploreLevel <= 0) {
+    if (!IsExplored(sel)) {
         UnknownOrId(sel);
         return;
     }
@@ -489,35 +485,28 @@ void MapInfoPanel::Services(short sel, const Rect &route, short goodsExtra)
         if (SystemHasService(sel, n) != 0)
             count++;
     }
-    if (count > 0) {
-        if (systemData[sel].exploreLevel < 2) {
-            load.Text(route.left + kValueLeft, route.top + kServicesLine + goodsExtra,
-                      IndStringRaw(kGameStrList, kStrUnknown), White());
-            return;
-        }
-        short xoff = 0;
+    short v = route.top + kServicesLine + goodsExtra;
+    bool explored = systemData[sel].exploreLevel >= 2;
+    if (count > 0 && explored) {
         for (short j = 0; j < kServiceKinds; j++) {
             if (SystemHasService(sel, j) != 0) {
-                load.Text(route.left + kValueLeft, route.top + kServicesLine + goodsExtra + xoff,
-                          IndStringRaw(kGameStrList, j + kStrFirstService), White());
-                xoff += kLineHeight;
+                load.Text(route.left + kValueLeft, v, IndStringRaw(kGameStrList, j + kStrFirstService), White());
+                v += kLineHeight;
             }
         }
         return;
     }
-    // BUG (all versions): None Available and <Unknown> sit 1 px above where the services start
-    if (systemData[sel].exploreLevel >= 2)
-        load.Text(route.left + kValueLeft, route.top + kNoServicesLine + goodsExtra,
-                  IndStringRaw(kGameStrList, kStrNoServices), White());
-    else if (systemData[sel].exploreLevel >= 1)
-        load.Text(route.left + kValueLeft, route.top + kNoServicesLine + goodsExtra,
-                  IndStringRaw(kGameStrList, kStrUnknown), White());
+    /* None Available at explore level 2; else <Unknown> when there are services or the system was seen */
+    if (count == 0 && explored)
+        load.Text(route.left + kValueLeft, v, IndStringRaw(kGameStrList, kStrNoServices), White());
+    else if (count > 0 || systemData[sel].exploreLevel >= 1)
+        load.Text(route.left + kValueLeft, v, IndStringRaw(kGameStrList, kStrUnknown), White());
 }
 
 /* an unexplored system: <Unknown>, or its resource ID under cheats */
 void MapInfoPanel::UnknownOrId(short sel)
 {
-    if (cheatsActive != 0)
+    if (cheatsActive != 0 && sel != -1)
         load.Text(NumText(sel + kFirstResourceID), White());
     else
         load.Text(IndStringRaw(kGameStrList, kStrUnknown), White());

@@ -61,6 +61,12 @@ inline short ClampShort(int value)
     return (short)(value < -32768 ? -32768 : value > 32767 ? 32767 : value);
 }
 
+/* likewise a fractional one, cut toward zero */
+inline short ClampShort(double value)
+{
+    return value < -32768.0 ? (short)-32768 : value > 32767.0 ? (short)32767 : (short)value;
+}
+
 /* a font size on a surface scaled by `scale': the smallest size applied first, so text keeps its proportions */
 short DeviceSize(short size, double scale);
 
@@ -77,6 +83,9 @@ bool NextLine(const UI::Mapping &map, const FontSpec &spec, const Unit *units, i
 /* Mac Roman text through the sink (NULL: measured only): from the pen, or wrapped into box (returns its height) */
 int Draw(Sink *sink, const UI::Mapping &map, const Setup &setup, const void *text, uint32_t byteCount,
          const Rect *box, bool wrapped, int scroll, const TextSpan *spans, int spanCount, Pen &pen);
+
+/* Mac Roman text through the sink from device x on a device baseline, kept to the surface; returns the x after it */
+int DrawAt(Sink *sink, const Setup &setup, const void *text, uint32_t byteCount, int x, int baseline);
 
 /* -- a font of the font cache, and text measured in it (port/qdtext.cpp) -- */
 

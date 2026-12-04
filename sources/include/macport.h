@@ -271,6 +271,7 @@ typedef struct DialogRecord {
     Boolean inputGuardTimed;        /* the delay counts from inputGuardStart */
     uint32_t inputGuardStart;       /* TimerGetTicks at the guard's first ModalDialog step */
     uint32_t inputGuardMs;          /* the delay, kept to guard the dialog again when it is back on top */
+    Point fit;                      /* bounds' shift from where the dialog was put, so it shows one to one */
 } DialogRecord;
 
 typedef struct Particle {
@@ -371,6 +372,10 @@ typedef Boolean (*DialogEventProc)(DialogPtr dlg, const DialogEvent &ev, short *
 
 extern void GetGlobalMouse(Point *pt);
 extern void GetMouse(Point *pt);
+/* the mouse in device pixels from where a port's corner (logical left, top) falls on the screen */
+extern void PortDeviceMouse(short left, short top, int32_t *h, int32_t *v);
+/* the mouse in the logical coordinates of a port shown one to one from where its corner falls on the screen */
+extern Point PortMouse(const PixMap &pix, short left, short top);
 extern DialogPtr GetNewDialog(short dlogID, DialogUpdateProc updateProc,
                               DialogEventProc eventProc);
 

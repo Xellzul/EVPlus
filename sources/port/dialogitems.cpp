@@ -147,26 +147,19 @@ std::unique_ptr<DialogItem::PopUp> LoadPopUp(short cntlID)
     return pop;
 }
 
-/* a logical x on the current port in its device pixels */
-int DeviceX(int logical)
-{
-    return CurrentGrafPort != nullptr ? UI::Mapping(CurrentGrafPort->pix).X(logical) : logical;
-}
-
 /* a button or check box held down: drawn as pressed while the mouse is inside; true when released inside */
-bool TrackPress(ControlRecord &item, Point where, int32_t pressed)
+bool TrackPress(ControlRecord &item, int32_t pressed)
 {
     DialogPtr dlg = item.owner;
     int32_t before = item.value;
-    Point last = where;
+    Point last = DialogMouse(dlg);
 
     item.value = pressed;
     DrawDialog(dlg);
     do {
-        Point mouse;
-        GetGlobalMouse(&mouse);
+        Point mouse = DialogMouse(dlg);
         if (mouse.h != last.h || mouse.v != last.v) {
-            bool inside = PtInRect(mouse.h - dlg->bounds.left, mouse.v - dlg->bounds.top, &item.box);
+            bool inside = PtInRect(mouse.h, mouse.v, &item.box);
             item.value = inside ? pressed : before;
             DrawDialog(dlg);
             last = mouse;
@@ -374,9 +367,9 @@ IconItem::~IconItem()
 }
 
 /* released inside: a hit, and the button is up again */
-bool PushButton::Track(Point where, bool)
+bool PushButton::Track(bool)
 {
-    if (!TrackPress(*this, where, 1))
+    if (!TrackPress(*this, 1))
         return false;
     value = 0;
     return true;
@@ -388,9 +381,9 @@ KeyResult PushButton::Key(int32_t ch, int32_t)
 }
 
 /* released inside: a hit, and the box stays toggled */
-bool CheckBox::Track(Point where, bool)
+bool CheckBox::Track(bool)
 {
-    return TrackPress(*this, where, value == 0);
+    return TrackPress(*this, value == 0);
 }
 
 KeyResult CheckBox::Key(int32_t ch, int32_t)
@@ -402,7 +395,7 @@ KeyResult CheckBox::Key(int32_t ch, int32_t)
 }
 
 /* puts the caret under the click by device widths; a double click selects all */
-bool EditText::Track(Point where, bool doubleClick)
+bool EditText::Track(bool doubleClick)
 {
     if (!hasText)
         return true;
@@ -411,7 +404,11 @@ bool EditText::Track(Point where, bool doubleClick)
     UI::TextSpec spec = ItemText(Colours(*this).ink);
     int32_t &selStart = minValue;
     int32_t &selEnd = maxValue;
-    int32_t x = DeviceX(where.h - owner->bounds.left) - DeviceX(box.left + kEditCaretInset);
+    /* the click from the text's start in the dialog's device pixels, as the dialog is shown */
+    int32_t mouseH;
+    int32_t mouseV;
+    PortDeviceMouse(owner->bounds.left, owner->bounds.top, &mouseH, &mouseV);
+    int32_t x = mouseH - UI::Mapping(owner->port->pix).X(box.left + kEditCaretInset);
     int32_t length = (int32_t)text.size();
     if (doubleClick) {
         selStart = 0;
@@ -527,7 +524,7 @@ Rect PopUp::MenuPart() const
 }
 
 /* the menu from the pop-up part; a choice sets the value, none is no hit */
-bool PopUp::Track(Point, bool)
+bool PopUp::Track(bool)
 {
     int32_t chosen = SelectFromMenu();
     bool hit = chosen != 0;
@@ -566,8 +563,8 @@ int32_t PopUp::SelectFromMenu()
     Rect menu = MenuPart();
     Point pt;
 
-    GetGlobalMouse(&pt);
-    if (!PtInRect(pt.h - dlg->bounds.left, pt.v - dlg->bounds.top, &menu))
+    Point local = DialogMouse(dlg);
+    if (!PtInRect(local.h, local.v, &menu))
         return 0;
     Rect *portRect = GetCWindowPortRect(gWind);
     GWorldContainer gw;
@@ -601,6 +598,15 @@ int32_t PopUp::SelectFromMenu()
     } else if (menu.top < portRect->top) {
         OffsetRect(&menu, 0, portRect->top - menu.top);
     }
+    /* the menu moved a pixel at most so it shows one to one, unless that takes it off the screen; a scrolling menu
+       stays at the screen's top */
+    short fitH = UI::FitStartX(menu.left, menu.right - menu.left) - menu.left;
+    short fitV = maxScroll != 0 ? 0 : UI::FitStartY(menu.top, menu.bottom - menu.top) - menu.top;
+    if (menu.left + fitH < portRect->left || menu.right + fitH > portRect->right)
+        fitH = 0;
+    if (menu.top + fitV < portRect->top || menu.bottom + fitV > portRect->bottom)
+        fitV = 0;
+    OffsetRect(&menu, fitH, fitV);
     CreateGWorldContainer(&gw, 0, &menu);
     if (gw.world != nullptr) {
         UI::ScaleUIPort(gw.world);
@@ -623,6 +629,9 @@ int32_t PopUp::SelectFromMenu()
                 scroll = maxScroll;
             lastH = lastV = -1;
         }
+        /* the rows as the menu is shown: its world lies at the menu's place on the screen */
+        if (gw.world != nullptr)
+            pt = PortMouse(gw.world->pix, menu.left, menu.top);
         if (pt.h != lastH || pt.v != lastV) {
             if (gw.world != nullptr && PtInRect(pt.h, pt.v, &menu))
                 result = (pt.v - (menu.top - scroll)) / kPopUpRowHeight + 1;

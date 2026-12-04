@@ -12,27 +12,21 @@ Image_t *redMapArrow;
 Image_t *greenMapArrow;
 PicHandle nebulaPic[32][7];
 PicHandle mapBackgroundPic;
-Boolean partialMapDialogUpdate;
 Boolean canZoomIn;
 Boolean canZoomOut;
 Boolean showClearRouteButton;
 Boolean multiArrowsOnSingleSystem;
-Boolean influenceCoordsCached;
 short missionSyst[kMissionSystMax];
 short greenMissionSyst;
 short selSystem;
-short influenceStepSize;
-short nextInfluenceSyst;
 DialogPtr mapDialog;
-unsigned char influenceValue[kMapBordersWidth][kMapBordersHeight][4];
-unsigned char influenceOwner[kMapBordersWidth][kMapBordersHeight][4];
 
 #define kSearchDlogID 0xbbd
 #define kSearchTextItem 5
 
 // FUNCTION: EVNOVA 0x004aab30
 // MAC: _DoSystemSearch i386 0x00011c86 ppc 0x000156dc
-void DoSystemSearch(void)
+bool DoSystemSearch(void)
 {
     short itemHit;
     short itemType;
@@ -55,7 +49,7 @@ void DoSystemSearch(void)
 
     dlg = dialog.Open(kSearchDlogID);
     if (!dialog.IsOpen())
-        return;
+        return false;
 
     SetDialogDefaultItem(dlg, 1);
 
@@ -83,7 +77,7 @@ void DoSystemSearch(void)
     RedrawDialog(mapDialog);
 
     if (rawText[0] == 0)
-        return;
+        return false;
 
     bestRun = -1;
     bestSystem = -1;
@@ -109,8 +103,7 @@ void DoSystemSearch(void)
         candText[0] = 0;
         c = 0;
         while (c < (char)systemData[i].name[0]) {
-            // BUG (all versions): a high-bit character passes a negative value to tolower (UB)
-            ch = tolower((char)systemData[i].name[c + 1]);
+            ch = tolower((unsigned char)systemData[i].name[c + 1]);
             if ((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9')) {
                 candText[0]++;
                 candText[candText[0]] = ch;
@@ -140,12 +133,13 @@ void DoSystemSearch(void)
     }
 
     if (bestSystem != -1 && (bestRun > 1 || matchCount == 1)) {
-        // BUG (all versions): not the active co-located member, and the borders are not rebuilt for the new scroll
-        selSystem = bestSystem;
+        /* the group's active member, as a click selects */
+        selSystem = FindActiveCoLocatedSystem(bestSystem);
         mapScroll.h = systemData[bestSystem].pos.h;
         mapScroll.v = systemData[bestSystem].pos.v;
         PlaySound(beepSnd[4], 1, gSoundVolume, gSoundVolume);
-    } else {
-        PlaySound(beepSnd[3], 1, gSoundVolume, gSoundVolume);
+        return true;
     }
+    PlaySound(beepSnd[3], 1, gSoundVolume, gSoundVolume);
+    return false;
 }

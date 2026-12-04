@@ -133,6 +133,7 @@ extern int PlatVideoOrBlend(void);                      /* 1 while kPlatDrawOr i
 extern void PlatVideoSetWhite(unsigned level);          /* toward white by level of 256 */
 extern int PlatVideoIsFullScreen(void);
 extern int PlatMaxTextureSize(void);                     /* 0 = not known yet */
+extern int PlatVideoSubPixelTriangles(void);             /* 1 while triangle vertices keep their fractions */
 typedef struct PlatVideoTimes {
     uint64_t uploadNs;
     uint64_t renderNs;

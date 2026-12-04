@@ -2,6 +2,7 @@
 #pragma once
 
 #include <string>
+#include "platform.h"
 #include "scaleddraw.h"
 
 namespace UI {
@@ -31,6 +32,7 @@ enum class Blit : unsigned char {
     Copy,
     AddOver,
     AdMax,
+    Over,           /* laid over by its own alpha */
 };
 
 inline constexpr RGBColor kBlack = { 0, 0, 0 };
@@ -101,6 +103,38 @@ public:
         Canvas *canvas;
         bool began;                 /* the canvas began one for this: ended with it */
     };
+
+    /* -- in the surface's device pixels: for what is placed finer than a logical pixel -- */
+
+    /* while it lives, drawing on this surface is kept to area; it ends before another Painter draws there */
+    class Clip {
+    public:
+        Clip(Painter &painter, const Rect &area);
+        ~Clip();
+        Clip(const Clip &) = delete;
+        Clip &operator=(const Clip &) = delete;
+
+    private:
+        Canvas *canvas;
+        bool began;                 /* this Clip set the canvas's clip, so it ends it */
+    };
+
+    /* `width' device pixels wide, the pen hanging right of and under the points, both ends drawn, edges feathered */
+    void LineDevice(float x0, float y0, float x1, float y1, const RGBColor &colour, float width = 1);
+    /* a circle around the device point, radius and pen in device pixels, its edges feathered: a ring `pen' wide
+       inside the radius, or filled */
+    void RingDevice(int x, int y, float radius, float pen, const RGBColor &colour);
+    void DiscDevice(int x, int y, float radius, const RGBColor &colour);
+    /* stretched to the place: a picture as Picture stretches it, an icon as Icon does */
+    void PictureDevice(PicHandle pic, const PlatRect &place, Blit mode = Blit::Copy);
+    void IconDevice(CIconHandle icon, const PlatRect &place);
+    /* an image the caller keeps and frees after Canvas::FlushAll, stretched by the nearest pixel */
+    void ImageDevice(PlatImage *image, float left, float top, float width, float height, Blit mode);
+    /* text whose pen is at the device point; returns the device x after it */
+    int TextDevice(int x, int y, const std::string &text, const TextSpec &spec);
+    /* a logical column / row of this painter's surface in device pixels */
+    int DeviceX(short h) const;
+    int DeviceY(short v) const;
 
     /* -- text: a string's bytes are the game's own (Mac Roman); the baseline is at v -- */
 
