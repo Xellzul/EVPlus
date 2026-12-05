@@ -202,6 +202,8 @@ jobs:
           if [ ${{ matrix.preset }} = macos ]; then
             # ditto keeps the app's signature and attributes, which tar from a Linux-style archive can lose
             ditto -c -k --keepParent "$out" "$out.zip"
+          elif [ ${{ matrix.preset }} = windows ]; then
+            zip -qr "$out.zip" "$out"
           else
             tar -czf "$out.tar.gz" "$out"
           fi
@@ -209,7 +211,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: evplus-${{ matrix.preset }}
-          path: evplus-${{ matrix.preset }}.${{ matrix.preset == 'macos' && 'zip' || 'tar.gz' }}
+          path: evplus-${{ matrix.preset }}.${{ matrix.preset == 'linux' && 'tar.gz' || 'zip' }}
           if-no-files-found: error
 
       # the FFmpeg source the builds were made from, published with every release and nightly (LGPL)
@@ -254,7 +256,7 @@ jobs:
         run: |
           a=$RUNNER_TEMP/assets
           linux=$(tar -xzOf "$a/evplus-linux.tar.gz" evplus-linux/VERSION.txt)
-          windows=$(tar -xzOf "$a/evplus-windows.tar.gz" evplus-windows/VERSION.txt)
+          windows=$(unzip -p "$a/evplus-windows.zip" evplus-windows/VERSION.txt)
           macos=$(unzip -p "$a/evplus-macos.zip" evplus-macos/VERSION.txt)
           if [ "$linux" != "$windows" ] || [ "$linux" != "$macos" ]; then
             echo "::error::the builds differ: linux $linux, windows $windows, macos $macos"
