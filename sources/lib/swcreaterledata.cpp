@@ -24,6 +24,7 @@ short SWCreateRLEData(SpritePtr srcSpriteP, short requestedDepth)
     uint32_t srcBaseOffset;
     uint32_t spriteDataSize;
     uint32_t frameDataSize;
+    uint32_t *tokenOffsets;
 
     if (requestedDepth > 0) {
         depth = requestedDepth;
@@ -53,6 +54,8 @@ short SWCreateRLEData(SpritePtr srcSpriteP, short requestedDepth)
 
     spriteData = (RLEPixelDataHdl)AllocAHandle2(kRLEResourceHeaderSize, 0);
     if ((int)err == noErr) {
+        /* each frame's token offset in the handle; the pointers are set once the handle stops moving */
+        tokenOffsets = (uint32_t *)AllocAPointer(srcSpriteP->numFrames * sizeof(uint32_t));
         (**spriteData).width = maxWidth;
         (**spriteData).height = maxHeight;
         (**spriteData).depth = depth;
@@ -95,7 +98,7 @@ short SWCreateRLEData(SpritePtr srcSpriteP, short requestedDepth)
 
             if ((int)err == noErr) {
                 srcFrameP->rleDataH = spriteData;
-                srcFrameP->rleTokenStart = *spriteData + GetAHandleSize((Handle)spriteData);
+                tokenOffsets[frame] = GetAHandleSize((Handle)spriteData);
 
                 LockAHandle((Handle)frameData);
                 frameDataSize = GetAHandleSize((Handle)frameData);
@@ -119,7 +122,10 @@ short SWCreateRLEData(SpritePtr srcSpriteP, short requestedDepth)
 
             srcSpriteP->rleDataH = (char **)spriteData;
             srcSpriteP->ownsRLEData = true;
+            for (frame = 0; frame < srcSpriteP->numFrames; frame++)
+                srcSpriteP->frameArray[frame]->rleTokenStart = (char *)*spriteData + tokenOffsets[frame];
         }
+        DeallocAPointer(tokenOffsets);
     }
 
     return err;
