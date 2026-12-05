@@ -73,7 +73,7 @@ struct TestPort {
         Rect bounds;
 
         SetRect(&bounds, 0, 0, width, height);
-        SWCreateFrame(GetGDevice(), &frame, &bounds, 16, 1);
+        SWCreateFrame(&frame, &bounds, 16, 1);
         UI::ScalePortPixels(frame->framePort, scale);
         SWInitializeFrame(frame);
         SWLockFrame(frame);

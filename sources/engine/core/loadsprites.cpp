@@ -737,7 +737,7 @@ Boolean GetSpriteInfo(short id, short *spriteID, short *maskID, short *xSize,
 
 // FUNCTION: EVNOVA 0x004b6620
 // MAC: _ReportSpriteLoadError i386 0x0001ea6c ppc 0x0002337c
-void ReportSpriteLoadError(short label, short value, short special)
+static void ReportSpriteLoadError(short label, short value, short special)
 {
     unsigned char labelText[256];
     unsigned char valueText[256];

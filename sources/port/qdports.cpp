@@ -78,7 +78,7 @@ void *NewPortPixels(int width, int rows, int bits)
 }
 
 // FUNCTION: EVNOVA 0x004bb870
-void NewGWorld(CGrafPtr *out, int depth, const Rect *bounds, void *theGDH)
+void NewGWorld(CGrafPtr *out, int depth, const Rect *bounds)
 {
     int bitCount;
     CGrafPtr gw;
@@ -178,10 +178,4 @@ CGrafPtr GetCWindowGrafPort(CWindowPtr window)
 PixMapPtr GetCWindowPixMap(CWindowPtr window)
 {
     return &window->pix;
-}
-
-// FUNCTION: EVNOVA 0x004bbd20
-void *GetGDevice(void)
-{
-    return NULL;
 }

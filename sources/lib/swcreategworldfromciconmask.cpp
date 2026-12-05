@@ -28,7 +28,7 @@ void SWCreateGWorldFromCIconMask(SpriteWorldPtr destSpriteWorld,
 
     SetRect(&bounds, 0, 0, cIconH->Width, cIconH->Height);
 
-    NewGWorld(&tempGWorldP, depth, &bounds, 0);
+    NewGWorld(&tempGWorldP, depth, &bounds);
 
     SetPort(tempGWorldP);
 

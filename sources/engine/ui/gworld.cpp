@@ -20,7 +20,7 @@ void CreateGWorldContainer(GWorldContainer *gwc, short depth, Rect *bounds)
             useDepth = 8;
         else
             useDepth = depth;
-        NewGWorld(&gwc->world, useDepth, bounds, 0);
+        NewGWorld(&gwc->world, useDepth, bounds);
         gwc->bounds.top = bounds->top;
         gwc->bounds.left = bounds->left;
         gwc->bounds.bottom = bounds->bottom;

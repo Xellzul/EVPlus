@@ -62,7 +62,7 @@ extern void **AllocAHandle2(Word32 MemSize, Word Flag);
 extern void DeallocAHandle(void *MemHandle);
 extern uint32_t GetAHandleSize(Handle h);
 extern Handle ResizeAHandle(Handle h, uint32_t size);
-extern void **TryAllocAHandle(Word32 MemSize, Word Flag);   /* NULL, logged, when the heap has no room */
+extern void **TryAllocAHandle(Word32 MemSize);   /* NULL, logged, when the heap has no room */
 extern char * LockAHandle(Handle h);
 
 extern void KeyboardInit(void);
@@ -99,7 +99,6 @@ extern void WaitTicks(Word tickCount);
 #define Swap16(v)  ((((v) >> 8) & 0xff) | (((v) & 0xff) << 8))
 
 /* BurgerLib's memory manager, number and string helpers, fixed-point maths */
-#define kHandleFixed        0x40                 /* fixed memory flag */
 #define kNoTerminator       0x4000               /* NumberToAscii flag */
 #define kFixedShift         16                   /* Fixed32 is 16.16 */
 

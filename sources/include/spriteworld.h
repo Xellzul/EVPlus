@@ -36,7 +36,7 @@ extern void SWCollideSpriteLayer(SpriteWorldRec *spriteWorldP, SpriteLayerRec *s
                           SpriteLayerRec *dstSpriteLayerP);              /* 0x004772d0 */
 
 /* --- frames --- */
-extern void SWCreateFrame(void *theGDH, SWFrameRec **newFrameP, Rect *frameRect,
+extern void SWCreateFrame(SWFrameRec **newFrameP, Rect *frameRect,
         short depth, unsigned char createGWorld);        /* 0x00476400 */
 extern Boolean SWDisposeFrame(SWFrameRec **oldFramePP);     /* 0x00476bd0 */
 extern void SWInitializeFrame(SWFrameRec *tempFrameP);   /* 0x00476d10 */

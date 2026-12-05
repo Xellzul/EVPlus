@@ -23,7 +23,6 @@ typedef struct RezHeader {
     unsigned char rest[12];                      /* +0x0c, [3] is 0x0f */
 } RezHeader;
 
-#define kRezMemFlags      0xfff10000UL           /* REZ_MEM_ID, high half */
 #define kOldSoundType     5
 #define kOldSoundIdBias   5000
 #define kOldPacked        0x80000000UL
@@ -138,7 +137,7 @@ RezGroup **RezGroupNew(ULong *in, RezHeader *header, int32_t flags, ULong base)
         }
 
         remaining = header->tableSize + extra;
-        h = TryAllocAHandle(remaining, kRezMemFlags);
+        h = TryAllocAHandle(remaining);
         if (h != 0) {
             group = (RezGroup *)LockAHandle((Handle)h);
 
@@ -366,10 +365,8 @@ extern Word ResourceAddName(struct RezFile *rez, const char *name); /* 0x005010f
 #define kFlagDontCache  2                        /* RezFile.flags: release frees at once */
 #define kRezPackedMask  0x00180000UL             /* 1-3: which decompressor */
 #define kRezPackedShift 19
-#define kRezFixed       0x00200000UL
 #define kRezTriedExternal 0x00400000UL
 #define kRezIsExternal  0x00800000UL
-#define kMemIdShift     16                       /* the handle's memory id is the resource number */
 #define kReadChunk      0x10000
 
 typedef void (*RezDecompressor)(unsigned char *dst, unsigned char *src, uint32_t length,
@@ -677,7 +674,6 @@ static Handle ResourceLoadFailed(RezFile *Input, int32_t RezNum)
 Handle ResourceLoadHandle(RezFile *Input, int32_t RezNum)
 {
     void **BufferHand;
-    ULong memFlags;
     ULong Offset;
     ULong DataLength;
     ULong flags;
@@ -709,9 +705,6 @@ Handle ResourceLoadHandle(RezFile *Input, int32_t RezNum)
         DeallocAHandle(BufferHand);
         BufferHand = 0;
     }
-    memFlags = RezNum << kMemIdShift;
-    if (flags & kRezFixed)
-        memFlags |= kHandleFixed;
     FileNameOffset = flags & kNameMask;
     if (FileNameOffset != 0 && (Input->flags & kFlagExternalOk) &&
         (!(flags & kRezTriedExternal) || (flags & kRezIsExternal))) {
@@ -720,7 +713,7 @@ Handle ResourceLoadHandle(RezFile *Input, int32_t RezNum)
         if (fp != 0) {
             size = fgetfilesize(fp);
             if (size != 0) {
-                BufferHand = TryAllocAHandle(size, memFlags);
+                BufferHand = TryAllocAHandle(size);
                 if (BufferHand != 0 &&
                     fread(LockAHandle((Handle)BufferHand), 1, size, fp) != size) {
                     DeallocAHandle(BufferHand);
@@ -748,7 +741,7 @@ Handle ResourceLoadHandle(RezFile *Input, int32_t RezNum)
                 Entry->FileOffset += 4;
                 Entry->fileLength -= 4;
             }
-            BufferHand = TryAllocAHandle(DataLength, memFlags);
+            BufferHand = TryAllocAHandle(DataLength);
             if (BufferHand == 0)
                 return ResourceLoadFailed(Input, RezNum);
             if (PackedSize == 0) {
@@ -770,7 +763,7 @@ Handle ResourceLoadHandle(RezFile *Input, int32_t RezNum)
             decompress(0, 0, 0, 0);
             DeallocAPointer(PackedPtr);
         } else {
-            BufferHand = TryAllocAHandle(DataLength, memFlags);
+            BufferHand = TryAllocAHandle(DataLength);
             if (BufferHand == 0 || fread(LockAHandle((Handle)BufferHand), 1, DataLength, fp) != DataLength) {
                 DeallocAHandle(BufferHand);
                 return ResourceLoadFailed(Input, RezNum);

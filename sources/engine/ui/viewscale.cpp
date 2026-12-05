@@ -110,7 +110,7 @@ void MakeOverlayFrame(SWFrameRec **frame, const Rect &bounds)
 {
     Rect r = bounds;
 
-    SWCreateFrame(GetGDevice(), frame, &r, gSpriteWorld->pixelDepth, 1);
+    SWCreateFrame(frame, &r, gSpriteWorld->pixelDepth, 1);
     if (UI::Enabled()) {
         UI::ScaleUIPort((*frame)->framePort);
         SWInitializeFrame(*frame);
@@ -193,8 +193,8 @@ void Unzoom(Point *pt)
 
 static void CreateFramePair(Rect bounds, SWFrameRec **work, SWFrameRec **back)
 {
-    SWCreateFrame(GetGDevice(), work, &bounds, 16, 1);
-    SWCreateFrame(GetGDevice(), back, &bounds, 16, 1);
+    SWCreateFrame(work, &bounds, 16, 1);
+    SWCreateFrame(back, &bounds, 16, 1);
     for (SWFrameRec *frame : { *work, *back }) {
         UI::ScaleUIPort(frame->framePort);
         SWInitializeFrame(frame);

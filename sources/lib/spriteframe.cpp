@@ -4,7 +4,7 @@
 
 // FUNCTION: EVNOVA 0x00476400
 // MAC: _SWCreateFrame i386 0x000ad556 ppc 0x000b8a00
-void SWCreateFrame(void *theGDH, SWFrameRec **newFrameP, Rect *frameRect,
+void SWCreateFrame(SWFrameRec **newFrameP, Rect *frameRect,
                    short depth, unsigned char createGWorld)
 {
     CGrafPtr frameGWorld;
@@ -34,7 +34,7 @@ void SWCreateFrame(void *theGDH, SWFrameRec **newFrameP, Rect *frameRect,
     tempFrameP->rleDataH = 0;
 
     if (createGWorld) {
-        NewGWorld(&frameGWorld, depth, frameRect, theGDH);
+        NewGWorld(&frameGWorld, depth, frameRect);
 
         tempFrameP->framePort = frameGWorld;
         tempFrameP->framePixHndl = GetCWindowPixMap(frameGWorld);
@@ -82,7 +82,7 @@ short SWCreateFrameFromCicnResource(SpriteWorldRec *destSpriteWorld,
     if (cIconH != 0) {
         QDGetCIconBounds(cIconH, &frameRect);
 
-        SWCreateFrame(GetGDevice(), &tempFrameP, &frameRect,
+        SWCreateFrame(&tempFrameP, &frameRect,
                 destSpriteWorld->pixelDepth, kCreateGWorld);
 
         SetPort(tempFrameP->framePort);

@@ -102,7 +102,7 @@ short SWCreateSpriteFromSinglePictXY(
         err = SWCreateGWorldFromPictResource(destSpriteWorldP, &tempPictGWorldP, pictResID);
 
         /* the first frame must fit the picture; the row wrap below tests the later ones */
-        if ((int)err == noErr && tempPictGWorldP != 0 &&
+        if ((int)err == noErr &&
                 (frameWidth > GetCWindowPortRect(tempPictGWorldP)->right ||
                  frameHeight > GetCWindowPortRect(tempPictGWorldP)->bottom))
             err = kOutOfRangeErr;
@@ -119,7 +119,7 @@ short SWCreateSpriteFromSinglePictXY(
             }
         }
 
-        if ((int)err == noErr && tempPictGWorldP != 0 && maxFrames == 0) {
+        if ((int)err == noErr && maxFrames == 0) {
             maxFrames = (GetCWindowPortRect(tempPictGWorldP)->right / frameWidth) *
                         (GetCWindowPortRect(tempPictGWorldP)->bottom / frameHeight);
         }
@@ -199,15 +199,12 @@ short SWCreateSpriteFromRLEResource(SpritePtr *srcSpriteP, void *spriteStorageP,
     SpritePtr tempSpriteP;
     FramePtr tempFrameP;
     RLEPixelDataHdl spriteData;
-    void *device;
     short numFrames;
     unsigned char createGWorld;
     short frame;
     short err = 0;
     short depth;
     Rect frameRect;
-
-    device = GetGDevice();
 
     spriteData = (RLEPixelDataHdl)GetResource(kRLEDResType, rleResID);
 
@@ -230,7 +227,7 @@ short SWCreateSpriteFromRLEResource(SpritePtr *srcSpriteP, void *spriteStorageP,
             createGWorld = (mask & (kSolidMask | kPixelMask)) != 0;
 
             for (frame = 0; (int)err == noErr && frame < tempSpriteP->maxFrames; frame++) {
-                SWCreateFrame(device, &tempFrameP, &frameRect, depth, createGWorld);
+                SWCreateFrame(&tempFrameP, &frameRect, depth, createGWorld);
 
                 tempFrameP->rleDataH = spriteData;
                 tempFrameP->rleTokenStart = 0;

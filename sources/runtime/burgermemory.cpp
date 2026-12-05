@@ -85,9 +85,8 @@ void *AllocAPointer(Word32 size)
 }
 
 /* AllocAHandle2 for a size read from a file: NULL, logged, when the heap has no room */
-void **TryAllocAHandle(Word32 size, Word Flag)
+void **TryAllocAHandle(Word32 size)
 {
-    (void)Flag;
     if (size == 0)
         return 0;
     void **h = NewHandle(size);

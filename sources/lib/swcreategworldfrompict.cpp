@@ -1,6 +1,4 @@
 /* swcreategworldfrompict.cpp -- SWCreateGWorldFromPict (win 0x00478fa0, donor SpriteWorldUtils.c line 392). Notes: Research/notes/swcreategworldfrompict.md */
-/* The port's NewGWorld takes four arguments, not six: with no GDevice list the donor's
-   device query and its first arm both go. */
 #include "spriteworld.h"
 
 
@@ -23,7 +21,7 @@ void SWCreateGWorldFromPict(SpriteWorldPtr destSpriteWorld,
     QDGetPictureBounds((PicHandle)pictH, &pictRect);
     OffsetRect(&pictRect, -pictRect.left, -pictRect.top);
 
-    NewGWorld(&tempGWorld, depth, &pictRect, 0);
+    NewGWorld(&tempGWorld, depth, &pictRect);
 
     *pictGWorld = tempGWorld;
 

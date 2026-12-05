@@ -93,7 +93,7 @@ short SWCreateRLEData(SpritePtr srcSpriteP, short requestedDepth)
                     depth,
                     &frameData);
 
-            if ((int)err == noErr && frameData != NULL) {
+            if ((int)err == noErr) {
                 srcFrameP->rleDataH = spriteData;
                 srcFrameP->rleTokenStart = *spriteData + GetAHandleSize((Handle)spriteData);
 
