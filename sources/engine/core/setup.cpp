@@ -199,22 +199,10 @@ GWorldContainer menuShownPort;          /* the menu art last stretched into load
 /* the status bar's picture, as high as `screen' */
 static void CreateStatusOffPort(Rect screen)
 {
-    unsigned char msg[256];
-
     screen.right = screen.left + kStatusBarWidth;
     CreateGWorldContainer(&statusOffPort, 0, &screen);
-    if (statusOffPort.world != NULL) {
-        UI::ScaleUIPort(statusOffPort.world);
-        UI::Canvas::MakeNewTarget(statusOffPort.world);
-    }
-    if (statusOffPort.world == NULL) {
-        ShowTheCursor();
-        FadeScreenIn();
-        GetIndString(msg, kAlertStrList, 0x27);
-        EVNoteAlert(msg);
-        ST_Close();
-        ExitToShell();
-    }
+    UI::ScaleUIPort(statusOffPort.world);
+    UI::Canvas::MakeNewTarget(statusOffPort.world);
 }
 
 // FUNCTION: EVNOVA 0x004ac950
@@ -222,17 +210,14 @@ static void CreateStatusOffPort(Rect screen)
 void InitOffscreen(void)
 {
     Rect *bounds;
-    unsigned char msg[256];
     Rect r;
 
     bounds = GetCWindowPortRect((WindowRef)gWind);
     r = *bounds;
     OffsetRect(&r, -r.left, -r.top);
     CreateGWorldContainer(&loadPort, 0, &r);
-    if (loadPort.world != NULL) {
-        UI::ScaleUIPort(loadPort.world);
-        UI::Canvas::MakeNewTarget(loadPort.world);
-    }
+    UI::ScaleUIPort(loadPort.world);
+    UI::Canvas::MakeNewTarget(loadPort.world);
     {
         UI::MenuScale menu;
         if (UI::Enabled()) {
@@ -241,14 +226,6 @@ void InitOffscreen(void)
             CreateGWorldContainer(&menuArtPort, 0, &art);
             CreateGWorldContainer(&menuShownPort, 0, &art);
         }
-    }
-    if (loadPort.world == NULL) {
-        ShowTheCursor();
-        FadeScreenIn();
-        GetIndString(msg, kAlertStrList, 0x27);
-        EVNoteAlert(msg);
-        ST_Close();
-        ExitToShell();
     }
     CreateStatusOffPort(r);
 }

@@ -71,8 +71,8 @@ extern void CopyBits(BitMapPtr srcBits, BitMapPtr dstBits,
 extern BitMapPtr GetPortBitMapForCopyBits(CGrafPtr port);
 /* a Point in hand: the mac passes it whole, the win port's PtInRect takes h and v */
 #define PtInRectPoint(pt, r) PtInRect((pt).h, (pt).v, r)
-extern short NewGWorld(CGrafPtr *out, int depth, const Rect *bounds,
-                       void *theGDH);
+extern void NewGWorld(CGrafPtr *out, int depth, const Rect *bounds,
+                      void *theGDH);
 extern PixMapPtr GetGWorldPixMap(CGrafPtr world);
 extern void QDGetCIconBounds(Image_t *icon, Rect *r);
 extern void (*gArtGone)(const Image_t *art);     /* set: told of each picture, icon and pattern released */

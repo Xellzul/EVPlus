@@ -36,7 +36,7 @@ extern void SWCollideSpriteLayer(SpriteWorldRec *spriteWorldP, SpriteLayerRec *s
                           SpriteLayerRec *dstSpriteLayerP);              /* 0x004772d0 */
 
 /* --- frames --- */
-extern short SWCreateFrame(void *theGDH, SWFrameRec **newFrameP, Rect *frameRect,
+extern void SWCreateFrame(void *theGDH, SWFrameRec **newFrameP, Rect *frameRect,
         short depth, unsigned char createGWorld);        /* 0x00476400 */
 extern Boolean SWDisposeFrame(SWFrameRec **oldFramePP);     /* 0x00476bd0 */
 extern void SWInitializeFrame(SWFrameRec *tempFrameP);   /* 0x00476d10 */
@@ -158,16 +158,16 @@ extern void AsteroidCollisionHandler(SpriteRec *roidSpr, SpriteRec *otherSpr,
 
 extern short SWCreateGWorldFromPictResource(SpriteWorldPtr destSpriteWorld,
                                     CGrafPtr *pictGWorldP, short pictResID); /* 0x00478f30 */
-extern short SWCreateGWorldFromPict(SpriteWorldPtr destSpriteWorld,
+extern void SWCreateGWorldFromPict(SpriteWorldPtr destSpriteWorld,
                                     CGrafPtr *pictGWorldP,
                                     void *pictH);        /* 0x00478fa0 */
 struct Image_t;
-extern short SWCreateGWorldFromCIconMask(SpriteWorldPtr destSpriteWorld,
+extern void SWCreateGWorldFromCIconMask(SpriteWorldPtr destSpriteWorld,
                                     CGrafPtr *maskGWorldP,
                                     struct Image_t *cIconH); /* 0x00479070 */
 extern short SWCreatePixelMaskFromGWorld(CGrafPtr pictureGWorld,
                                     CGrafPtr maskGWorld, Rect *rectP); /* 0x00479250 */
-extern short SWCreateFrameFromGWorldAndRectPartial(SWFrameRec **newFrameP,
+extern void SWCreateFrameFromGWorldAndRectPartial(SWFrameRec **newFrameP,
                                     CGrafPtr pictGWorldP, CGrafPtr maskGWorldP,
                                     Rect *frameRect, MaskType maskType);   /* 0x004769f0 */
 

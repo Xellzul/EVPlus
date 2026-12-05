@@ -5,14 +5,13 @@
 
 // FUNCTION: EVNOVA 0x00479070
 // MAC: _SWCreateGWorldFromCIconMask i386 0x000a7fbd ppc 0x000b2e0c
-short SWCreateGWorldFromCIconMask(SpriteWorldPtr destSpriteWorld,
-                                  CGrafPtr *maskGWorldP, Image_t *cIconH)
+void SWCreateGWorldFromCIconMask(SpriteWorldPtr destSpriteWorld,
+                                 CGrafPtr *maskGWorldP, Image_t *cIconH)
 {
     CGrafPtr saveGWorld;
     Rect bounds;
     CGrafPtr tempGWorldP;
     int32_t srcSkip;
-    short err;
     PixMapPtr maskPix;
     PixMapPtr pixBounds;
     short depth;
@@ -29,44 +28,39 @@ short SWCreateGWorldFromCIconMask(SpriteWorldPtr destSpriteWorld,
 
     SetRect(&bounds, 0, 0, cIconH->Width, cIconH->Height);
 
-    err = NewGWorld(&tempGWorldP, depth, &bounds, 0);
+    NewGWorld(&tempGWorldP, depth, &bounds, 0);
 
-    if ((int)err == noErr) {
-        SetPort(tempGWorldP);
+    SetPort(tempGWorldP);
 
-        src = cIconH->ImagePtr;
-        srcSkip = cIconH->RowBytes - cIconH->Width;
+    src = cIconH->ImagePtr;
+    srcSkip = cIconH->RowBytes - cIconH->Width;
 
-        maskPix = GetCWindowPixMap(tempGWorldP);
-        dst = (unsigned short *)GetPixBaseAddr(maskPix);
+    maskPix = GetCWindowPixMap(tempGWorldP);
+    dst = (unsigned short *)GetPixBaseAddr(maskPix);
 
-        pixBounds = GetGWorldPixMap((CGrafPtr)maskPix);
-        dstSkip = GetPixRowBytes(maskPix)
-                - (pixBounds->bounds.right - pixBounds->bounds.left) * 2;
+    pixBounds = GetGWorldPixMap((CGrafPtr)maskPix);
+    dstSkip = GetPixRowBytes(maskPix)
+            - (pixBounds->bounds.right - pixBounds->bounds.left) * 2;
 
-        y = cIconH->Height;
-        width = cIconH->Width;
+    y = cIconH->Height;
+    width = cIconH->Width;
+
+    do {
+        x = width;
 
         do {
-            x = width;
+            *dst = (*src == 0) ? 0 : kWhite555;
+            dst++;
+            src++;
+        } while (--x != 0);
 
-            do {
-                *dst = (*src == 0) ? 0 : kWhite555;
-                dst++;
-                src++;
-            } while (--x != 0);
+        src += srcSkip;
+        dst = (unsigned short *)((char *)dst + dstSkip);
+    } while (--y != 0);
 
-            src += srcSkip;
-            dst = (unsigned short *)((char *)dst + dstSkip);
-        } while (--y != 0);
+    InvertRect(&bounds);
 
-        InvertRect(&bounds);
-
-        *maskGWorldP = tempGWorldP;
-    }
+    *maskGWorldP = tempGWorldP;
 
     SetPort(saveGWorld);
-
-
-    return err;
 }

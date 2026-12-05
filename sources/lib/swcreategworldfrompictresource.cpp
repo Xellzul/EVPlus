@@ -16,7 +16,7 @@ short SWCreateGWorldFromPictResource(SpriteWorldPtr destSpriteWorld,
     newPictH = GetPicture(pictResID);
 
     if (newPictH != 0) {
-        err = SWCreateGWorldFromPict(destSpriteWorld, pictGWorldP, newPictH);
+        SWCreateGWorldFromPict(destSpriteWorld, pictGWorldP, newPictH);
 
         QDReleaseResource(newPictH);
     } else {

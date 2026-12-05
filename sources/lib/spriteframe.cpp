@@ -4,10 +4,9 @@
 
 // FUNCTION: EVNOVA 0x00476400
 // MAC: _SWCreateFrame i386 0x000ad556 ppc 0x000b8a00
-short SWCreateFrame(void *theGDH, SWFrameRec **newFrameP, Rect *frameRect,
-                    short depth, unsigned char createGWorld)
+void SWCreateFrame(void *theGDH, SWFrameRec **newFrameP, Rect *frameRect,
+                   short depth, unsigned char createGWorld)
 {
-    short err = 0;
     CGrafPtr frameGWorld;
     SWFrameRec *tempFrameP;
     int32_t numScanLines;
@@ -38,43 +37,28 @@ short SWCreateFrame(void *theGDH, SWFrameRec **newFrameP, Rect *frameRect,
     tempFrameP->rleDataH = 0;
 
     if (createGWorld) {
-        err = NewGWorld(&frameGWorld, depth, frameRect, theGDH);
+        NewGWorld(&frameGWorld, depth, frameRect, theGDH);
 
-        if ((int)err == noErr) {
-            tempFrameP->framePort = frameGWorld;
-            tempFrameP->framePixHndl = GetCWindowPixMap(frameGWorld);
+        tempFrameP->framePort = frameGWorld;
+        tempFrameP->framePixHndl = GetCWindowPixMap(frameGWorld);
 
-            SWInitializeFrame(tempFrameP);
-        }
+        SWInitializeFrame(tempFrameP);
     } else {
         tempFrameP->framePort = 0;
         tempFrameP->framePixHndl = 0;
-        err = 0;
     }
 
-    if ((int)err == noErr) {
-        tempFrameP->hotSpotH = 0;
-        tempFrameP->hotSpotV = 0;
-        tempFrameP->sharesGWorld = 0;
-        tempFrameP->isFrameLocked = 0;
+    tempFrameP->hotSpotH = 0;
+    tempFrameP->hotSpotV = 0;
+    tempFrameP->sharesGWorld = 0;
+    tempFrameP->isFrameLocked = 0;
 
-        tempFrameP->rleDataH = 0;
-        tempFrameP->rleTokenStart = 0;
+    tempFrameP->rleDataH = 0;
+    tempFrameP->rleTokenStart = 0;
 
-        tempFrameP->useCount = 0;
+    tempFrameP->useCount = 0;
 
-        *newFrameP = tempFrameP;
-    }
-
-    if ((int)err != noErr) {
-        if (tempFrameP != 0) {
-            if (tempFrameP->framePort != 0)
-                DisposeGWorld(tempFrameP->framePort);
-            DeallocAPointer(tempFrameP);
-        }
-    }
-
-    return err;
+    *newFrameP = tempFrameP;
 }
 
 // FUNCTION: EVNOVA 0x00476800
@@ -102,45 +86,30 @@ short SWCreateFrameFromCicnResource(SpriteWorldRec *destSpriteWorld,
     if (cIconH != 0) {
         QDGetCIconBounds(cIconH, &frameRect);
 
-        err = SWCreateFrame(GetGDevice(), &tempFrameP, &frameRect,
+        SWCreateFrame(GetGDevice(), &tempFrameP, &frameRect,
                 destSpriteWorld->pixelDepth, kCreateGWorld);
-    } else {
-        err = resNotFound;
-    }
 
-    if ((int)err == noErr) {
         SetPort(tempFrameP->framePort);
         EraseRect(&frameRect);
         nv_BlitImageOr(&frameRect, cIconH);
-    }
 
-    if ((int)err == noErr) {
         if ((maskType & kPixelMask) != 0) {
-            err = SWCreateGWorldFromCIconMask(destSpriteWorld,
+            SWCreateGWorldFromCIconMask(destSpriteWorld,
                     &tempFrameP->maskPort, cIconH);
 
-            if ((int)err == noErr) {
-                tempFrameP->maskPixHndl =
-                        GetCWindowPixMap(tempFrameP->maskPort);
+            tempFrameP->maskPixHndl =
+                    GetCWindowPixMap(tempFrameP->maskPort);
 
-                SWFixImageGWorld(tempFrameP->framePort, tempFrameP->maskPort,
-                        0);
-            }
+            SWFixImageGWorld(tempFrameP->framePort, tempFrameP->maskPort,
+                    0);
         }
-    }
 
-    if (cIconH != 0) {
         DisposeCIcon(cIconH);
-    }
 
-    if ((int)err == noErr) {
         *newFrameP = tempFrameP;
-    }
-
-    if ((int)err != noErr) {
-        if (tempFrameP != 0) {
-            SWDisposeFrame(&tempFrameP);
-        }
+        err = noErr;
+    } else {
+        err = resNotFound;
     }
 
     SetPort(saveGWorld);
@@ -151,7 +120,7 @@ short SWCreateFrameFromCicnResource(SpriteWorldRec *destSpriteWorld,
 
 // FUNCTION: EVNOVA 0x004769f0
 // MAC: _SWCreateFrameFromGWorldAndRectPartial i386 0x000ad7f1 ppc 0x000b8cc4
-short SWCreateFrameFromGWorldAndRectPartial(SWFrameRec **newFrameP,
+void SWCreateFrameFromGWorldAndRectPartial(SWFrameRec **newFrameP,
         CGrafPtr pictGWorld, CGrafPtr maskGWorld, Rect *frameRect, unsigned char maskType)
 {
     short depth;
@@ -198,7 +167,6 @@ short SWCreateFrameFromGWorldAndRectPartial(SWFrameRec **newFrameP,
     SWInitializeFrame(tempFrameP);
 
     *newFrameP = tempFrameP;
-    return noErr;
 }
 
 void (*gSWFrameGone)(SWFrameRec *frameP);

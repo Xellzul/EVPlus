@@ -135,29 +135,26 @@ short SWCreateSpriteFromSinglePictXY(
             frameRect.bottom = frameHeight;
 
             for (frame = 0; frame < maxFrames; frame++) {
-                err = SWCreateFrameFromGWorldAndRectPartial(&newFrameP, tempPictGWorldP,
+                SWCreateFrameFromGWorldAndRectPartial(&newFrameP, tempPictGWorldP,
                         tempMaskGWorldP, &frameRect, maskType);
-                frameAdded = 0;
 
-                if ((int)err == noErr) {
-                    newFrameP->rleDataH = 0;
+                newFrameP->rleDataH = 0;
 
-                    err = SWAddFrame(tempSpriteP, newFrameP);
-                    frameAdded = (int)err == noErr;
-                    if (frame < maxFrames - 1) {
-                        frameRect.left += frameWidth + borderWidth;
-                        frameRect.right = frameRect.left + frameWidth;
-                        if (frameRect.right >
-                                GetCWindowPortRect(tempPictGWorldP)->right) {
-                            frameRect.top += frameHeight + borderHeight;
-                            frameRect.left = 0;
-                            frameRect.right = frameWidth;
-                            frameRect.bottom = frameRect.top + frameHeight;
+                err = SWAddFrame(tempSpriteP, newFrameP);
+                frameAdded = (int)err == noErr;
+                if (frame < maxFrames - 1) {
+                    frameRect.left += frameWidth + borderWidth;
+                    frameRect.right = frameRect.left + frameWidth;
+                    if (frameRect.right >
+                            GetCWindowPortRect(tempPictGWorldP)->right) {
+                        frameRect.top += frameHeight + borderHeight;
+                        frameRect.left = 0;
+                        frameRect.right = frameWidth;
+                        frameRect.bottom = frameRect.top + frameHeight;
 
-                            if (frameRect.bottom >
-                                    GetCWindowPortRect(tempPictGWorldP)->bottom) {
-                                err = kOutOfRangeErr;
-                            }
+                        if (frameRect.bottom >
+                                GetCWindowPortRect(tempPictGWorldP)->bottom) {
+                            err = kOutOfRangeErr;
                         }
                     }
                 }
@@ -233,14 +230,12 @@ short SWCreateSpriteFromRLEResource(SpritePtr *srcSpriteP, void *spriteStorageP,
             createGWorld = (mask & (kSolidMask | kPixelMask)) != 0;
 
             for (frame = 0; (int)err == noErr && frame < tempSpriteP->maxFrames; frame++) {
-                err = SWCreateFrame(device, &tempFrameP, &frameRect, depth, createGWorld);
+                SWCreateFrame(device, &tempFrameP, &frameRect, depth, createGWorld);
 
-                if ((int)err == noErr) {
-                    tempFrameP->rleDataH = spriteData;
-                    tempFrameP->rleTokenStart = 0;
+                tempFrameP->rleDataH = spriteData;
+                tempFrameP->rleTokenStart = 0;
 
-                    err = SWAddFrame(tempSpriteP, tempFrameP);
-                }
+                err = SWAddFrame(tempSpriteP, tempFrameP);
             }
 
             if ((int)err == noErr) {

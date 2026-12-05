@@ -1,16 +1,14 @@
 /* swcreategworldfrompict.cpp -- SWCreateGWorldFromPict (win 0x00478fa0, donor SpriteWorldUtils.c line 392). Notes: Research/notes/swcreategworldfrompict.md */
 /* The port's NewGWorld takes four arguments, not six: with no GDevice list the donor's
-   device query and its first arm both go. The `err == noErr' test goes through an int
-   copy, because mwcc 418 always narrows a short compare. */
+   device query and its first arm both go. */
 #include "spriteworld.h"
 
 
 // FUNCTION: EVNOVA 0x00478fa0
 // MAC: _SWCreateGWorldFromPict i386 0x000a7dc7 ppc 0x000b2bf4
-short SWCreateGWorldFromPict(SpriteWorldPtr destSpriteWorld,
-                             CGrafPtr *pictGWorld, void *pictH)
+void SWCreateGWorldFromPict(SpriteWorldPtr destSpriteWorld,
+                            CGrafPtr *pictGWorld, void *pictH)
 {
-    short err;
     CGrafPtr saveGWorld;
     CGrafPtr tempGWorld;
     Rect pictRect;
@@ -25,19 +23,14 @@ short SWCreateGWorldFromPict(SpriteWorldPtr destSpriteWorld,
     QDGetPictureBounds((PicHandle)pictH, &pictRect);
     OffsetRect(&pictRect, -pictRect.left, -pictRect.top);
 
-    err = NewGWorld(&tempGWorld, depth, &pictRect, 0);
+    NewGWorld(&tempGWorld, depth, &pictRect, 0);
 
-    if ((int)err == noErr) {
-        *pictGWorld = tempGWorld;
+    *pictGWorld = tempGWorld;
 
-        SetPort(tempGWorld);
+    SetPort(tempGWorld);
 
-        EraseRect(&pictRect);
-        DrawPicHandle((PicHandle)pictH, &pictRect);
-    }
+    EraseRect(&pictRect);
+    DrawPicHandle((PicHandle)pictH, &pictRect);
 
     SetPort(saveGWorld);
-
-
-    return err;
 }

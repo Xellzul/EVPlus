@@ -106,21 +106,17 @@ Point ToOverlay(Point pt, const Rect &viewRect)
     return local;
 }
 
-bool MakeOverlayFrame(SWFrameRec **frame, const Rect &bounds)
+void MakeOverlayFrame(SWFrameRec **frame, const Rect &bounds)
 {
     Rect r = bounds;
 
-    if (SWCreateFrame(GetGDevice(), frame, &r, gSpriteWorld->pixelDepth, 1) != 0 || *frame == NULL) {
-        *frame = NULL;
-        return false;
-    }
+    SWCreateFrame(GetGDevice(), frame, &r, gSpriteWorld->pixelDepth, 1);
     if (UI::Enabled()) {
         UI::ScaleUIPort((*frame)->framePort);
         SWInitializeFrame(*frame);
     }
     UI::Canvas::MakeNewTarget((*frame)->framePort);
     SWLockFrame(*frame);
-    return true;
 }
 
 Rect ScreenRectOfView(const Rect &viewRect)

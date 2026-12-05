@@ -78,7 +78,7 @@ void *NewPortPixels(int width, int rows, int bits)
 }
 
 // FUNCTION: EVNOVA 0x004bb870
-short NewGWorld(CGrafPtr *out, int depth, const Rect *bounds, void *theGDH)
+void NewGWorld(CGrafPtr *out, int depth, const Rect *bounds, void *theGDH)
 {
     int bitCount;
     CGrafPtr gw;
@@ -108,7 +108,6 @@ short NewGWorld(CGrafPtr *out, int depth, const Rect *bounds, void *theGDH)
     gw->pix.baseAddr = gw->pixels;
     gw->pix.rowBytes = (gw->pix.width * depth + 31) / 32 * 4;     /* rows padded to 4 bytes (NewPortPixels) */
     *out = gw;
-    return 0;
 }
 
 /* its pixels freed, its depth 0: no QuickDraw call draws on it; its size and bounds stay */

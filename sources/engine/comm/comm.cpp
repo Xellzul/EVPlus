@@ -103,8 +103,7 @@ SWFrameRec *CommOverlay(void)
         if (frame != NULL)
             SWDisposeFrame(&frame);
         bounds = wanted;
-        if (!View::MakeOverlayFrame(&frame, bounds))
-            return NULL;
+        View::MakeOverlayFrame(&frame, bounds);
         gCommDrawn = false;
         FitCommRect(frame);
     }

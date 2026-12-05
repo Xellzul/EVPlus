@@ -16,18 +16,15 @@ static GWorldContainer loopingFrame;    /* the looping movie's frames */
 static DialogPtr loopingDialog;         /* the dialog it plays in */
 
 /* the movie's frames decoded into a world of the box's device pixels on `port', the world's bounds the box */
-static bool DecodeInto(GWorldContainer &frame, Movie movie, CGrafPtr port, const Rect &box)
+static void DecodeInto(GWorldContainer &frame, Movie movie, CGrafPtr port, const Rect &box)
 {
     Rect device = UI::Mapping(port->pix).DeviceRect(box);
 
     OffsetRect(&device, -device.left, -device.top);
     CreateGWorldContainer(&frame, kMovieDepth, &device);
-    if (frame.world == NULL)
-        return false;
     frame.world->pix.bounds = frame.bounds = box;
     MovieSetTarget(movie, frame.world->pix.baseAddr, frame.world->pix.rowBytes, frame.world->pix.width,
                    frame.world->pix.height, 0);
-    return true;
 }
 
 // FUNCTION: EVNOVA 0x0049d7c0
@@ -49,10 +46,7 @@ void StartLoopingMovie(const std::string &name, DialogPtr dlg, const Rect &box)
     loopingMovie = MovieOpen(path);
     if (loopingMovie == NULL)
         return;
-    if (!DecodeInto(loopingFrame, loopingMovie, GetDialogPort(dlg), box)) {
-        EndLoopingMovie();
-        return;
-    }
+    DecodeInto(loopingFrame, loopingMovie, GetDialogPort(dlg), box);
     loopingDialog = dlg;
     MovieSetLoop(loopingMovie, 1);
     MovieRewind(loopingMovie);

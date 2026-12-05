@@ -570,19 +570,17 @@ int32_t PopUp::SelectFromMenu()
     GWorldContainer gw;
     /* as wide as the widest entry, measured on a new unscaled world */
     CreateGWorldContainer(&gw, 0, &menu);
-    if (gw.world != nullptr) {
-        SetGWorldContainer(&gw);
-        {
-            UI::Painter measuring{ UI::Surface(gw) };
-            for (const std::string &entry : entries) {
-                int32_t width = measuring.Measure(entry, UI::Style::Small) + kPopUpEntryMargin;
-                if (width > menu.right - menu.left + kPopUpMenuWidthPad)
-                    menu.right = menu.left + width + kPopUpMenuWidthPad;
-            }
+    SetGWorldContainer(&gw);
+    {
+        UI::Painter measuring{ UI::Surface(gw) };
+        for (const std::string &entry : entries) {
+            int32_t width = measuring.Measure(entry, UI::Style::Small) + kPopUpEntryMargin;
+            if (width > menu.right - menu.left + kPopUpMenuWidthPad)
+                menu.right = menu.left + width + kPopUpMenuWidthPad;
         }
-        UnsetGWorldContainer(&gw);
-        DisposeGWorldContainer(&gw);
     }
+    UnsetGWorldContainer(&gw);
+    DisposeGWorldContainer(&gw);
     /* an even width */
     if ((menu.right - menu.left) % 2 != 0)
         menu.right += 1;
@@ -608,11 +606,9 @@ int32_t PopUp::SelectFromMenu()
         fitV = 0;
     OffsetRect(&menu, fitH, fitV);
     CreateGWorldContainer(&gw, 0, &menu);
-    if (gw.world != nullptr) {
-        UI::ScaleUIPort(gw.world);
-        if (count > 0)
-            UI::Canvas::MakeNewTarget(gw.world);
-    }
+    UI::ScaleUIPort(gw.world);
+    if (count > 0)
+        UI::Canvas::MakeNewTarget(gw.world);
     short lastH = -1;
     short lastV = -1;
     do {
@@ -630,14 +626,13 @@ int32_t PopUp::SelectFromMenu()
             lastH = lastV = -1;
         }
         /* the rows as the menu is shown: its world lies at the menu's place on the screen */
-        if (gw.world != nullptr)
-            pt = PortMouse(gw.world->pix, menu.left, menu.top);
+        pt = PortMouse(gw.world->pix, menu.left, menu.top);
         if (pt.h != lastH || pt.v != lastV) {
-            if (gw.world != nullptr && PtInRect(pt.h, pt.v, &menu))
+            if (PtInRect(pt.h, pt.v, &menu))
                 result = (pt.v - (menu.top - scroll)) / kPopUpRowHeight + 1;
             else
                 result = 0;
-            if (gw.world != nullptr && count > 0) {
+            if (count > 0) {
                 /* the menu's painter ends before the copy reads its target */
                 {
                     UI::Painter painter{ UI::Surface(gw) };
