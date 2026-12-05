@@ -122,7 +122,7 @@ int ImageParseCicn(Image_t *Output, const Word8 *InputPtr, Word32 Size)
     {
         Word8 *pal;
 
-        pal = (Word8 *)AllocAPointerClear(0x300);
+        pal = (Word8 *)AllocAPointer(0x300);
         Output->PalettePtr = pal;
         DataPtr = WorkPtr + 8;
         do {

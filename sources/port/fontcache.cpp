@@ -205,7 +205,7 @@ static FontFamily *AddFontFamily(const char *name)
 {
     FontFamily *family;
 
-    family = (FontFamily *)AllocAPointerClear(sizeof(FontFamily));
+    family = (FontFamily *)AllocAPointer(sizeof(FontFamily));
     strcpy(family->name, name);
     LinkedListAddNewEntryEnd(&gFontFamilies, family);
     return family;

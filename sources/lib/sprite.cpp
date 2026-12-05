@@ -295,7 +295,7 @@ short SWCloneSprite(SpritePtr cloneSpriteP, SpritePtr *newSpriteP, void *spriteS
     }
 
     frameArraySize = cloneSpriteP->maxFrames * sizeof(FramePtr);
-    tempSpriteP->frameArray = (FramePtr *)AllocAPointerClear(frameArraySize);
+    tempSpriteP->frameArray = (FramePtr *)AllocAPointer(frameArraySize);
     for (index = 0; index < cloneSpriteP->maxFrames; index++) {
         tempSpriteP->frameArray[index] = cloneSpriteP->frameArray[index];
         if (tempSpriteP->frameArray[index] == 0)

@@ -91,7 +91,7 @@ void NewGWorld(CGrafPtr *out, int depth, const Rect *bounds, void *theGDH)
         bitCount = depth;
         break;
     }
-    gw = (CGrafPtr)AllocAPointerClear(sizeof(CGrafPort));
+    gw = (CGrafPtr)AllocAPointer(sizeof(CGrafPort));
     gw->pix.bounds.top = bounds->top;
     gw->pix.bounds.left = bounds->left;
     gw->pix.bounds.bottom = bounds->bottom;

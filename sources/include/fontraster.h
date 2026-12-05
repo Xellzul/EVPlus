@@ -41,8 +41,8 @@ extern int RasterIsItalic(const RasterFont *font);
 extern void RasterMetrics(RasterFont *font, int pixelSize, int *ascent, int *descent);
 
 /* `unicode' is looked up in the font's Unicode character map; a font that has only a Mac Roman map is asked
-   for `macRoman' (0 = it has no Mac Roman code). NULL = no glyph could be made: out of memory, or the font
-   could not be set to that size, load or draw it. */
+   for `macRoman' (0 = it has no Mac Roman code). NULL = no glyph could be made: the font could not be set to
+   that size, load or draw it. */
 extern const RasterGlyph *RasterGetGlyph(RasterFont *font, int pixelSize, int flags, unsigned unicode,
                                          unsigned macRoman);
 

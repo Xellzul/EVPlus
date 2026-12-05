@@ -138,11 +138,8 @@ extern short BlitPixieRLEParsePixels(unsigned char *srcPixels, unsigned char *ma
 
 /* --- errors --- */
 /* an SW_ASSERT site: the fork file's name and line, which differ per build (the win port's
-   lines, the mac 1.1.1 build machine's path and lines). SW_LINE1010, set per umbrella, takes a
-   1.1.1 line to 1.0.10's: Research/notes/spriteworld-mac.md */
-#define SW_LINE(n) (n)
+   lines, the mac 1.1.1 build machine's path and lines): Research/notes/spriteworld-mac.md */
 #define SW_ASSERT_FAIL(file, winLine, macLine) SWAssertFail(file, winLine)
-#define EV_ASSERT_FAIL(file, winLine, macLine) SWAssertFail(file, winLine)
 extern void SWAssertFail(char *filename, int lineNum);   /* 0x004794d0 */
 
 /* --- particles --- */

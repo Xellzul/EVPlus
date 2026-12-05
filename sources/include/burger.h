@@ -13,7 +13,6 @@
 /* memory manager (MMMemoryManager) */
 extern void * AllocAPointer(Word32 MemSize);
 extern void DeallocAPointer(void *MemPtr);
-extern void * AllocAPointerClear(uint32_t size);
 extern void * ResizeAPointer(void *mem, uint32_t size);
 extern void * TryAllocAPointer(Word32 size);     /* NULL, logged, when the heap has no room */
 

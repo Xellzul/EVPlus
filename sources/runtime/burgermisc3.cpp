@@ -14,7 +14,7 @@ void LinkedListInit(ListRec *list)
 // FUNCTION: EVNOVA 0x004ff850
 void *LinkedListNew(void)
 {
-    return AllocAPointerClear(sizeof(ListRec));
+    return AllocAPointer(sizeof(ListRec));
 }
 
 // FUNCTION: EVNOVA 0x004ff870

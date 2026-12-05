@@ -498,7 +498,7 @@ Word ImageParsePict(Image_t *ImagePtr, const Word8 *InputPtr)
                 }
                 if (Opcode != opDirectBitsRect && Opcode != opDirectBitsRgn) {
                     if (!ImagePtr->PalettePtr) {
-                        ImagePtr->PalettePtr = (Word8 *)AllocAPointerClear(sizeof(MacStandardPalette));
+                        ImagePtr->PalettePtr = (Word8 *)AllocAPointer(sizeof(MacStandardPalette));
                         memcpy(ImagePtr->PalettePtr, MacStandardPalette, sizeof(MacStandardPalette));
                     }
                     if (RowBytes & kPixMapRowFlag) {

@@ -74,7 +74,7 @@ DialogPtr NewDialogFromLayout(const DialogLayout &layout, DialogUpdateProc updat
 {
     DialogPtr dlg;
 
-    dlg = (DialogPtr)AllocAPointerClear(sizeof(DialogRecord));
+    dlg = (DialogPtr)AllocAPointer(sizeof(DialogRecord));
     dlg->itemCount = 0;
     dlg->editItem = 0;
     dlg->defaultItem = 0;
@@ -886,7 +886,7 @@ ScrollRec **nv_NewDialog(const Rect *rView, const Rect *dataBounds,
     (*list)->hasScrollBar = hasScrollBar;
     (*list)->drawIt = 0;
     (*list)->cells = (char **)AllocAHandle2(kMinCellBytes, 0);
-    (*list)->cellArray = (int32_t *)AllocAPointerClear(((*list)->dataBounds.bottom + 1) * sizeof(int32_t));
+    (*list)->cellArray = (int32_t *)AllocAPointer(((*list)->dataBounds.bottom + 1) * sizeof(int32_t));
     (*list)->maxIndex = 0;
     return list;
 }

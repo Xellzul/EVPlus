@@ -15,12 +15,9 @@ void SWCreateFrame(void *theGDH, SWFrameRec **newFrameP, Rect *frameRect,
             frameRect->right > frameRect->left && frameRect->bottom > frameRect->top))
         SWAssertFail("SpriteFrame.c", 72);
 
-    *newFrameP = 0;
-
     numScanLines = frameRect->bottom - frameRect->top;
 
-    tempFrameP = (SWFrameRec *)AllocAPointerClear(sizeof(SWFrameRec) +
-            (sizeof(uint32_t) * (numScanLines + 1)));
+    tempFrameP = (SWFrameRec *)AllocAPointer(sizeof(SWFrameRec) + sizeof(uint32_t) * (numScanLines + 1));
 
     tempFrameP->frameRect.top = frameRect->top;
     tempFrameP->frameRect.left = frameRect->left;
@@ -74,7 +71,6 @@ short SWCreateFrameFromCicnResource(SpriteWorldRec *destSpriteWorld,
     Rect frameRect;
 
     *newFrameP = 0;
-    tempFrameP = 0;
 
     if (destSpriteWorld == 0)
         SWAssertFail("SpriteFrame.c", 288);
@@ -134,14 +130,10 @@ void SWCreateFrameFromGWorldAndRectPartial(SWFrameRec **newFrameP,
             frameRect->right > frameRect->left && frameRect->bottom > frameRect->top))
         SWAssertFail("SpriteFrame.c", 633);
 
-    tempFrameP = 0;
-    *newFrameP = 0;
-
     numScanLines = frameRect->bottom - frameRect->top;
     depth = GetPixDepth(GetCWindowPixMap(pictGWorld));
 
-    tempFrameP = (SWFrameRec *)AllocAPointerClear(sizeof(SWFrameRec) +
-            (sizeof(uint32_t) * (numScanLines + 1)));
+    tempFrameP = (SWFrameRec *)AllocAPointer(sizeof(SWFrameRec) + sizeof(uint32_t) * (numScanLines + 1));
 
     tempFrameP->framePort = pictGWorld;
     tempFrameP->framePixHndl = GetCWindowPixMap(pictGWorld);

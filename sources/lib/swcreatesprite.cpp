@@ -19,7 +19,7 @@ short SWCreateSprite(SpritePtr *newSpriteP, void *spriteStorageP, short maxFrame
 
     frameArraySize = (int32_t)maxFrames * sizeof(FramePtr);
 
-    tempSpriteP->frameArray = (FramePtr *)AllocAPointerClear(frameArraySize);
+    tempSpriteP->frameArray = (FramePtr *)AllocAPointer(frameArraySize);
 
     tempSpriteP->parentSpriteLayerP = 0;
     tempSpriteP->nextSpriteP = 0;

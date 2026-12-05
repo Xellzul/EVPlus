@@ -6,7 +6,7 @@
 // MAC: _SWCreateSpriteLayer i386 0x000ac560 ppc 0x000b7640
 void SWCreateSpriteLayer(SpriteLayerRec **spriteLayerP)
 {
-    *spriteLayerP = (SpriteLayerRec *)AllocAPointerClear(sizeof(SpriteLayerRec));
+    *spriteLayerP = (SpriteLayerRec *)AllocAPointer(sizeof(SpriteLayerRec));
 }
 
 // FUNCTION: EVNOVA 0x00477120

@@ -9,7 +9,7 @@ void SWCreateSpriteWorld(SpriteWorldRec **spriteWorldP, CGrafPtr windowPort, con
 {
     SpriteWorldRec *tempSpriteWorldP;
 
-    tempSpriteWorldP = (SpriteWorldRec *)AllocAPointerClear(sizeof(SpriteWorldRec));
+    tempSpriteWorldP = (SpriteWorldRec *)AllocAPointer(sizeof(SpriteWorldRec));
     tempSpriteWorldP->pixelDepth = 16;
     tempSpriteWorldP->windowPort = windowPort;
     tempSpriteWorldP->windRect = viewRect;

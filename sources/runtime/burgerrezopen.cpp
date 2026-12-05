@@ -299,7 +299,6 @@ void ResourceHashNames(RezFile *rez)
             out->HashOffset = out->HashOffset - (uintptr_t)table;
             out++;
         } while (--count);
-        return;
     }
 }
 
