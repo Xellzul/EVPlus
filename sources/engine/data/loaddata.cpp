@@ -2524,7 +2524,7 @@ short WritePilotData(short stellar)
     playerFileHand = (PilotRec **)AllocAHandle2(sizeof(PilotRec), 0);
     altPlayerFileHand = (PilotRec2 **)AllocAHandle2(sizeof(PilotRec2), 0);
     f = PlatFileOpen(path.c_str(), "wb");
-    if (f != NULL && playerFileHand != NULL && altPlayerFileHand != NULL) {
+    if (f != NULL) {
         LockAHandle((Handle)playerFileHand);
         LockAHandle((Handle)altPlayerFileHand);
 
@@ -2685,13 +2685,9 @@ short WritePilotData(short stellar)
         DeallocAHandle(altPlayerFileHand);
         fclose(f);
     } else {
-        crashlog("pilot not saved: cannot open or allocate");
-        if (f != NULL)
-            fclose(f);
-        if (playerFileHand != NULL)
-            DeallocAHandle(playerFileHand);
-        if (altPlayerFileHand != NULL)
-            DeallocAHandle(altPlayerFileHand);
+        crashlog("pilot not saved: cannot open");
+        DeallocAHandle(playerFileHand);
+        DeallocAHandle(altPlayerFileHand);
     }
     playerFileHand = NULL;
     altPlayerFileHand = NULL;

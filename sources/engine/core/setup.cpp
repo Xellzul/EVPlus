@@ -25,17 +25,6 @@
 #include "painter.h"
 #include "uiart.h"
 
-static void SpriteWorldFailed(void)
-{
-    Str255 str;
-
-    FadeScreenIn();
-    GetIndString(str, kAlertStrList, 36);
-    EVNoteAlert(str);
-    ST_Close();
-    ExitToShell();
-}
-
 /* the floating map's and escort menu's frames and places, for the view's size and the UI scale */
 static void CreateOverlayFrames(void)
 {
@@ -72,14 +61,11 @@ static Rect ViewFrames(void)
 void SetupSpriteWorld(void)
 {
     short i;
-    short err;
     Rect windRect;
 
     mBarHidden = 1;
     windRect = ViewFrames();
-    err = SWCreateSpriteWorld(&gSpriteWorld, gWind, windRect);
-    if ((int32_t)err != 0)
-        SpriteWorldFailed();
+    SWCreateSpriteWorld(&gSpriteWorld, gWind, windRect);
 
     SWCreateSpriteLayer(&starLayer);
     SWCreateSpriteLayer(&stellarLayer);
@@ -133,8 +119,7 @@ void SetupSpriteWorld(void)
     for (i = 0; i < kMaxWeapTypes; i++)
         masterShotSprite[i] = 0;
 
-    if ((int32_t)InitParticles(100000, 0) != 0)
-        SWAssertFail("Setup.c", SW_LINE(0x133));
+    InitParticles(100000, 0);
 }
 
 /* the middle of the space view */
@@ -174,67 +159,37 @@ void SetupWind(void)
     SetScreenCenter();
 }
 
-#define AllocFailed(var, expr) (var = (expr), !(var != NULL))
-
 // FUNCTION: EVNOVA 0x004ac560
 // MAC: _InitArrays i386 0x0001b796 ppc 0x0001f8b4
 void InitArrays(void)
 {
-
-    if (AllocFailed(shipData, (ShipObj *)AllocAPointer(sizeof(ShipObj) * kMaxShips)))
-        EV_ASSERT_FAIL("Setup.c", 0x1b6, 747);
-    if (AllocFailed(stellarData, (SpobRecord *)AllocAPointer(sizeof(SpobRecord) * kMaxStellars)))
-        EV_ASSERT_FAIL("Setup.c", 0x1b7, 748);
-    if (AllocFailed(systemData, (SystRecord *)AllocAPointer(sizeof(SystRecord) * kMaxSystems)))
-        EV_ASSERT_FAIL("Setup.c", 0x1b8, 749);
-    if (AllocFailed(shipClass, (ShipRec *)AllocAPointer(sizeof(ShipRec) * kMaxShipTypes)))
-        EV_ASSERT_FAIL("Setup.c", 0x1b9, 750);
-    if (AllocFailed(weaponStats, (WeapRecord *)AllocAPointer(sizeof(WeapRecord) * kMaxWeapTypes)))
-        EV_ASSERT_FAIL("Setup.c", 0x1ba, 751);
-    if (AllocFailed(explodData, (BoomSlot *)AllocAPointer(sizeof(BoomSlot) * kMaxExplods)))
-        EV_ASSERT_FAIL("Setup.c", 0x1bb, 752);
-    if (AllocFailed(explodType, (BoomRecord *)AllocAPointer(sizeof(BoomRecord) * kMaxExplodTypes)))
-        EV_ASSERT_FAIL("Setup.c", 0x1bc, 753);
-    if (AllocFailed(smokeData, (DebrisSlot *)AllocAPointer(sizeof(DebrisSlot) * kMaxDebris)))
-        EV_ASSERT_FAIL("Setup.c", 0x1bd, 754);
-    if (AllocFailed(beamData, (BeamRecord *)AllocAPointer(sizeof(BeamRecord) * kMaxBeams)))
-        EV_ASSERT_FAIL("Setup.c", 0x1be, 755);
-    if (AllocFailed(outfitSystem, (OutfRecord *)AllocAPointer(sizeof(OutfRecord) * kMaxOutfits)))
-        EV_ASSERT_FAIL("Setup.c", 0x1bf, 756);
-    if (AllocFailed(dudeData, (DudeRecord *)AllocAPointer(sizeof(DudeRecord) * kMaxDudes)))
-        EV_ASSERT_FAIL("Setup.c", 0x1c0, 757);
-    if (AllocFailed(govtData, (GovtRecord *)AllocAPointer(sizeof(GovtRecord) * kMaxGovts)))
-        EV_ASSERT_FAIL("Setup.c", 0x1c1, 758);
-    if (AllocFailed(personData, (PersRecord *)AllocAPointer(sizeof(PersRecord) * kMaxPersons)))
-        EV_ASSERT_FAIL("Setup.c", 0x1c2, 759);
-    if (AllocFailed(asteroidData, (AsteroidObj *)AllocAPointer(sizeof(AsteroidObj) * kMaxAsteroids)))
-        EV_ASSERT_FAIL("Setup.c", 0x1c3, 760);
-    if (AllocFailed(disasterData, (OopsRecord *)AllocAPointer(sizeof(OopsRecord) * kMaxDisasters)))
-        EV_ASSERT_FAIL("Setup.c", 0x1c4, 761);
-    if (AllocFailed(nebulaData, (NebuRecord *)AllocAPointer(sizeof(NebuRecord) * kMaxNebulae)))
-        EV_ASSERT_FAIL("Setup.c", 0x1c5, 762);
-    if (AllocFailed(fleetData, (FletRecord *)AllocAPointer(sizeof(FletRecord) * kMaxFleets)))
-        EV_ASSERT_FAIL("Setup.c", 0x1c6, 763);
-    if (AllocFailed(boxData, (BoxObj *)AllocAPointer(sizeof(BoxObj) * kMaxBoxes)))
-        EV_ASSERT_FAIL("Setup.c", 0x1c7, 764);
-    if (AllocFailed(podData, (PodObj *)AllocAPointer(sizeof(PodObj) * kMaxPods)))
-        EV_ASSERT_FAIL("Setup.c", 0x1c8, 765);
-    if (AllocFailed(shotData, (ShotObj *)AllocAPointer(sizeof(ShotObj) * kMaxShots)))
-        EV_ASSERT_FAIL("Setup.c", 0x1c9, 766);
-    if (AllocFailed(junkData, (JunkRecord *)AllocAPointer(sizeof(JunkRecord) * kMaxJunks)))
-        EV_ASSERT_FAIL("Setup.c", 0x1ca, 767);
-    if (AllocFailed(cronEvent, (CronRecord *)AllocAPointer(sizeof(CronRecord) * kMaxCrons)))
-        EV_ASSERT_FAIL("Setup.c", 0x1cb, 768);
-    if (AllocFailed(rankData, (RankRecord *)AllocAPointer(sizeof(RankRecord) * kMaxRanks)))
-        EV_ASSERT_FAIL("Setup.c", 0x1cc, 769);
-    if (AllocFailed(starData, (StarSlot *)AllocAPointer(sizeof(StarSlot) * kMaxStars)))
-        EV_ASSERT_FAIL("Setup.c", 0x1cd, 770);
-    if (AllocFailed(missionBit, (Boolean *)AllocAPointer(sizeof(Boolean) * kMaxMissionBits)))
-        EV_ASSERT_FAIL("Setup.c", 0x1ce, 771);
-    if (AllocFailed(currentMissions, (MissionRecord *)AllocAPointer(sizeof(MissionRecord) * kMaxActiveMissions)))
-        EV_ASSERT_FAIL("Setup.c", 0x1cf, 772);
-    if (AllocFailed(currentMissionObjectives, (MissionState *)AllocAPointer(sizeof(MissionState) * kMaxActiveMissions)))
-        EV_ASSERT_FAIL("Setup.c", 0x1d0, 773);
+    shipData = (ShipObj *)AllocAPointer(sizeof(ShipObj) * kMaxShips);
+    stellarData = (SpobRecord *)AllocAPointer(sizeof(SpobRecord) * kMaxStellars);
+    systemData = (SystRecord *)AllocAPointer(sizeof(SystRecord) * kMaxSystems);
+    shipClass = (ShipRec *)AllocAPointer(sizeof(ShipRec) * kMaxShipTypes);
+    weaponStats = (WeapRecord *)AllocAPointer(sizeof(WeapRecord) * kMaxWeapTypes);
+    explodData = (BoomSlot *)AllocAPointer(sizeof(BoomSlot) * kMaxExplods);
+    explodType = (BoomRecord *)AllocAPointer(sizeof(BoomRecord) * kMaxExplodTypes);
+    smokeData = (DebrisSlot *)AllocAPointer(sizeof(DebrisSlot) * kMaxDebris);
+    beamData = (BeamRecord *)AllocAPointer(sizeof(BeamRecord) * kMaxBeams);
+    outfitSystem = (OutfRecord *)AllocAPointer(sizeof(OutfRecord) * kMaxOutfits);
+    dudeData = (DudeRecord *)AllocAPointer(sizeof(DudeRecord) * kMaxDudes);
+    govtData = (GovtRecord *)AllocAPointer(sizeof(GovtRecord) * kMaxGovts);
+    personData = (PersRecord *)AllocAPointer(sizeof(PersRecord) * kMaxPersons);
+    asteroidData = (AsteroidObj *)AllocAPointer(sizeof(AsteroidObj) * kMaxAsteroids);
+    disasterData = (OopsRecord *)AllocAPointer(sizeof(OopsRecord) * kMaxDisasters);
+    nebulaData = (NebuRecord *)AllocAPointer(sizeof(NebuRecord) * kMaxNebulae);
+    fleetData = (FletRecord *)AllocAPointer(sizeof(FletRecord) * kMaxFleets);
+    boxData = (BoxObj *)AllocAPointer(sizeof(BoxObj) * kMaxBoxes);
+    podData = (PodObj *)AllocAPointer(sizeof(PodObj) * kMaxPods);
+    shotData = (ShotObj *)AllocAPointer(sizeof(ShotObj) * kMaxShots);
+    junkData = (JunkRecord *)AllocAPointer(sizeof(JunkRecord) * kMaxJunks);
+    cronEvent = (CronRecord *)AllocAPointer(sizeof(CronRecord) * kMaxCrons);
+    rankData = (RankRecord *)AllocAPointer(sizeof(RankRecord) * kMaxRanks);
+    starData = (StarSlot *)AllocAPointer(sizeof(StarSlot) * kMaxStars);
+    missionBit = (Boolean *)AllocAPointer(sizeof(Boolean) * kMaxMissionBits);
+    currentMissions = (MissionRecord *)AllocAPointer(sizeof(MissionRecord) * kMaxActiveMissions);
+    currentMissionObjectives = (MissionState *)AllocAPointer(sizeof(MissionState) * kMaxActiveMissions);
 }
 
 Rect mainWindRect;

@@ -15,28 +15,18 @@ static int32_t scrollOffsetVert;
 
 // FUNCTION: EVNOVA 0x0047b7e0
 // MAC: _InitParticles i386 0x000c4f83 ppc 0x000d11c0
-short InitParticles(int numElements, int gravity)
+void InitParticles(int numElements, int gravity)
 {
-    short err;
-
-    err = 0;
     gNumArrayElements = numElements;
     gGravity = gravity;
     numElements = numElements * sizeof(Particle);
     gParticleArray = (ParticlePtr)AllocAPointer(numElements);
-    if (gParticleArray == NULL)
-        err = memFullErr;
-    else
-        ClearParticles(0);
+    ClearParticles(0);
     gLowestUnusedElement = 0;
     gLastElementInUse = 0;
     gNumberOfParticlesActive = 0;
     scrollOffsetHoriz = scrollOffsetVert = 0;
-    if ((int)err == 0)
-        gParticlesInitialized = 1;
-    else
-        gParticlesInitialized = 0;
-    return err;
+    gParticlesInitialized = 1;
 }
 
 // FUNCTION: EVNOVA 0x0047b870

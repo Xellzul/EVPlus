@@ -156,6 +156,12 @@ extern void PlatRegisterFileType(const char *programName, const char *extension,
                                  const char *mimeType, const char *description);
 extern void PlatAlert(const char *title, const char *message);   /* blocks */
 
+/* -- out of memory: logged, a box on the main thread, then the process ends with kOutOfMemoryExit -- */
+#define kOutOfMemoryExit 0x38
+[[noreturn]] extern void PlatOutOfMemory(size_t bytes);
+extern void *PlatCallocOrDie(size_t count, size_t size);  /* zeroed, 0 counts as 1; free() */
+extern char *PlatStrdupOrDie(const char *s);              /* free() */
+
 /* -- events -- */
 union SDL_Event;
 extern int PlatPollEvent(union SDL_Event *e);              /* 0 = none; also shows a waiting frame, swallows Alt+Enter;

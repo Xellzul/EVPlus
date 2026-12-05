@@ -3,7 +3,6 @@
 #include "burger.h"
 
 #define kParamErr       -50
-#define kMemFullErr     -108
 
 #define RLE_ROW         0x1000000
 #define RLE_LITERAL     0x2000000
@@ -38,7 +37,6 @@ short BlitPixieRLEParsePixels(unsigned char *srcPixels, unsigned char *maskPixel
     uint32_t x;
     unsigned char state;
     int32_t size;
-    short err;
 
     *frameData = 0;
 
@@ -54,18 +52,17 @@ short BlitPixieRLEParsePixels(unsigned char *srcPixels, unsigned char *maskPixel
 
     frameHandle = (void **)AllocAHandle2(
             numRows * byteWidth * 8 + rows * 4 + 4, 0);
-    if (frameHandle != 0) {
-        LockAHandle((Handle)frameHandle);
-        tokens = (unsigned char *)*frameHandle;
+    LockAHandle((Handle)frameHandle);
+    tokens = (unsigned char *)*frameHandle;
 
-        srcRow = srcPixels;
-        maskRow = maskPixels;
+    srcRow = srcPixels;
+    maskRow = maskPixels;
 
-        row = 0;
-        if (row < rows) {
-            width = byteWidth;
-            do {
-                srcPixel = srcRow;
+    row = 0;
+    if (row < rows) {
+        width = byteWidth;
+        do {
+            srcPixel = srcRow;
 
             rowHeader = (int32_t *)tokens;
             tokens += 4;
@@ -210,19 +207,14 @@ short BlitPixieRLEParsePixels(unsigned char *srcPixels, unsigned char *maskPixel
             maskRow += rowBytes;
             row++;
         } while (row < rows);
-        }
-
-        *(int32_t *)tokens = 0;
-
-        size = (tokens + 4) - (unsigned char *)*frameHandle;
-
-        ResizeAHandle((Handle)frameHandle, size);
-
-        err = noErr;
-        *frameData = frameHandle;
-    } else {
-        err = kMemFullErr;
     }
 
-    return err;
+    *(int32_t *)tokens = 0;
+
+    size = (tokens + 4) - (unsigned char *)*frameHandle;
+
+    ResizeAHandle((Handle)frameHandle, size);
+
+    *frameData = frameHandle;
+    return noErr;
 }

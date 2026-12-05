@@ -2,14 +2,9 @@
 
 #include "burger.h"
 
-/* AllocAPointerClear (BurgerLib MMMemoryGeneric). */
+/* AllocAPointerClear (BurgerLib MMMemoryGeneric): AllocAPointer's blocks start zeroed already. */
 // FUNCTION: EVNOVA 0x004f29c0
 void *AllocAPointerClear(uint32_t size)
 {
-    void *mem;
-
-    mem = AllocAPointer(size);
-    if (mem != 0)
-        memset(mem, 0, size);
-    return mem;
+    return AllocAPointer(size);
 }

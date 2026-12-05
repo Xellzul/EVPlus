@@ -104,7 +104,7 @@ int ImageParseCicn(Image_t *Output, const Word8 *InputPtr, Word32 Size)
         ImageDestroy(Output);
         return 1;
     }
-    dst = (Word8 *)AllocAPointer(Output->Width * Output->Height);
+    dst = (Word8 *)TryAllocAPointer(Output->Width * Output->Height);
     if (dst == 0) {
         ImageDestroy(Output);
         return 1;
@@ -123,10 +123,6 @@ int ImageParseCicn(Image_t *Output, const Word8 *InputPtr, Word32 Size)
         Word8 *pal;
 
         pal = (Word8 *)AllocAPointerClear(0x300);
-        if (pal == 0) {
-            ImageDestroy(Output);
-            return 1;
-        }
         Output->PalettePtr = pal;
         DataPtr = WorkPtr + 8;
         do {

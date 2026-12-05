@@ -320,10 +320,10 @@ Sound *ST_LoadSndResource(short id)
         LockAHandle(h);
         size = GetAHandleSize(h);
         copy = AllocAHandle2(size, 0);
-        if (copy != NULL)
+        if (size != 0)
             memcpy(*copy, *h, size);
         ReleaseResource(h);
-        if (copy != NULL) {
+        if (size != 0) {
             sound = ST_LoadSndResourceIndirect(copy, 0);
             DeallocAHandle(copy);
         }

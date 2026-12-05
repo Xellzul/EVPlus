@@ -52,7 +52,7 @@ short SWCreateRLEData(SpritePtr srcSpriteP, short requestedDepth)
     }
 
     spriteData = (RLEPixelDataHdl)AllocAHandle2(kRLEResourceHeaderSize, 0);
-    if ((int)err == noErr && spriteData != NULL) {
+    if ((int)err == noErr) {
         (**spriteData).width = maxWidth;
         (**spriteData).height = maxHeight;
         (**spriteData).depth = depth;

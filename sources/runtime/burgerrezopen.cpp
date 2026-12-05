@@ -138,7 +138,7 @@ RezGroup **RezGroupNew(ULong *in, RezHeader *header, int32_t flags, ULong base)
         }
 
         remaining = header->tableSize + extra;
-        h = AllocAHandle2(remaining, kRezMemFlags);
+        h = TryAllocAHandle(remaining, kRezMemFlags);
         if (h != 0) {
             group = (RezGroup *)LockAHandle((Handle)h);
 
@@ -271,37 +271,35 @@ void ResourceHashNames(RezFile *rez)
     }
     if (count != 0) {
         names = AllocAHandle2(count * sizeof(RezName), 0);
-        if (names != 0) {
-            rez->nameCount = count;
-            rez->names = (RezName **)names;
-            groups = rez->groupCount;
-            group = (RezGroup *)LockAHandle((Handle)rez->groups);
-            out = *(RezName **)names;
-            table = (char *)group;
+        rez->nameCount = count;
+        rez->names = (RezName **)names;
+        groups = rez->groupCount;
+        group = (RezGroup *)LockAHandle((Handle)rez->groups);
+        out = *(RezName **)names;
+        table = (char *)group;
+        do {
+            i = group->count;
+            entry = (RezEntry *)(group + 1);
+            id = group->RezNum;
             do {
-                i = group->count;
-                entry = (RezEntry *)(group + 1);
-                id = group->RezNum;
-                do {
-                    temp = entry->nameFlags & kNameMask;
-                    if (temp != 0) {
-                        out->HashOffset = (uintptr_t)(table + temp);
-                        out->RezNum = id;
-                        out++;
-                    }
-                    entry++;
-                    id++;
-                } while (--i);
-                group = (RezGroup *)entry;
-            } while (--groups);
-            qsort(LockAHandle((Handle)names), count, sizeof(RezName), RezSortNames);
-            out = *(RezName **)names;
-            do {
-                out->HashOffset = out->HashOffset - (uintptr_t)table;
-                out++;
-            } while (--count);
-            return;
-        }
+                temp = entry->nameFlags & kNameMask;
+                if (temp != 0) {
+                    out->HashOffset = (uintptr_t)(table + temp);
+                    out->RezNum = id;
+                    out++;
+                }
+                entry++;
+                id++;
+            } while (--i);
+            group = (RezGroup *)entry;
+        } while (--groups);
+        qsort(LockAHandle((Handle)names), count, sizeof(RezName), RezSortNames);
+        out = *(RezName **)names;
+        do {
+            out->HashOffset = out->HashOffset - (uintptr_t)table;
+            out++;
+        } while (--count);
+        return;
     }
 }
 
@@ -334,7 +332,7 @@ int32_t ResourceInit(RezFile *rez, const char *path, ULong start)
                         }
                         fseek(file, start + kTableOffset, SEEK_SET);
                     }
-                    table = (ULong *)AllocAPointer(header.tableSize);
+                    table = (ULong *)TryAllocAPointer(header.tableSize);
                     if (table != 0) {
                         if (fread(table, 1, header.tableSize, file) == header.tableSize) {
                             groups = RezGroupNew(table, &header, flags, start);
@@ -478,7 +476,7 @@ void ResourcePurgeCache(RezFile *rez)
 
 /* ResourceAddName (BurgerLib RzResourceManager): give a name a resource number of its own (the
    first free number of the group that starts at 1), so ResourceLoadHandle will look for a file
-   of that name; the number, or -1 without memory. */
+   of that name; returns the number. */
 // FUNCTION: EVNOVA 0x005010f0
 Word ResourceAddName(RezFile *rez, const char *name)
 {
@@ -514,32 +512,23 @@ Word ResourceAddName(RezFile *rez, const char *name)
         nameLength = strlen(name) + 1;
         if (rez->groupCount == 0) {
             newHandle = (RezGroup **)AllocAHandle2(nameLength +kGroupHeader + kEntryStride, 0);
-            if (newHandle != 0) {
-                rez->groupCount = 1;
-                rez->nameCount = 1;
-                rez->groups = newHandle;
-                group = *newHandle;
-                group->count = 1;
-                group->RezNum = 1;
-                kFirstEntry(group)->length = 0;
-                kFirstEntry(group)->MemHand = 0;
-                kFirstEntry(group)->FileOffset = 0;
-                kFirstEntry(group)->nameFlags = kGroupHeader + kEntryStride;
-                memcpy(kFirstEntry(group) + 1, name, nameLength);
-                nameHandle = (RezName **)AllocAHandle2(sizeof(RezName), 0);
-                rez->names = nameHandle;
-                if (nameHandle != 0) {
-                    names = *nameHandle;
-                    names->RezNum = 1;
-                    names->HashOffset = kGroupHeader + kEntryStride;
-                    return 1;
-                }
-                DeallocAHandle(newHandle);
-                rez->groups = 0;
-                rez->groupCount = 0;
-                rez->nameCount = 0;
-            }
-            return -1;
+            rez->groupCount = 1;
+            rez->nameCount = 1;
+            rez->groups = newHandle;
+            group = *newHandle;
+            group->count = 1;
+            group->RezNum = 1;
+            kFirstEntry(group)->length = 0;
+            kFirstEntry(group)->MemHand = 0;
+            kFirstEntry(group)->FileOffset = 0;
+            kFirstEntry(group)->nameFlags = kGroupHeader + kEntryStride;
+            memcpy(kFirstEntry(group) + 1, name, nameLength);
+            nameHandle = (RezName **)AllocAHandle2(sizeof(RezName), 0);
+            rez->names = nameHandle;
+            names = *nameHandle;
+            names->RezNum = 1;
+            names->HashOffset = kGroupHeader + kEntryStride;
+            return 1;
         }
         /* the number: 1 when the first group starts above it, else one past the first group */
         count = rez->groupCount;
@@ -561,8 +550,6 @@ Word ResourceAddName(RezFile *rez, const char *name)
         oldSize = GetAHandleSize((Handle)rez->groups);
         tableSize = oldSize + growth;
         newHandle = (RezGroup **)AllocAHandle2(tableSize + nameLength, 0);
-        if (newHandle == 0)
-            return -1;
 
         /* the first group, grown by one entry (and joined to the next when they now touch) */
         i = rez->groupCount;
@@ -630,10 +617,6 @@ Word ResourceAddName(RezFile *rez, const char *name)
         nameHandle = rez->names;
         if (nameHandle == 0) {
             nameHandle = (RezName **)AllocAHandle2(sizeof(RezName), 0);
-            if (nameHandle == 0) {
-                rez->nameCount = 0;
-                return rezNum;
-            }
             rez->names = nameHandle;
             rez->nameCount = 1;
             names = *nameHandle;
@@ -650,16 +633,12 @@ Word ResourceAddName(RezFile *rez, const char *name)
         i = rez->nameCount + 1;
         nameHandle = (RezName **)ResizeAHandle((Handle)nameHandle, i * sizeof(RezName));
         rez->names = nameHandle;
-        if (nameHandle != 0) {
-            ResourceFindName(rez, name, &where);
-            names = (RezName *)(void *)where;
-            memmove(where + 1, where, (i - 1) * sizeof(RezName) - ((char *)names - (char *)*nameHandle));
-            names->RezNum = rezNum;
-            names->HashOffset = tableSize;
-            rez->nameCount = i;
-        } else {
-            rez->nameCount = 0;
-        }
+        ResourceFindName(rez, name, &where);
+        names = (RezName *)(void *)where;
+        memmove(where + 1, where, (i - 1) * sizeof(RezName) - ((char *)names - (char *)*nameHandle));
+        names->RezNum = rezNum;
+        names->HashOffset = tableSize;
+        rez->nameCount = i;
     }
     return rezNum;
 }
@@ -742,7 +721,7 @@ Handle ResourceLoadHandle(RezFile *Input, int32_t RezNum)
         if (fp != 0) {
             size = fgetfilesize(fp);
             if (size != 0) {
-                BufferHand = AllocAHandle2(size, memFlags);
+                BufferHand = TryAllocAHandle(size, memFlags);
                 if (BufferHand != 0 &&
                     fread(LockAHandle((Handle)BufferHand), 1, size, fp) != size) {
                     DeallocAHandle(BufferHand);
@@ -770,15 +749,15 @@ Handle ResourceLoadHandle(RezFile *Input, int32_t RezNum)
                 Entry->FileOffset += 4;
                 Entry->fileLength -= 4;
             }
-            BufferHand = AllocAHandle2(DataLength, memFlags);
+            BufferHand = TryAllocAHandle(DataLength, memFlags);
             if (BufferHand == 0)
                 return ResourceLoadFailed(Input, RezNum);
-            ChunkSize = PackedSize < kReadChunk ? PackedSize : kReadChunk;
-            PackedPtr = (unsigned char *)AllocAPointer(ChunkSize);
-            if (PackedPtr == 0) {
+            if (PackedSize == 0) {
                 DeallocAHandle(BufferHand);
                 return ResourceLoadFailed(Input, RezNum);
             }
+            ChunkSize = PackedSize < kReadChunk ? PackedSize : kReadChunk;
+            PackedPtr = (unsigned char *)AllocAPointer(ChunkSize);
             do {
                 size = ChunkSize < PackedSize ? ChunkSize : PackedSize;
                 if (fread(PackedPtr, 1, size, fp) != size) {
@@ -792,7 +771,7 @@ Handle ResourceLoadHandle(RezFile *Input, int32_t RezNum)
             decompress(0, 0, 0, 0);
             DeallocAPointer(PackedPtr);
         } else {
-            BufferHand = AllocAHandle2(DataLength, memFlags);
+            BufferHand = TryAllocAHandle(DataLength, memFlags);
             if (BufferHand == 0 || fread(LockAHandle((Handle)BufferHand), 1, DataLength, fp) != DataLength) {
                 DeallocAHandle(BufferHand);
                 return ResourceLoadFailed(Input, RezNum);
@@ -809,11 +788,8 @@ Handle ResourceLoadHandleByName(struct RezFile *rez, const char *name)
     unsigned int num;
 
     num = ResourceGetRezNum(rez, name);
-    if (num == kNoRezNum) {
+    if (num == kNoRezNum)
         num = ResourceAddName(rez, name);
-        if (num == kNoRezNum)
-            return 0;
-    }
     return ResourceLoadHandle(rez, num);
 }
 

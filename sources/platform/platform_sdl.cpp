@@ -1,6 +1,7 @@
 /* platform_sdl.cpp -- platform.h on SDL3, the same on every platform: start-up, the window and its frame, the
    events, the cursor, the audio outputs and voices, the clocks, the debug log. Built without any game header. */
 #include <stdlib.h>
+#include <new>
 #include <vector>
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>          /* makes `main' below the program's entry on every system */
@@ -579,8 +580,6 @@ static SDL_Texture *ImageTexture(PlatImage *image, Texels kind)
     return *slot;
 }
 
-static void FreeImage(PlatImage *image);
-
 /* an image of that size among gImages, its pixels yet to come */
 static PlatImage *NewImage(int width, int height)
 {
@@ -590,7 +589,7 @@ static PlatImage *NewImage(int width, int height)
         return NULL;
     image = (PlatImage *)SDL_calloc(1, sizeof(PlatImage));
     if (image == NULL)
-        return NULL;
+        PlatOutOfMemory(sizeof(PlatImage));
     image->width = width;
     image->height = height;
     image->next = gImages;
@@ -608,11 +607,11 @@ PlatImage *PlatImageCreate(int width, int height, const uint16_t *pixels, const 
     if (image == NULL)
         return NULL;
     image->pixels = (Uint16 *)SDL_calloc(count, sizeof(Uint16));
+    if (image->pixels == NULL)
+        PlatOutOfMemory(count * sizeof(Uint16));
     image->alpha = alpha != NULL ? (Uint8 *)SDL_malloc(count) : NULL;
-    if (image->pixels == NULL || (alpha != NULL && image->alpha == NULL)) {
-        FreeImage(image);
-        return NULL;
-    }
+    if (alpha != NULL && image->alpha == NULL)
+        PlatOutOfMemory(count);
     if (pixels != NULL)
         SDL_memcpy(image->pixels, pixels, count * sizeof(Uint16));
     if (alpha != NULL)
@@ -627,10 +626,8 @@ PlatImage *PlatImageCreate32(int width, int height, const uint32_t *argb, int pi
     if (image == NULL)
         return NULL;
     image->argb = (Uint32 *)SDL_calloc((size_t)width * height, sizeof(Uint32));
-    if (image->argb == NULL) {
-        FreeImage(image);
-        return NULL;
-    }
+    if (image->argb == NULL)
+        PlatOutOfMemory((size_t)width * height * sizeof(Uint32));
     PlatImageUpdate32(image, NULL, argb, pitch);
     return image;
 }
@@ -1343,10 +1340,8 @@ PlatTarget *PlatTargetCreate(int width, int height)
         return NULL;
     }
     target = (PlatTarget *)SDL_calloc(1, sizeof(PlatTarget));
-    if (target == NULL) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "no %d x %d target: out of memory", width, height);
-        return NULL;
-    }
+    if (target == NULL)
+        PlatOutOfMemory(sizeof(PlatTarget));
     target->width = width;
     target->height = height;
     target->next = gTargets;
@@ -1928,6 +1923,7 @@ static bool FocusStaysInProgram(void)
 }
 
 static bool gFitWindowPending;          /* the frame changed size while full screen */
+static SDL_AtomicInt gOutOfMemory;      /* 1 once PlatOutOfMemory runs: nothing more is drawn */
 static void FitWindow(int width, int height);
 
 /* Called as SDL queues an event, on the main thread for those taken here.
@@ -1940,6 +1936,8 @@ static bool SDLCALL EventWatch(void *userdata, SDL_Event *event)
     unsigned next;
 
     (void)userdata;
+    if (SDL_GetAtomicInt(&gOutOfMemory) != 0)
+        return true;
     if (event->type == SDL_EVENT_WINDOW_EXPOSED && event->window.data1 == 1) {
         Redraw();
     } else if (event->type == SDL_EVENT_WINDOW_LEAVE_FULLSCREEN && gFitWindowPending) {
@@ -2775,6 +2773,54 @@ void PlatAlert(const char *title, const char *message)
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "%s: %s", title, message);
 }
 
+/* -- out of memory -------------------------------------------------------------------------------- */
+
+/* no exit handlers: they would work on half-built state. A second caller ends the process at once. */
+[[noreturn]] void PlatOutOfMemory(size_t bytes)
+{
+    char line[64];
+
+    if (!SDL_CompareAndSwapAtomicInt(&gOutOfMemory, 0, 1))
+        _Exit(kOutOfMemoryExit);
+    if (bytes != 0)
+        SDL_snprintf(line, sizeof line, "Out of memory (%lu bytes)", (unsigned long)bytes);
+    else
+        SDL_snprintf(line, sizeof line, "Out of memory");
+    PlatDebugLog(line);
+    if (SDL_IsMainThread())
+        PlatAlert("EV Nova", "EV Nova ran out of memory.");
+    _Exit(kOutOfMemoryExit);
+}
+
+void *PlatCallocOrDie(size_t count, size_t size)
+{
+    void *mem;
+
+    if (count == 0 || size == 0) {
+        count = 1;
+        size = 1;
+    }
+    mem = calloc(count, size);
+    if (mem == NULL)
+        PlatOutOfMemory(count * size);
+    return mem;
+}
+
+char *PlatStrdupOrDie(const char *s)
+{
+    size_t length = SDL_strlen(s) + 1;
+    char *copy = (char *)PlatCallocOrDie(length, 1);
+
+    SDL_memcpy(copy, s, length);
+    return copy;
+}
+
+/* operator new's failure */
+static void NewFailed(void)
+{
+    PlatOutOfMemory(0);
+}
+
 /* -- events --------------------------------------------------------------------------------------- */
 
 /* The keyboard's one key the game knows under two codes: an ISO keyboard's key left of Enter. */
@@ -3011,7 +3057,7 @@ PlatAudio *PlatAudioOpen(int rate, PlatAudioPull pull, void *ctx)
         return NULL;
     s = (PlatAudio *)SDL_calloc(1, sizeof *s);
     if (s == NULL)
-        return NULL;
+        PlatOutOfMemory(sizeof *s);
     s->pull = pull;
     s->ctx = ctx;
     spec.format = SDL_AUDIO_S16;
@@ -3113,16 +3159,12 @@ PlatVoices *PlatVoicesOpen(int count, float gain, int offline)
         return NULL;
     v = (PlatVoices *)SDL_calloc(1, sizeof *v);
     if (v == NULL)
-        return NULL;
+        PlatOutOfMemory(sizeof *v);
     v->gain = gain;
     v->streams = (SDL_AudioStream **)SDL_calloc(count, sizeof *v->streams);
     v->deadlines = (Uint64 *)SDL_calloc(count, sizeof *v->deadlines);
-    if (v->streams == NULL || v->deadlines == NULL) {
-        SDL_free(v->streams);
-        SDL_free(v->deadlines);
-        SDL_free(v);
-        return NULL;
-    }
+    if (v->streams == NULL || v->deadlines == NULL)
+        PlatOutOfMemory((size_t)count * (sizeof *v->streams + sizeof *v->deadlines));
     v->count = count;
     v->next = gVoicePools;
     gVoicePools = v;
@@ -3227,7 +3269,7 @@ void PlatVoicesRender(PlatVoices *v, float *out, float *unclamped, int frames)
     if (v->workFrames < frames) {
         float *work = (float *)SDL_realloc(v->work, bytes);
         if (work == NULL)
-            return;
+            PlatOutOfMemory(bytes);
         v->work = work;
         v->workFrames = frames;
     }
@@ -3253,6 +3295,7 @@ static char **gArgs;
 
 int main(int argc, char *argv[])
 {
+    std::set_new_handler(NewFailed);
     gArgCount = argc;
     gArgs = argv;
     return GameMain();
@@ -3365,7 +3408,7 @@ int PlatListFiles(const char *where, const char *pattern, void (*found)(const ch
         length = SDL_strlen(folder) + SDL_strlen(names[i]) + 2;
         path = (char *)SDL_malloc(length);
         if (path == NULL)
-            continue;
+            PlatOutOfMemory(length);
         SDL_snprintf(path, length, "%s%s%s", folder,
                      (folder[0] != 0 && SDL_strchr("/\\", folder[SDL_strlen(folder) - 1]) == NULL) ? "/" : "", names[i]);
         found(path, ctx);
@@ -3478,14 +3521,14 @@ static SDL_EnumerationResult SDLCALL AddEntry(void *userdata, const char *dirnam
     if (list->count == list->room) {
         grown = (FolderEntry *)SDL_realloc(list->items, (size_t)(list->room * 2 + 16) * sizeof *grown);
         if (grown == NULL)
-            return SDL_ENUM_FAILURE;
+            PlatOutOfMemory((size_t)(list->room * 2 + 16) * sizeof *grown);
         list->items = grown;
         list->room = list->room * 2 + 16;
     }
     entry = &list->items[list->count];
     entry->name = SDL_strdup(fname);
     if (entry->name == NULL)
-        return SDL_ENUM_FAILURE;
+        PlatOutOfMemory(SDL_strlen(fname) + 1);
     entry->isFolder = 0;
     entry->size = 0;
     path = NULL;
@@ -3570,6 +3613,8 @@ static SDL_EnumerationResult SDLCALL MatchName(void *userdata, const char *dirna
     if (!SameName(fname, search->want, search->length))
         return SDL_ENUM_CONTINUE;
     search->found = SDL_strdup(fname);
+    if (search->found == NULL)
+        PlatOutOfMemory(SDL_strlen(fname) + 1);
     return SDL_ENUM_SUCCESS;
 }
 
@@ -3746,11 +3791,9 @@ void *PlatLoadFile(const char *name, int *size)
     loaded = SDL_LoadFile(path, &length);
     if (loaded == NULL)
         return NULL;
-    copy = malloc(length != 0 ? length : 1);        /* the caller frees it with free() */
-    if (copy != NULL) {
-        SDL_memcpy(copy, loaded, length);
-        *size = (int)length;
-    }
+    copy = PlatCallocOrDie(length, 1);              /* the caller frees it with free() */
+    SDL_memcpy(copy, loaded, length);
+    *size = (int)length;
     SDL_free(loaded);
     return copy;
 }

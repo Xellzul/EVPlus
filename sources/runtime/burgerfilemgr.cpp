@@ -111,7 +111,7 @@ void *LoadAFileFP(FILE *fp, uint32_t *length)
     if (fp != 0) {
         size = fgetfilesize(fp);
         if (size != 0) {
-            data = AllocAPointer(size);
+            data = TryAllocAPointer(size);
             if (data != 0 && fread(data, 1, size, fp) != size) {
                 DeallocAPointer(data);
                 data = 0;

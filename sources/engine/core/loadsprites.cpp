@@ -324,8 +324,6 @@ void InitSprites(void)
                 && shipClass[i].framesPer > 0) {
             shipClass[i].frameAngles =
                 (short *)AllocAPointer(shipClass[i].framesPer * 2);
-            if (shipClass[i].frameAngles == NULL)
-                EV_ASSERT_FAIL("Setup.c", 1740, 2035);
             step = 360.0 / (float)shipClass[i].framesPer;
             for (j = 0; j < shipClass[i].framesPer; j++) {
                 angle = step * j;
@@ -444,9 +442,7 @@ void InitSprites(void)
     LoadMasterStellarSprite(0);
 
     for (i = 0; i < kNavSlots; i++) {
-        err = SWCreateEmptySprite(&stellarSprite[i], NULL);
-        if ((int32_t)err != 0)
-            ReportSpriteLoadError(1, 0, err);
+        SWCreateEmptySprite(&stellarSprite[i], NULL);
         SWCloneFramesFromMaster(stellarSprite[i], masterStellarSprite[0]);
         SWAddSprite(stellarLayer, stellarSprite[i]);
         SWSetCurrentFrameIndex(stellarSprite[i], 0);

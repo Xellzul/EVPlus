@@ -71,7 +71,7 @@ extern Boolean DupKeyCheck(ScanCode code, short excludeRow);
 extern void CheckSpeechMgr(void);
 extern Boolean PlayerHasAnyCargo(void);
 extern void AddToPlayerKills(int strength);
-extern short InitParticles(int numElements, int gravity);
+extern void InitParticles(int numElements, int gravity);
 extern void DisposeParticles(void);
 extern void DoAboutBox(void);
 extern void InitMainScreen(void);

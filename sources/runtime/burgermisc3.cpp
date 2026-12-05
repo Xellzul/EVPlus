@@ -42,19 +42,17 @@ void LinkedListAddNewEntryEnd(ListRec *list, void *data)
     ListNode *tail;
 
     node = (ListNode *)AllocAPointer(kListNodeSize);
-    if (node != 0) {
-        node->data = data;
-        node->KillProc = 0;
-        tail = list->tail;
-        node->next = 0;
-        node->prev = tail;
-        if (tail != 0)
-            tail->next = node;
-        else
-            list->head = node;
-        list->tail = node;
-        list->count = list->count + 1;
-    }
+    node->data = data;
+    node->KillProc = 0;
+    tail = list->tail;
+    node->next = 0;
+    node->prev = tail;
+    if (tail != 0)
+        tail->next = node;
+    else
+        list->head = node;
+    list->tail = node;
+    list->count = list->count + 1;
 }
 
 // FUNCTION: EVNOVA 0x004ff900
@@ -64,17 +62,15 @@ void LinkedListAddNewEntryBegin(ListRec *list, void *data)
     ListNode *head;
 
     node = (ListNode *)AllocAPointer(kListNodeSize);
-    if (node != 0) {
-        node->data = data;
-        node->KillProc = 0;
-        head = list->head;
-        node->next = head;
-        node->prev = 0;
-        if (head != 0)
-            head->prev = node;
-        else
-            list->tail = node;
-        list->head = node;
-        list->count = list->count + 1;
-    }
+    node->data = data;
+    node->KillProc = 0;
+    head = list->head;
+    node->next = head;
+    node->prev = 0;
+    if (head != 0)
+        head->prev = node;
+    else
+        list->tail = node;
+    list->head = node;
+    list->count = list->count + 1;
 }

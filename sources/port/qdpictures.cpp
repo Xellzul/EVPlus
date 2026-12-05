@@ -250,7 +250,7 @@ static int ImageParsePPat(Image_t *image, const void *ppat, Word32 size)
                 && ctabOffset > 0 && BytesFit(size, ctabOffset, kCtabHeaderSize)
                 && PPatFits(src, size, dataOffset, rowBytes & kRowBytesMask, width, height, depth, ctabOffset)) {
             data = src + dataOffset;
-            dst = (unsigned char *)AllocAPointer((Word32)width * (Word32)height);
+            dst = (unsigned char *)TryAllocAPointer((Word32)width * (Word32)height);
             if (dst == NULL)
                 return 1;
             image->ImagePtr = dst;
@@ -270,11 +270,6 @@ static int ImageParsePPat(Image_t *image, const void *ppat, Word32 size)
 
             ctab = src + ctabOffset;
             palette = (Word8 *)AllocAPointer(kPaletteBytes);
-            if (palette == NULL) {
-                ImageDestroy(image);
-                return 1;
-            }
-            memset(palette, 0, kPaletteBytes);
             image->PalettePtr = palette;
             count = ReadShort(ctab + 6);
             ctab += 8;

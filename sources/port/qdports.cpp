@@ -2,6 +2,7 @@
 #include "burger.h"
 #include "macport.h"
 #include "spriteworld.h"
+#include "platform.h"
 
 // FUNCTION: EVNOVA 0x004b8a70
 BitMapPtr GetPortBitMapForCopyBits(CGrafPtr port)
@@ -73,7 +74,7 @@ void *NewPortPixels(int width, int rows, int bits)
     size_t stride;
 
     stride = (size_t)((width * bits + kRowAlignBits - 1) / kRowAlignBits) * (kRowAlignBits / 8);
-    return calloc(stride != 0 ? stride : 1, rows > 0 ? rows : 1);
+    return PlatCallocOrDie(stride != 0 ? stride : 1, rows > 0 ? rows : 1);
 }
 
 // FUNCTION: EVNOVA 0x004bb870

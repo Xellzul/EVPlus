@@ -15,6 +15,7 @@ extern void * AllocAPointer(Word32 MemSize);
 extern void DeallocAPointer(void *MemPtr);
 extern void * AllocAPointerClear(uint32_t size);
 extern void * ResizeAPointer(void *mem, uint32_t size);
+extern void * TryAllocAPointer(Word32 size);     /* NULL, logged, when the heap has no room */
 
 extern int32_t SetDisplayToSize(uint32_t w, uint32_t h, uint32_t depth, uint32_t flags);
 extern ULong TimerGetTicks(void);                 /* atticks.cpp: milliseconds; only differences mean anything */
@@ -62,6 +63,7 @@ extern void **AllocAHandle2(Word32 MemSize, Word Flag);
 extern void DeallocAHandle(void *MemHandle);
 extern uint32_t GetAHandleSize(Handle h);
 extern Handle ResizeAHandle(Handle h, uint32_t size);
+extern void **TryAllocAHandle(Word32 MemSize, Word Flag);   /* NULL, logged, when the heap has no room */
 extern char * LockAHandle(Handle h);
 
 extern void KeyboardInit(void);

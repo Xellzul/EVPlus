@@ -97,16 +97,14 @@ static int PullAudio(void *ctx, int16_t *out, int frames)
 
 Movie MovieOpen(const char *path)
 {
-    MovieRecord *m = (MovieRecord *)calloc(1, sizeof *m);
+    MovieRecord *m = (MovieRecord *)PlatCallocOrDie(1, sizeof *m);
 
-    if (m == NULL)
-        return NULL;
     m->media = MediaOpen(path);
     if (m->media == NULL) {
         free(m);
         return NULL;
     }
-    m->path = strdup(path);
+    m->path = PlatStrdupOrDie(path);
     MediaVideoSize(m->media, &m->width, &m->height);
     m->durationMs = MediaDurationMs(m->media);
     m->volume = 0x100;

@@ -116,11 +116,9 @@ static int OpenInput(AVFormatContext **fmt, const char *name)
 
 MediaFile *MediaOpen(const char *path)
 {
-    MediaFile *m = (MediaFile *)calloc(1, sizeof *m);
+    MediaFile *m = (MediaFile *)PlatCallocOrDie(1, sizeof *m);
     AVStream *st;
 
-    if (m == NULL)
-        return NULL;
     if (OpenInput(&m->fmt, path) < 0) {
         free(m);
         return NULL;
@@ -322,10 +320,8 @@ static int AudioOpenStreams(MediaAudio *a, const char *path)
 
 MediaAudio *MediaAudioOpen(const char *path)
 {
-    MediaAudio *a = (MediaAudio *)calloc(1, sizeof *a);
+    MediaAudio *a = (MediaAudio *)PlatCallocOrDie(1, sizeof *a);
 
-    if (a == NULL)
-        return NULL;
     if (AudioOpenStreams(a, path) < 0) {
         MediaAudioClose(a);
         return NULL;

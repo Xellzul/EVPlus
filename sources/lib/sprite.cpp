@@ -275,50 +275,41 @@ short SWCloneSprite(SpritePtr cloneSpriteP, SpritePtr *newSpriteP, void *spriteS
     SpritePtr tempSpriteP;
     short index;
     int32_t frameArraySize;
-    short err = 0;
 
     if (cloneSpriteP == 0)
         return kNilParameterErr;
 
     tempSpriteP = (spriteStorageP == 0) ? (SpritePtr)AllocAPointer(sizeof(SpriteRec))
                                         : (SpritePtr)spriteStorageP;
-    if (tempSpriteP == 0)
-        err = memFullErr;
 
-    if ((int)err == noErr) {
-        if (GetAPointerSize(tempSpriteP) < sizeof(SpriteRec))
-            SWAssertFail("Sprite.c", 1400);
+    if (GetAPointerSize(tempSpriteP) < sizeof(SpriteRec))
+        SWAssertFail("Sprite.c", 1400);
 
-        *tempSpriteP = *cloneSpriteP;
+    *tempSpriteP = *cloneSpriteP;
 
-        tempSpriteP->parentSpriteLayerP = 0;
-        tempSpriteP->nextSpriteP = 0;
-        tempSpriteP->prevSpriteP = 0;
+    tempSpriteP->parentSpriteLayerP = 0;
+    tempSpriteP->nextSpriteP = 0;
+    tempSpriteP->prevSpriteP = 0;
 
-        tempSpriteP->ownsRLEData = 0;
+    tempSpriteP->ownsRLEData = 0;
+
+    /* a master without frames: memFullErr, and the storage is freed even when it is the caller's */
+    if (cloneSpriteP->maxFrames <= 0) {
+        DeallocAPointer(tempSpriteP);
+        return memFullErr;
     }
 
-    if ((int)err == noErr) {
-        frameArraySize = cloneSpriteP->maxFrames * sizeof(FramePtr);
-        tempSpriteP->frameArray = (FramePtr *)AllocAPointerClear(frameArraySize);
-
-        if (tempSpriteP->frameArray != 0) {
-            for (index = 0; index < cloneSpriteP->maxFrames; index++) {
-                tempSpriteP->frameArray[index] = cloneSpriteP->frameArray[index];
-                if (tempSpriteP->frameArray[index] == 0)
-                    SWAssertFail("Sprite.c", 1430);
-                tempSpriteP->frameArray[index]->useCount++;
-            }
-        } else {
-            err = memFullErr;
-            DeallocAPointer(tempSpriteP);
-        }
+    frameArraySize = cloneSpriteP->maxFrames * sizeof(FramePtr);
+    tempSpriteP->frameArray = (FramePtr *)AllocAPointerClear(frameArraySize);
+    for (index = 0; index < cloneSpriteP->maxFrames; index++) {
+        tempSpriteP->frameArray[index] = cloneSpriteP->frameArray[index];
+        if (tempSpriteP->frameArray[index] == 0)
+            SWAssertFail("Sprite.c", 1430);
+        tempSpriteP->frameArray[index]->useCount++;
     }
 
-    if ((int)err == noErr)
-        *newSpriteP = tempSpriteP;
-
-    return err;
+    *newSpriteP = tempSpriteP;
+    return noErr;
 }
 
 

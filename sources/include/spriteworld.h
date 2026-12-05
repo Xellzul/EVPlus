@@ -16,8 +16,8 @@ typedef unsigned char MaskType;
 
 /* --- sprite world --- */
 /* a world for the space view `viewRect' (at 0,0), its UI drawn in `windowPort' */
-extern short SWCreateSpriteWorld(SpriteWorldRec **spriteWorldP, CGrafPtr windowPort,
-                                 const Rect &viewRect);  /* 0x00477640 */
+extern void SWCreateSpriteWorld(SpriteWorldRec **spriteWorldP, CGrafPtr windowPort,
+                                const Rect &viewRect);   /* 0x00477640 */
 extern void SWResizeSpriteWorld(SpriteWorldPtr spriteWorldP, const Rect &viewRect);
 extern void SWDisposeSpriteWorld(SpriteWorldPtr *spriteWorldP);
 extern void SWAnimateSpriteWorld(SpriteWorldRec *spriteWorldP);  /* 0x00478480 */
@@ -26,7 +26,7 @@ extern void SWUpdateSpriteWorld(SpriteWorldRec *spriteWorldP);  /* 0x00477fa0 */
 extern Boolean SWIsWindowInForeground(SpriteWorldPtr spriteWorldP); /* 0x00478e20 */
 
 /* --- layers --- */
-extern short SWCreateSpriteLayer(SpriteLayerRec **spriteLayerP);  /* 0x004770d0 */
+extern void SWCreateSpriteLayer(SpriteLayerRec **spriteLayerP);   /* 0x004770d0 */
 extern void SWDisposeSpriteLayer(SpriteLayerRec **spriteLayerPP); /* 0x00477120 */
 extern void SWLockSpriteLayer(SpriteLayerRec *spriteLayerP);   /* 0x00477250 */
 extern void SWUnlockSpriteLayer(SpriteLayerRec *spriteLayerP); /* 0x00477290 */
@@ -48,8 +48,8 @@ extern void SWInvertRect(CGrafPtr gWorldP, Rect *rectP); /* 0x004791d0 */
 /* --- sprites --- */
 extern short SWCloneSprite(SpritePtr cloneSpriteP, SpritePtr *newSpriteP,
                            void *spriteStorageP);        /* 0x00475050 */
-extern short SWCreateEmptySprite(SpritePtr *newSpriteP,
-                                 void *spriteStorageP);  /* 0x00474720 */
+extern void SWCreateEmptySprite(SpritePtr *newSpriteP,
+                                void *spriteStorageP);   /* 0x00474720 */
 extern short SWCreateSpriteFromCicnResource(SpriteWorldPtr destSpriteWorldP, SpritePtr *slot,
                                  void *spriteStorageP, short cIconID, short maxFrames,
                                  MaskType maskType);              /* 0x00474970 */

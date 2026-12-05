@@ -23,51 +23,47 @@ short SWCreateFrame(void *theGDH, SWFrameRec **newFrameP, Rect *frameRect,
     tempFrameP = (SWFrameRec *)AllocAPointerClear(sizeof(SWFrameRec) +
             (sizeof(uint32_t) * (numScanLines + 1)));
 
-    if (tempFrameP != 0) {
-        tempFrameP->frameRect.top = frameRect->top;
-        tempFrameP->frameRect.left = frameRect->left;
-        tempFrameP->frameRect.bottom = frameRect->bottom;
-        tempFrameP->frameRect.right = frameRect->right;
-        tempFrameP->frameDepth = depth;
-        tempFrameP->pixelShift = depth >> 4;
-        tempFrameP->numScanLines = numScanLines;
-        tempFrameP->collisionInset.left = 0;
-        tempFrameP->collisionInset.top = 0;
-        tempFrameP->collisionInset.right = 0;
-        tempFrameP->collisionInset.bottom = 0;
-        tempFrameP->usesCollisionInset = 0;
-        tempFrameP->rleDataH = 0;
+    tempFrameP->frameRect.top = frameRect->top;
+    tempFrameP->frameRect.left = frameRect->left;
+    tempFrameP->frameRect.bottom = frameRect->bottom;
+    tempFrameP->frameRect.right = frameRect->right;
+    tempFrameP->frameDepth = depth;
+    tempFrameP->pixelShift = depth >> 4;
+    tempFrameP->numScanLines = numScanLines;
+    tempFrameP->collisionInset.left = 0;
+    tempFrameP->collisionInset.top = 0;
+    tempFrameP->collisionInset.right = 0;
+    tempFrameP->collisionInset.bottom = 0;
+    tempFrameP->usesCollisionInset = 0;
+    tempFrameP->rleDataH = 0;
 
-        if (createGWorld) {
-            err = NewGWorld(&frameGWorld, depth, frameRect, theGDH);
-
-            if ((int)err == noErr) {
-                tempFrameP->framePort = frameGWorld;
-                tempFrameP->framePixHndl = GetCWindowPixMap(frameGWorld);
-
-                SWInitializeFrame(tempFrameP);
-            }
-        } else {
-            tempFrameP->framePort = 0;
-            tempFrameP->framePixHndl = 0;
-            err = 0;
-        }
+    if (createGWorld) {
+        err = NewGWorld(&frameGWorld, depth, frameRect, theGDH);
 
         if ((int)err == noErr) {
-            tempFrameP->hotSpotH = 0;
-            tempFrameP->hotSpotV = 0;
-            tempFrameP->sharesGWorld = 0;
-            tempFrameP->isFrameLocked = 0;
+            tempFrameP->framePort = frameGWorld;
+            tempFrameP->framePixHndl = GetCWindowPixMap(frameGWorld);
 
-            tempFrameP->rleDataH = 0;
-            tempFrameP->rleTokenStart = 0;
-
-            tempFrameP->useCount = 0;
-
-            *newFrameP = tempFrameP;
+            SWInitializeFrame(tempFrameP);
         }
     } else {
-        err = memFullErr;
+        tempFrameP->framePort = 0;
+        tempFrameP->framePixHndl = 0;
+        err = 0;
+    }
+
+    if ((int)err == noErr) {
+        tempFrameP->hotSpotH = 0;
+        tempFrameP->hotSpotV = 0;
+        tempFrameP->sharesGWorld = 0;
+        tempFrameP->isFrameLocked = 0;
+
+        tempFrameP->rleDataH = 0;
+        tempFrameP->rleTokenStart = 0;
+
+        tempFrameP->useCount = 0;
+
+        *newFrameP = tempFrameP;
     }
 
     if ((int)err != noErr) {
@@ -158,7 +154,6 @@ short SWCreateFrameFromCicnResource(SpriteWorldRec *destSpriteWorld,
 short SWCreateFrameFromGWorldAndRectPartial(SWFrameRec **newFrameP,
         CGrafPtr pictGWorld, CGrafPtr maskGWorld, Rect *frameRect, unsigned char maskType)
 {
-    short err = 0;
     short depth;
     int32_t numScanLines;
     SWFrameRec *tempFrameP;
@@ -179,44 +174,31 @@ short SWCreateFrameFromGWorldAndRectPartial(SWFrameRec **newFrameP,
     tempFrameP = (SWFrameRec *)AllocAPointerClear(sizeof(SWFrameRec) +
             (sizeof(uint32_t) * (numScanLines + 1)));
 
-    if (tempFrameP != 0) {
-        tempFrameP->framePort = pictGWorld;
-        tempFrameP->framePixHndl = GetCWindowPixMap(pictGWorld);
-        tempFrameP->frameDepth = depth;
+    tempFrameP->framePort = pictGWorld;
+    tempFrameP->framePixHndl = GetCWindowPixMap(pictGWorld);
+    tempFrameP->frameDepth = depth;
 
-        if ((maskType & kPixelMask) != 0) {
-            if (maskGWorld == 0)
-                SWAssertFail("SpriteFrame.c", 654);
-            tempFrameP->maskPort = maskGWorld;
-            tempFrameP->maskPixHndl = GetCWindowPixMap(maskGWorld);
-        }
-
-        destRectP = &tempFrameP->frameRect;
-        destRectP->top = frameRect->top;
-        destRectP->left = frameRect->left;
-        destRectP->bottom = frameRect->bottom;
-        destRectP->right = frameRect->right;
-        tempFrameP->sharesGWorld = 1;
-        tempFrameP->numScanLines = numScanLines;
-
-        tempFrameP->useCount = 0;
-
-        SWInitializeFrame(tempFrameP);
-    } else {
-        err = memFullErr;
+    if ((maskType & kPixelMask) != 0) {
+        if (maskGWorld == 0)
+            SWAssertFail("SpriteFrame.c", 654);
+        tempFrameP->maskPort = maskGWorld;
+        tempFrameP->maskPixHndl = GetCWindowPixMap(maskGWorld);
     }
 
-    if ((int)err == noErr) {
-        if ((int)err == noErr) {
-            *newFrameP = tempFrameP;
-        } else {
-            if (tempFrameP != 0) {
-                SWDisposeFrame(&tempFrameP);
-            }
-        }
-    }
+    destRectP = &tempFrameP->frameRect;
+    destRectP->top = frameRect->top;
+    destRectP->left = frameRect->left;
+    destRectP->bottom = frameRect->bottom;
+    destRectP->right = frameRect->right;
+    tempFrameP->sharesGWorld = 1;
+    tempFrameP->numScanLines = numScanLines;
 
-    return err;
+    tempFrameP->useCount = 0;
+
+    SWInitializeFrame(tempFrameP);
+
+    *newFrameP = tempFrameP;
+    return noErr;
 }
 
 void (*gSWFrameGone)(SWFrameRec *frameP);

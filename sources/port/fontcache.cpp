@@ -50,11 +50,7 @@ static void AddGameFont(const char *path, void *ctx)
     font = RasterOpen(data, size, NULL);
     if (font == NULL)
         return;
-    entry = (GameFont *)malloc(sizeof(GameFont));
-    if (entry == NULL) {
-        RasterClose(font);
-        return;
-    }
+    entry = (GameFont *)PlatCallocOrDie(1, sizeof(GameFont));
     entry->font = font;
     entry->next = gGameFonts;
     gGameFonts = entry;

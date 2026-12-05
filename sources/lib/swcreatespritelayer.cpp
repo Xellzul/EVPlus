@@ -4,23 +4,9 @@
 
 // FUNCTION: EVNOVA 0x004770d0
 // MAC: _SWCreateSpriteLayer i386 0x000ac560 ppc 0x000b7640
-short SWCreateSpriteLayer(SpriteLayerRec **spriteLayerP)
+void SWCreateSpriteLayer(SpriteLayerRec **spriteLayerP)
 {
-    short err;
-    SpriteLayerRec *tempSpriteLayerP;
-
-    err = 0;
-    *spriteLayerP = 0;
-
-    tempSpriteLayerP = (SpriteLayerRec *)AllocAPointerClear(sizeof(SpriteLayerRec));
-
-    if (tempSpriteLayerP != 0) {
-        *spriteLayerP = tempSpriteLayerP;
-    } else {
-        err = memFullErr;
-    }
-
-    return err;
+    *spriteLayerP = (SpriteLayerRec *)AllocAPointerClear(sizeof(SpriteLayerRec));
 }
 
 // FUNCTION: EVNOVA 0x00477120

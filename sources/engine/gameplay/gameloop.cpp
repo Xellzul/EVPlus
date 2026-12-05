@@ -2446,7 +2446,6 @@ void HandleStellarSystemVisibility(void)
     short j;
     short other;
     short sprID;
-    short err;
 
     hyperRoute.RemapUnloaded();
 
@@ -2565,9 +2564,7 @@ void HandleStellarSystemVisibility(void)
             fresh = 0;
             if (stellarSprite[n] == NULL) {
                 fresh = 1;
-                err = SWCreateEmptySprite(&stellarSprite[n], NULL);
-                if ((int32_t)err != 0)
-                    ReportSpriteLoadError(1, 0, err);
+                SWCreateEmptySprite(&stellarSprite[n], NULL);
             }
             stellarData[i].sprite = stellarSprite[n];
             stellarSprite[n]->userData = i;

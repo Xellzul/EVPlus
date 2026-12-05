@@ -129,8 +129,8 @@ void *PlatSystemFont(const char *family, int bold, int italic, int lookAlike, in
                 length = GetFontData(dc, table, 0, NULL, 0);
             }
             if (length != GDI_ERROR && length != 0) {
-                data = malloc(length);
-                if (data != NULL && GetFontData(dc, table, 0, data, length) == length) {
+                data = PlatCallocOrDie(length, 1);
+                if (GetFontData(dc, table, 0, data, length) == length) {
                     *size = (int)length;
                 } else {
                     free(data);

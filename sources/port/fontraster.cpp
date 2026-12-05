@@ -12,6 +12,7 @@
 #include FT_TRUETYPE_TABLES_H
 #include FT_TRUETYPE_TAGS_H
 #include "fontraster.h"
+#include "platform.h"
 
 #define kBuckets        251             /* glyph cache: a small prime */
 #define kItalicSlant    0x5700          /* 16.16: 0.34, about 19 degrees; not measured against GDI's */
@@ -71,8 +72,8 @@ RasterFont *RasterOpen(void *data, int size, const char *family)
         free(data);
         return NULL;
     }
-    font = (RasterFont *)calloc(1, sizeof *font);
-    if (font == NULL || FT_New_Memory_Face(gLibrary, (const FT_Byte *)data, size, 0, &font->face) != 0) {
+    font = (RasterFont *)PlatCallocOrDie(1, sizeof *font);
+    if (FT_New_Memory_Face(gLibrary, (const FT_Byte *)data, size, 0, &font->face) != 0) {
         free(font);
         free(data);
         return NULL;
@@ -98,8 +99,8 @@ RasterFont *RasterOpen(void *data, int size, const char *family)
     }
     length = 0;
     if (FT_Load_Sfnt_Table(font->face, TTAG_VDMX, 0, NULL, &length) == 0 && length != 0) {
-        font->vdmx = (FT_Byte *)malloc(length);
-        if (font->vdmx != NULL && FT_Load_Sfnt_Table(font->face, TTAG_VDMX, 0, font->vdmx, &length) == 0) {
+        font->vdmx = (FT_Byte *)PlatCallocOrDie(length, 1);
+        if (FT_Load_Sfnt_Table(font->face, TTAG_VDMX, 0, font->vdmx, &length) == 0) {
             font->vdmxSize = length;
         } else {
             free(font->vdmx);
@@ -286,9 +287,7 @@ static CachedGlyph *MakeGlyph(RasterFont *font, int pixelSize, int flags, unsign
     width = (int)slot->bitmap.width;
     height = (int)slot->bitmap.rows;
     extra = ((flags & kRasterBold) != 0 && width != 0) ? 1 : 0;
-    g = (CachedGlyph *)calloc(1, sizeof *g + (size_t)(width + extra) * height);
-    if (g == NULL)
-        return NULL;
+    g = (CachedGlyph *)PlatCallocOrDie(1, sizeof *g + (size_t)(width + extra) * height);
     out = (unsigned char *)(g + 1);
     for (y = 0; y < height; y++) {
         row = slot->bitmap.buffer + y * slot->bitmap.pitch;

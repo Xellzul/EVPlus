@@ -431,8 +431,6 @@ void InitEVNova(void)
     crashlog("loading sprites");
     LoadSprites();
 
-    crashlog("checking memory");
-
     crashlog("loading ship sprites");
     LoadShipSprites();
 

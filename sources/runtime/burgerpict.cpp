@@ -253,128 +253,124 @@ Word8 *DecodeImage(const Word8 *Input, Image_t *ImagePtr, Word32 RowBytes, Word 
     }
     BufferSize = ImagePtr->Width << 2;
     ExpandSize = BufferSize > 1024 ? BufferSize : 1024;     /* a 128-byte 1-bit run widens to 1024 */
-    Output = (Word8 *)AllocAPointerClear(RowSize * ImagePtr->Height);
+    Output = (Word8 *)TryAllocAPointer(RowSize * ImagePtr->Height);
     if (Output) {
         PackedPtr = (Word8 *)AllocAPointer(BufferSize + ExpandSize);
-        if (PackedPtr) {
-            ExpandPtr = PackedPtr + BufferSize;
-            Height = ImagePtr->Height;
-            DestPtr = Output;
-            do {
-                if (RowBytes < 8) {
-                    RawLength = RowBytes;
-                    SrcPtr = ExpandBuffer(ExpandPtr, Input, &RawLength, Depth);
-                    if (RawLength > RowSize) {          /* the row's padding */
-                        RawLength = RowSize;
-                    }
-                    memcpy(DestPtr, SrcPtr, RawLength);
-                    Input += RowBytes;
-                } else {
-                    PackedSize = *Input++;
-                    if (RowBytes > 250) {
-                        PackedSize = (PackedSize << 8) + *Input++;
-                    }
-                    if (PackedSize > BufferSize) {
-                        NonFatal("Buffer overrun");
-                        DeallocAPointer(Output);
-                        Output = NULL;
-                        break;
-                    }
-                    if (PackedSize) {
-                        WorkPtr = DestPtr;
-                        memcpy(PackedPtr, Input, PackedSize);
-                        Input += PackedSize;
-                        Index = 0;
-                        Remaining = RowSize;
-                        do {
-                            Code = PackedPtr[Index];
-                            if (!(Code & 0x80)) {
-                                Run = (Code + 1) * RunSize;
-                                Length = Run;
-                                SrcPtr = ExpandBuffer(ExpandPtr, PackedPtr + Index + 1, &Length, Depth);
+        ExpandPtr = PackedPtr + BufferSize;
+        Height = ImagePtr->Height;
+        DestPtr = Output;
+        do {
+            if (RowBytes < 8) {
+                RawLength = RowBytes;
+                SrcPtr = ExpandBuffer(ExpandPtr, Input, &RawLength, Depth);
+                if (RawLength > RowSize) {          /* the row's padding */
+                    RawLength = RowSize;
+                }
+                memcpy(DestPtr, SrcPtr, RawLength);
+                Input += RowBytes;
+            } else {
+                PackedSize = *Input++;
+                if (RowBytes > 250) {
+                    PackedSize = (PackedSize << 8) + *Input++;
+                }
+                if (PackedSize > BufferSize) {
+                    NonFatal("Buffer overrun");
+                    DeallocAPointer(Output);
+                    Output = NULL;
+                    break;
+                }
+                if (PackedSize) {
+                    WorkPtr = DestPtr;
+                    memcpy(PackedPtr, Input, PackedSize);
+                    Input += PackedSize;
+                    Index = 0;
+                    Remaining = RowSize;
+                    do {
+                        Code = PackedPtr[Index];
+                        if (!(Code & 0x80)) {
+                            Run = (Code + 1) * RunSize;
+                            Length = Run;
+                            SrcPtr = ExpandBuffer(ExpandPtr, PackedPtr + Index + 1, &Length, Depth);
+                            if (Remaining < Length) {
+                                Length = Remaining;
+                            }
+                            Remaining -= Length;
+                            memcpy(WorkPtr, SrcPtr, Length);
+                            WorkPtr += Length;
+                            Index += Run + 1;
+                        } else {
+                            Repeat = (Code ^ 0xff) + 2;
+                            Length = RunSize;
+                            SrcPtr = ExpandBuffer(ExpandPtr, PackedPtr + Index + 1, &Length, Depth);
+                            do {
                                 if (Remaining < Length) {
                                     Length = Remaining;
                                 }
                                 Remaining -= Length;
                                 memcpy(WorkPtr, SrcPtr, Length);
                                 WorkPtr += Length;
-                                Index += Run + 1;
-                            } else {
-                                Repeat = (Code ^ 0xff) + 2;
-                                Length = RunSize;
-                                SrcPtr = ExpandBuffer(ExpandPtr, PackedPtr + Index + 1, &Length, Depth);
-                                do {
-                                    if (Remaining < Length) {
-                                        Length = Remaining;
-                                    }
-                                    Remaining -= Length;
-                                    memcpy(WorkPtr, SrcPtr, Length);
-                                    WorkPtr += Length;
-                                } while (--Repeat);
-                                Index += RunSize + 1;
-                            }
-                        } while (Index < PackedSize);
-                    }
+                            } while (--Repeat);
+                            Index += RunSize + 1;
+                        }
+                    } while (Index < PackedSize);
                 }
-                if (Depth == 24) {
-                    Word Width2;
-                    Word Width;
-                    const Word8 *Src1;
+            }
+            if (Depth == 24) {
+                Word Width2;
+                Word Width;
+                const Word8 *Src1;
 
-                    memcpy(ExpandPtr, DestPtr, RowSize);
-                    Src1 = ExpandPtr;
-                    WorkPtr = DestPtr;
-                    Width = ImagePtr->Width;
-                    if (Width) {
-                        Width2 = Width * 2;
-                        Count = Width;
-                        do {
-                            WorkPtr[0] = Src1[0];
-                            WorkPtr[1] = Src1[Width];
-                            WorkPtr[2] = Src1[Width2];
-                            WorkPtr += 3;
-                            ++Src1;
-                        } while (--Count);
-                    }
-                } else if (Depth == 32) {
-                    Word Width2;
-                    Word Width;
-                    const Word8 *Src1;
-
-                    memcpy(ExpandPtr, DestPtr + ImagePtr->Width, RowSize - ImagePtr->Width);   /* past the alpha plane */
-                    Src1 = ExpandPtr;
-                    WorkPtr = DestPtr;
-                    Width = ImagePtr->Width;
-                    if (Width) {
-                        Width2 = Width * 2;
-                        Count = Width;
-                        do {
-                            WorkPtr[0] = Src1[0];
-                            WorkPtr[1] = Src1[Width];
-                            WorkPtr[2] = Src1[Width2];
-                            WorkPtr += 3;
-                            ++Src1;
-                        } while (--Count);
-                    }
-                    DestPtr -= ImagePtr->Width;
-                } else if (Depth == 16) {
-                    Swap = ImagePtr->Width;
-                    if (Swap) {
-                        WorkPtr = DestPtr;
-                        do {
-                            *(Word16 *)WorkPtr = SwapShort(*(Word16 *)WorkPtr);
-                            WorkPtr += 2;
-                        } while (--Swap);
-                    }
+                memcpy(ExpandPtr, DestPtr, RowSize);
+                Src1 = ExpandPtr;
+                WorkPtr = DestPtr;
+                Width = ImagePtr->Width;
+                if (Width) {
+                    Width2 = Width * 2;
+                    Count = Width;
+                    do {
+                        WorkPtr[0] = Src1[0];
+                        WorkPtr[1] = Src1[Width];
+                        WorkPtr[2] = Src1[Width2];
+                        WorkPtr += 3;
+                        ++Src1;
+                    } while (--Count);
                 }
-                DestPtr += RowSize;
-            } while (--Height);
-            DeallocAPointer(PackedPtr);
-            return Output;
-        }
+            } else if (Depth == 32) {
+                Word Width2;
+                Word Width;
+                const Word8 *Src1;
+
+                memcpy(ExpandPtr, DestPtr + ImagePtr->Width, RowSize - ImagePtr->Width);   /* past the alpha plane */
+                Src1 = ExpandPtr;
+                WorkPtr = DestPtr;
+                Width = ImagePtr->Width;
+                if (Width) {
+                    Width2 = Width * 2;
+                    Count = Width;
+                    do {
+                        WorkPtr[0] = Src1[0];
+                        WorkPtr[1] = Src1[Width];
+                        WorkPtr[2] = Src1[Width2];
+                        WorkPtr += 3;
+                        ++Src1;
+                    } while (--Count);
+                }
+                DestPtr -= ImagePtr->Width;
+            } else if (Depth == 16) {
+                Swap = ImagePtr->Width;
+                if (Swap) {
+                    WorkPtr = DestPtr;
+                    do {
+                        *(Word16 *)WorkPtr = SwapShort(*(Word16 *)WorkPtr);
+                        WorkPtr += 2;
+                    } while (--Swap);
+                }
+            }
+            DestPtr += RowSize;
+        } while (--Height);
         DeallocAPointer(PackedPtr);
     }
-    return NULL;
+    return Output;
 }
 
 // FUNCTION: EVNOVA 0x004fd0a0
@@ -629,7 +625,7 @@ Word ImageParsePict(Image_t *ImagePtr, const Word8 *InputPtr)
                 if (Desc.width > 0 && Desc.height > 0 && (int)ImagePtr->Width > 0 && (int)ImagePtr->Height > 0
                         && ImagePtr->Height <= SHRT_MAX
                         && (Word32)Desc.width >= ImagePtr->Width && (uint64_t)QTRowBytes * Rows <= UINT32_MAX) {
-                    Pixels = (Word8 *)AllocAPointer(QTRowBytes * Rows);
+                    Pixels = (Word8 *)TryAllocAPointer(QTRowBytes * Rows);
                     if (Pixels != NULL
                             && MediaDecodeImage(Desc.cType, Desc.width, Desc.height, Desc.depth, DataPtr,
                                                 Desc.dataSize, Pixels, (int32_t)QTRowBytes, PixelSize) == 0)
