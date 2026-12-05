@@ -17,6 +17,7 @@
 #include "mapdialog.h"
 #include "mapinfopanel.h"
 #include "mappainter.h"
+#include "screen.h"
 
 double mapZoom = 0.5625;
 double floatingMapZoom = 0.5625;
@@ -405,7 +406,8 @@ void MapDialog::Target(short sys, bool gateDest)
     DrawStatus();
 }
 
-/* drags the map while the button is down, by the mouse's device pixels; only the map is redrawn until it ends */
+/* drags the map while the button is down, by the mouse's device pixels; only the map is redrawn until it ends, once
+   per shown frame and only when the mouse moved */
 void MapDialog::Drag()
 {
     if (!StillDown())
@@ -418,6 +420,8 @@ void MapDialog::Drag()
     int32_t lastV = anchorV;
     while (StillDown()) {
         BusyIdle();
+        if (Screen::FrameWaiting())
+            continue;
         int32_t h;
         int32_t v;
         MouseReadPosition(&h, &v);
@@ -429,12 +433,20 @@ void MapDialog::Drag()
                 DrawMap(load);
             }
             LoadPageToDialog(mapDialog, box);
+            nv_UpdateDialogWindow(0);
             lastH = h;
             lastV = v;
         }
-        nv_UpdateDialogWindow(0);
     }
     MouseFlushWheel();      /* no zoom from notches turned during the drag */
+    /* where the button came up: a move not drawn yet still counts */
+    int32_t h;
+    int32_t v;
+    MouseReadPosition(&h, &v);
+    if (h != lastH || v != lastV) {
+        view.SetOrigin({ start.x + (h - anchorH), start.y + (v - anchorV) });
+        SetScroll(view.ScrollH(), view.ScrollV());
+    }
     DevicePoint end = view.Origin();
     if (end.x != start.x || end.y != start.y)
         Update();

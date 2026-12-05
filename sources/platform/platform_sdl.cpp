@@ -2687,6 +2687,11 @@ void PlatVideoPresentLayer(PlatTarget *layer, const PlatVideoView *view)
     gPresentEnd = SDL_GetTicksNS();
 }
 
+int PlatVideoFrameWaiting(void)
+{
+    return gLayerWaiting ? 1 : 0;
+}
+
 void PlatVideoDropView(void)
 {
     if (!gViewOn)

@@ -163,6 +163,11 @@ void Idle()
     PlatWaitEvent(1);
 }
 
+bool FrameWaiting()
+{
+    return PlatVideoFrameWaiting() != 0;
+}
+
 void FadeWhite(unsigned from, unsigned to, uint32_t ticks)
 {
     whiteFrom = from;

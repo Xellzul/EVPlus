@@ -34,6 +34,7 @@ void DropView();                    /* flight is over: the layer alone from now 
 void Changed();                     /* the screen has something new to show */
 void EndFrame();                    /* a frame is finished: shown, if anything changed */
 void Idle();                        /* a wait loop's turn: EndFrame, then a sleep until an event or 1 ms */
+bool FrameWaiting();                /* the last frame ended is not shown yet: one drawn now would replace it */
 void FadeWhite(unsigned from, unsigned to, uint32_t ticks);
 
 } // namespace Screen

@@ -123,6 +123,7 @@ extern int PlatTargetRead(PlatTarget *target, const PlatRect *rect, uint32_t *ou
                                                            /* out rows are the rect's width; 0 = not read */
 extern void PlatVideoPresentLayer(PlatTarget *layer, const PlatVideoView *view);
                                                   /* view NULL: the last; may show at the next present or poll */
+extern int PlatVideoFrameWaiting(void);                  /* 1 while a presented frame waits to be shown */
 extern void PlatVideoDropView(void);
 extern void PlatVideoSetFullScreen(int on);
 extern void PlatVideoSetScaling(int filter);            /* kPlatFilter* */
