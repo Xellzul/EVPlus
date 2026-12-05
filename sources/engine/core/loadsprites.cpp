@@ -34,6 +34,20 @@ static void LoadSpinSprite(SpritePtr *dst, short spinID, short spriteID, short m
     }
 }
 
+/* loads the cicns id .. id + frames - 1 as one sprite and builds its RLE */
+static void LoadCicnSprite(SpriteRec **sprite, short id, short frames)
+{
+    short err;
+
+    err = SWCreateSpriteFromCicnResource(gSpriteWorld, sprite, NULL, id, frames, 1);
+    if ((int32_t)err != 0)
+        SpriteLoadFailed("error loading sprite from cicn, ID ", id, 5, id, err);
+    SWLockSprite(*sprite);
+    err = SWCreateRLEData(*sprite, 0);
+    if ((int32_t)err != 0)
+        SpriteLoadFailed("error converting cicn sprite to RLE, ID ", id, 4, id, err);
+}
+
 // FUNCTION: EVNOVA 0x004ad960
 // MAC: _LoadSprites i386 0x00020541 ppc 0x00024ca0
 void LoadSprites(void)
@@ -221,21 +235,8 @@ void LoadSprites(void)
         }
     }
 
-    err = SWCreateSpriteFromCicnResource(gSpriteWorld, &masterNavTargetSprite, NULL, 10000, 8, 1);
-    if ((int32_t)err != 0)
-        SpriteLoadFailed("error loading sprite from cicn, ID ", 10000, 5, 10000, err);
-    SWLockSprite(masterNavTargetSprite);
-    err = SWCreateRLEData(masterNavTargetSprite, 0);
-    if ((int32_t)err != 0)
-        SpriteLoadFailed("error converting cicn sprite to RLE, ID ", 10000, 4, 10000, err);
-
-    err = SWCreateSpriteFromCicnResource(gSpriteWorld, &masterWeapTargetSprite, NULL, 10008, 16, 1);
-    if ((int32_t)err != 0)
-        SpriteLoadFailed("error loading sprite from cicn, ID ", 10008, 5, 10008, err);
-    SWLockSprite(masterWeapTargetSprite);
-    err = SWCreateRLEData(masterWeapTargetSprite, 0);
-    if ((int32_t)err != 0)
-        SpriteLoadFailed("error converting cicn sprite to RLE, ID ", 10008, 4, 10008, err);
+    LoadCicnSprite(&masterNavTargetSprite, 10000, 8);
+    LoadCicnSprite(&masterWeapTargetSprite, 10008, 16);
     IterateInGameEventLoop(1);
 
     for (i = 0; i < kMaxShipTypes; i++) {
@@ -259,21 +260,8 @@ void LoadSprites(void)
     }
     IterateInGameEventLoop(1);
 
-    err = SWCreateSpriteFromCicnResource(gSpriteWorld, &alertSprite, NULL, 18000, 2, 1);
-    if ((int32_t)err != 0)
-        SpriteLoadFailed("error loading sprite from cicn, ID ", 18000, 5, 18000, err);
-    SWLockSprite(alertSprite);
-    err = SWCreateRLEData(alertSprite, 0);
-    if ((int32_t)err != 0)
-        SpriteLoadFailed("error converting cicn sprite to RLE, ID ", 18000, 4, 18000, err);
-
-    err = SWCreateSpriteFromCicnResource(gSpriteWorld, &doubleTimeSprite, NULL, 20000, 1, 1);
-    if ((int32_t)err != 0)
-        SpriteLoadFailed("error loading sprite from cicn, ID ", 20000, 5, 20000, err);
-    SWLockSprite(doubleTimeSprite);
-    err = SWCreateRLEData(doubleTimeSprite, 0);
-    if ((int32_t)err != 0)
-        SpriteLoadFailed("error converting cicn sprite to RLE, ID ", 20000, 4, 20000, err);
+    LoadCicnSprite(&alertSprite, 18000, 2);
+    LoadCicnSprite(&doubleTimeSprite, 20000, 1);
     IterateInGameEventLoop(1);
 
     redMapArrow = (Image_t *)GetCIcon(15000);
