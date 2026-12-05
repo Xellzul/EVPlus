@@ -200,9 +200,7 @@ GWorldContainer menuShownPort;          /* the menu art last stretched into load
 static void CreateStatusOffPort(Rect screen)
 {
     screen.right = screen.left + kStatusBarWidth;
-    CreateGWorldContainer(&statusOffPort, 0, &screen);
-    UI::ScaleUIPort(statusOffPort.world);
-    UI::Canvas::MakeNewTarget(statusOffPort.world);
+    CreateTargetContainer(&statusOffPort, screen);
 }
 
 // FUNCTION: EVNOVA 0x004ac950
@@ -215,9 +213,7 @@ void InitOffscreen(void)
     bounds = GetCWindowPortRect((WindowRef)gWind);
     r = *bounds;
     OffsetRect(&r, -r.left, -r.top);
-    CreateGWorldContainer(&loadPort, 0, &r);
-    UI::ScaleUIPort(loadPort.world);
-    UI::Canvas::MakeNewTarget(loadPort.world);
+    CreateTargetContainer(&loadPort, r);
     {
         UI::MenuScale menu;
         if (UI::Enabled()) {

@@ -106,17 +106,20 @@ Point ToOverlay(Point pt, const Rect &viewRect)
     return local;
 }
 
-void MakeOverlayFrame(SWFrameRec **frame, const Rect &bounds)
+/* a locked sprite-world frame over a port without pixels, drawn through its GPU target */
+static void MakeTargetFrame(SWFrameRec **frame, const Rect &bounds, short depth)
 {
     Rect r = bounds;
 
-    SWCreateFrame(frame, &r, gSpriteWorld->pixelDepth, 1);
-    if (UI::Enabled()) {
-        UI::ScaleUIPort((*frame)->framePort);
-        SWInitializeFrame(*frame);
-    }
-    UI::Canvas::MakeNewTarget((*frame)->framePort);
+    SWCreateFrame(frame, &r, depth, 0);
+    (*frame)->framePort = UI::Canvas::NewTargetPort(bounds);
+    SWInitializeFrame(*frame);
     SWLockFrame(*frame);
+}
+
+void MakeOverlayFrame(SWFrameRec **frame, const Rect &bounds)
+{
+    MakeTargetFrame(frame, bounds, gSpriteWorld->pixelDepth);
 }
 
 Rect ScreenRectOfView(const Rect &viewRect)
@@ -191,17 +194,10 @@ void Unzoom(Point *pt)
     pt->v = (short)floor(screenCenter.v + (pt->v - screenCenter.v) / zoom);
 }
 
-static void CreateFramePair(Rect bounds, SWFrameRec **work, SWFrameRec **back)
+static void CreateFramePair(const Rect &bounds, SWFrameRec **work, SWFrameRec **back)
 {
-    SWCreateFrame(work, &bounds, 16, 1);
-    SWCreateFrame(back, &bounds, 16, 1);
-    for (SWFrameRec *frame : { *work, *back }) {
-        UI::ScaleUIPort(frame->framePort);
-        SWInitializeFrame(frame);
-        UI::Canvas::MakeNewTarget(frame->framePort);
-    }
-    SWLockFrame(*work);
-    SWLockFrame(*back);
+    MakeTargetFrame(work, bounds, 16);
+    MakeTargetFrame(back, bounds, 16);
 }
 
 void CreateUIFrames(Rect bounds)

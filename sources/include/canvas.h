@@ -19,10 +19,12 @@ public:
     /* before a frame is shown: every canvas' sent; ports' images no frame copied from for long are freed */
     static void FrameDone();
 
-    /* a port's target made at the size of its pixels, clear; false = not made, the target it had is kept */
+    /* a port's target made at its device size, clear; false = not made, the target it had is kept */
     static bool MakeTarget(CGrafPtr port);
-    /* a port just made gets a black target for its pixels, which go (none made: fatal) */
+    /* a port gets a new black target at its size (none made: fatal) */
     static void MakeNewTarget(CGrafPtr port);
+    /* a port of logical `bounds' at the UI's device size with a new black target, without pixels */
+    static CGrafPtr NewTargetPort(const Rect &bounds);
     /* a Painter still open on the port then draws nothing; a port disposed drops its own */
     static void DropTarget(CGrafPtr port);
     /* what is kept between draws -- the images of ports' pixels, scratch images and targets -- freed */

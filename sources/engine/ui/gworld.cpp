@@ -1,5 +1,6 @@
 /* gworld.cpp -- the GWorldContainer wrapper around an offscreen drawing world (win 0x0046f740, 0x0046f850, 0x0046f920). Notes: Research/notes/gworld.md */
 #include "render.h"
+#include "canvas.h"
 #include "painter.h"
 
 
@@ -26,6 +27,13 @@ void CreateGWorldContainer(GWorldContainer *gwc, short depth, Rect *bounds)
         gwc->bounds.bottom = bounds->bottom;
         gwc->bounds.right = bounds->right;
     }
+}
+
+/* a container of `bounds' whose port has no pixels and draws through its GPU target */
+void CreateTargetContainer(GWorldContainer *gwc, const Rect &bounds)
+{
+    gwc->world = UI::Canvas::NewTargetPort(bounds);
+    gwc->bounds = bounds;
 }
 
 // FUNCTION: EVNOVA 0x0046f850

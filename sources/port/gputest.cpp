@@ -64,7 +64,7 @@ RGBColor Colour(unsigned short red, unsigned short green, unsigned short blue)
     return { (unsigned char)(red >> 8), (unsigned char)(green >> 8), (unsigned char)(blue >> 8) };
 }
 
-/* a port for a page or a source: pixels at the scale, with a GPU target of that size when asked */
+/* a port for a page or a source: a clear GPU target at the scale, or 16-bit pixels at 1x */
 struct TestPort {
     SWFrameRec *frame = NULL;
 
@@ -73,11 +73,17 @@ struct TestPort {
         Rect bounds;
 
         SetRect(&bounds, 0, 0, width, height);
-        SWCreateFrame(&frame, &bounds, 16, 1);
-        UI::ScalePortPixels(frame->framePort, scale);
+        if (!gpu) {
+            SWCreateFrame(&frame, &bounds, 16, 1);
+            SWLockFrame(frame);
+            return true;
+        }
+        SWCreateFrame(&frame, &bounds, 16, 0);
+        frame->framePort = NewPort(bounds);
+        UI::ScalePort(frame->framePort, scale);
         SWInitializeFrame(frame);
         SWLockFrame(frame);
-        return !gpu || UI::Canvas::MakeTarget(frame->framePort);
+        return UI::Canvas::MakeTarget(frame->framePort);
     }
 
     void Drop()
@@ -98,7 +104,7 @@ struct TestPort {
     UI::Surface Surface() const { return UI::Surface(frame); }
 };
 
-/* what the page copies from: gradient, status and button at its scale (GPU targets there), the rest at theirs */
+/* what the page copies from: gradient, status and button as GPU targets at its scale, the rest as pixels at 1x */
 struct Sources {
     TestPort gradient;
     TestPort piece;
@@ -1031,7 +1037,7 @@ bool MakeTestDialog(TestDialog &test, double scale)
         return false;
     }
     CGrafPtr port = GetDialogPort(test.dlg);
-    UI::ScalePortPixels(port, scale);
+    UI::ScalePort(port, scale);
     if (!UI::Canvas::MakeTarget(port)) {
         DropTestDialog(test);
         return false;

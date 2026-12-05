@@ -451,10 +451,18 @@ void Canvas::MakeNewTarget(CGrafPtr port)
         return;
     if (!MakeTarget(port))
         Fatal("No GPU target of %d x %d pixels for the interface.", port->pix.width, port->pix.height);
-    DropPortPixels(port);
     Canvas *canvas = Open(port);
     canvas->AddFill(0, 0, port->pix.width, port->pix.height, kBlack, 255);
     canvas->Close();
+}
+
+CGrafPtr Canvas::NewTargetPort(const Rect &bounds)
+{
+    CGrafPtr port = NewPort(bounds);
+
+    ScaleUIPort(port);
+    MakeNewTarget(port);
+    return port;
 }
 
 void Canvas::DropTarget(CGrafPtr port)

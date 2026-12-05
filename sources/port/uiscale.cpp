@@ -105,33 +105,24 @@ int Mapping::LogicalY(int device) const
 
 namespace {
 
-/* sets an offscreen port to a device size; its bounds stay logical and any pixels it has are made anew */
-void ResizePixels(CGrafPtr port, int width, int height)
+/* an offscreen port without pixels gets a device size; its bounds stay logical */
+void SetDeviceSize(CGrafPtr port, int width, int height)
 {
-    constexpr int kRowAlignBits = 32;
-    int depth = port->pix.pixelSize;
-
-    if (port->offscreen == 0)
+    if (port->offscreen == 0 || port->pixels != NULL)
         return;
     port->pix.width = width;
     port->pix.height = height;
-    if (port->pixels == NULL)
-        return;
-    free(port->pixels);
-    port->pixels = NewPortPixels(width, height + 1, depth);
-    port->pix.baseAddr = port->pixels;
-    port->pix.rowBytes = (width * depth + kRowAlignBits - 1) / kRowAlignBits * (kRowAlignBits / 8);
 }
 
 } // namespace
 
 #if EVPLUS_TEST_PAGES
-void ScalePortPixels(CGrafPtr port, double scale)
+void ScalePort(CGrafPtr port, double scale)
 {
     if (scale == 1.0)
         return;
-    ResizePixels(port, (int)floor((port->pix.bounds.right - port->pix.bounds.left) * scale + 0.5),
-                 (int)floor((port->pix.bounds.bottom - port->pix.bounds.top) * scale + 0.5));
+    SetDeviceSize(port, (int)floor((port->pix.bounds.right - port->pix.bounds.left) * scale + 0.5),
+                  (int)floor((port->pix.bounds.bottom - port->pix.bounds.top) * scale + 0.5));
 }
 #endif
 
@@ -139,8 +130,8 @@ void ScaleUIPort(CGrafPtr port)
 {
     if (!Enabled())
         return;
-    ResizePixels(port, ScreenDeviceX(port->pix.bounds.right - port->pix.bounds.left),
-                 ScreenDeviceY(port->pix.bounds.bottom - port->pix.bounds.top));
+    SetDeviceSize(port, ScreenDeviceX(port->pix.bounds.right - port->pix.bounds.left),
+                  ScreenDeviceY(port->pix.bounds.bottom - port->pix.bounds.top));
 }
 
 short ScreenWidth()

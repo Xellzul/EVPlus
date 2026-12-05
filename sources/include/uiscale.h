@@ -49,9 +49,9 @@ private:
 };
 
 #if EVPLUS_TEST_PAGES
-/* An offscreen port made at its logical size (NewGWorld) gets device pixels for the scale; its bounds stay
+/* A port without pixels made at its logical size (NewPort) gets the device size for the scale; its bounds stay
    logical. A scale of 1 leaves it as it is. */
-void ScalePortPixels(CGrafPtr port, double scale);
+void ScalePort(CGrafPtr port, double scale);
 #endif
 
 /* The UI scale in use: device pixels per logical pixel on UI pixel maps; inside a MenuScale the menu scale.
@@ -60,8 +60,8 @@ double Scale();
 void SetScale(double scale);
 inline bool Enabled() { return Scale() != 1.0; }
 
-/* A UI port (the screen's scratch pages, dialogs, popups, overlays) made at its logical size gets device
-   pixels in the screen's own proportion, so UI ports of one logical size have one device size. */
+/* A UI port without pixels (the screen's scratch pages, dialogs, popups, overlays) made at its logical size gets
+   a device size in the screen's own proportion, so UI ports of one logical size have one device size. */
 void ScaleUIPort(CGrafPtr port);
 
 /* the screen in logical pixels, and in device pixels */

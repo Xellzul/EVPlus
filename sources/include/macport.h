@@ -38,7 +38,7 @@ typedef struct CGrafPort {
     char filler1[3];
     PixMap pix;
     int32_t depth;
-    void *pixels;                   /* the port's own pixel memory; NULL for a port over pixels it does not own */
+    void *pixels;                   /* its own pixel memory; NULL when it draws through its target alone or over pixels it does not own */
     RGBColor backColor;             /* what EraseRect fills with */
     struct PlatTarget *target;      /* the Painter's GPU canvas for this port, pix its size; NULL: its pixels */
 } CGrafPort, *CGrafPtr;
@@ -72,6 +72,7 @@ extern BitMapPtr GetPortBitMapForCopyBits(CGrafPtr port);
 /* a Point in hand: the mac passes it whole, the win port's PtInRect takes h and v */
 #define PtInRectPoint(pt, r) PtInRect((pt).h, (pt).v, r)
 extern void NewGWorld(CGrafPtr *out, int depth, const Rect *bounds);
+extern CGrafPtr NewPort(const Rect &bounds);    /* an offscreen port without pixels, as big as its bounds */
 extern PixMapPtr GetGWorldPixMap(CGrafPtr world);
 extern void QDGetCIconBounds(Image_t *icon, Rect *r);
 extern void (*gArtGone)(const Image_t *art);     /* set: told of each picture, icon and pattern released */
@@ -316,8 +317,6 @@ typedef int EventChar;
 
 #define kRLEDResType 0x726c9144UL
 
-extern void *NewPortPixels(int width, int rows, int bits);
-extern void DropPortPixels(CGrafPtr port);       /* an offscreen port drawn through its GPU target alone */
 extern short Alert(short alertID, void *filterProc);
 #define StopAlert(id, filter) Alert(id, filter)
 extern Boolean Button(void);

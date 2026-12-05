@@ -41,15 +41,10 @@ CGrafPtr OpenGamePort(Rect *bounds, const unsigned char *title)
     return &gGamePort;
 }
 
-/* The DIB is created top-down (negative biHeight) so row 0 is the top, and its rowBytes
-   is the width rounded up to a multiple of eight. 16 maps to 15 because the port's DIBs
-   are 555. */
-
-/* The pixels of a port: zeroed, each row ending on a 4-byte boundary. The exe's are DIB sections, which
-   GDI lays out so; NewGWorld takes that stride. */
+/* The pixels of a port: zeroed, each row ending on a 4-byte boundary; NewGWorld takes that stride. */
 #define kRowAlignBits   32
 
-void *NewPortPixels(int width, int rows, int bits)
+static void *NewPortPixels(int width, int rows, int bits)
 {
     size_t stride;
 
@@ -90,16 +85,17 @@ void NewGWorld(CGrafPtr *out, int depth, const Rect *bounds)
     *out = gw;
 }
 
-/* its pixels freed, its depth 0: no QuickDraw call draws on it; its size and bounds stay */
-void DropPortPixels(CGrafPtr port)
+/* an offscreen port without pixels, as big as its bounds, for drawing through a GPU target */
+CGrafPtr NewPort(const Rect &bounds)
 {
-    if (port == NULL || port->offscreen == 0)
-        return;
-    free(port->pixels);
-    port->pixels = NULL;
-    port->pix.baseAddr = NULL;
-    port->pix.rowBytes = 0;
-    port->pix.pixelSize = 0;
+    CGrafPtr port = (CGrafPtr)AllocAPointer(sizeof(CGrafPort));
+
+    port->pix.bounds = bounds;
+    port->pix.width = bounds.right - bounds.left;
+    port->pix.height = bounds.bottom - bounds.top;
+    port->backColor = RGBColor::Grey(0xff);
+    port->offscreen = 1;
+    return port;
 }
 
 void (*gPortGone)(CGrafPtr port);

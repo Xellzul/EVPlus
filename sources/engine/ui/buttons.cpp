@@ -305,9 +305,7 @@ void CreateButtonPort(void)
     SetRect(&bounds, 0, 0, 500, 75);
     if (UI::Enabled())
         SetRect(&bounds, 0, 0, UI::ScreenWidth(), UI::ScreenHeight());     /* buttons drawn where they lie */
-    CreateGWorldContainer(&buttonPort, gSpriteWorld->pixelDepth, &bounds);
-    UI::ScaleUIPort(buttonPort.world);
-    UI::Canvas::MakeNewTarget(buttonPort.world);
+    CreateTargetContainer(&buttonPort, bounds);
 }
 
 // FUNCTION: EVNOVA 0x004a3300

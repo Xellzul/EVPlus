@@ -62,13 +62,6 @@ static void SetDialogBounds(DialogPtr dlg, short width, short height)
     FitDialogToScreen(dlg);
 }
 
-/* the dialog's GPU target, filled with paper; fatal when it cannot be made */
-static void MakeDialogCanvas(DialogPtr dlg)
-{
-    UI::Canvas::MakeNewTarget(dlg->port);
-    UI::Painter(UI::Surface::Dialog(dlg)).Fill(dlg->portRect, dlg->items->colours.paper);
-}
-
 /* a dialog built from a layout and made current */
 DialogPtr NewDialogFromLayout(const DialogLayout &layout, DialogUpdateProc updateProc, DialogEventProc eventProc)
 {
@@ -91,9 +84,8 @@ DialogPtr NewDialogFromLayout(const DialogLayout &layout, DialogUpdateProc updat
     dlg->portRect.bottom = dlg->bounds.bottom;
     dlg->portRect.right = dlg->bounds.right;
     OffsetRect(&dlg->portRect, -dlg->bounds.left, -dlg->bounds.top);
-    CreateGWorldContainer((GWorldContainer *)dlg, 0, &dlg->portRect);
-    UI::ScaleUIPort(dlg->port);
-    MakeDialogCanvas(dlg);
+    CreateTargetContainer((GWorldContainer *)dlg, dlg->portRect);
+    UI::Painter(UI::Surface::Dialog(dlg)).Fill(dlg->portRect, dlg->items->colours.paper);
     gDialogStack.push_back(dlg);
     gCurDialog = dlg;
     MouseClicked = 0;

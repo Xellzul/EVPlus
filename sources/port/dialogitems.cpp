@@ -598,7 +598,8 @@ int32_t PopUp::SelectFromMenu()
         fitV = 0;
     OffsetRect(&menu, fitH, fitV);
     GWorldContainer gw;
-    CreateGWorldContainer(&gw, 0, &menu);
+    gw.world = NewPort(menu);
+    gw.bounds = menu;
     UI::ScaleUIPort(gw.world);
     if (count > 0)
         UI::Canvas::MakeNewTarget(gw.world);
