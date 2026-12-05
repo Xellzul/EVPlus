@@ -8,23 +8,72 @@
 #include "uiscale.h"
 #include "screen.h"
 #include "painter.h"
+#include "canvas.h"
+#include "platform.h"
+#include <vector>
 
-#define kMovieDepth     16              /* a movie's frames are decoded as 16-bit pixels */
+/* a movie's decoded frames: 16-bit pixels of the box's device size, shown through an image */
+struct MovieFrame {
+    std::vector<uint16_t> pixels;
+    PlatImage *image = NULL;
+    int width = 0;
+    int height = 0;
+    Rect box = {};
+};
 
 Movie loopingMovie = NULL;
-static GWorldContainer loopingFrame;    /* the looping movie's frames */
+static MovieFrame loopingFrame;         /* the looping movie's frames */
 static DialogPtr loopingDialog;         /* the dialog it plays in */
 
-/* the movie's frames decoded into a world of the box's device pixels on `port', the world's bounds the box */
-static void DecodeInto(GWorldContainer &frame, Movie movie, CGrafPtr port, const Rect &box)
+/* the movie's frames decoded at the device size of `box' on `port'; an empty box decodes nothing */
+static void DecodeInto(MovieFrame &frame, Movie movie, CGrafPtr port, const Rect &box)
 {
     Rect device = UI::Mapping(port->pix).DeviceRect(box);
+    int width = device.right - device.left;
+    int height = device.bottom - device.top;
 
-    OffsetRect(&device, -device.left, -device.top);
-    CreateGWorldContainer(&frame, kMovieDepth, &device);
-    frame.world->pix.bounds = frame.bounds = box;
-    MovieSetTarget(movie, frame.world->pix.baseAddr, frame.world->pix.rowBytes, frame.world->pix.width,
-                   frame.world->pix.height, 0);
+    frame.box = box;
+    if (width <= 0 || height <= 0)
+        return;
+    frame.image = PlatImageCreate(width, height, NULL, NULL);
+    if (frame.image == NULL)
+        return;
+    frame.pixels.assign((size_t)width * height, 0);
+    frame.width = width;
+    frame.height = height;
+    MovieSetTarget(movie, frame.pixels.data(), width * (int)sizeof(uint16_t), width, height, 0);
+}
+
+/* the frame just decoded into the image */
+static void UpdateFrame(MovieFrame &frame)
+{
+    PlatRect all = { 0, 0, frame.width, frame.height };
+
+    if (frame.image == NULL)
+        return;
+    UI::Canvas::FlushAll();
+    PlatImageUpdatePart(frame.image, &all, frame.pixels.data(), frame.width * (int)sizeof(uint16_t));
+}
+
+/* the image at the box's device corner, pixel for pixel */
+static void DrawFrame(UI::Painter &p, const MovieFrame &frame)
+{
+    if (frame.image != NULL)
+        p.ImageDevice(frame.image, (float)p.DeviceX(frame.box.left), (float)p.DeviceY(frame.box.top),
+                      (float)frame.width, (float)frame.height, UI::Blit::Copy);
+}
+
+/* the frame's image and pixels freed; called after MovieClose */
+static void DisposeFrame(MovieFrame &frame)
+{
+    if (frame.image != NULL) {
+        UI::Canvas::FlushAll();
+        PlatImageDestroy(frame.image);
+        frame.image = NULL;
+    }
+    std::vector<uint16_t>().swap(frame.pixels);
+    frame.width = 0;
+    frame.height = 0;
 }
 
 // FUNCTION: EVNOVA 0x0049d7c0
@@ -56,7 +105,7 @@ void StartLoopingMovie(const std::string &name, DialogPtr dlg, const Rect &box)
 void DrawLoopingMovie(UI::Painter &p)
 {
     if (loopingMovie != NULL)
-        p.Copy(UI::Surface(loopingFrame), loopingFrame.bounds, loopingFrame.bounds);
+        DrawFrame(p, loopingFrame);
 }
 
 // FUNCTION: EVNOVA 0x0049da80
@@ -65,6 +114,7 @@ void LoopingMovieIdle(void)
 {
     if (loopingMovie != NULL) {
         if (MovieDraw(loopingMovie)) {
+            UpdateFrame(loopingFrame);
             UI::Painter p(UI::Surface::Dialog(loopingDialog));
             DrawLoopingMovie(p);
         }
@@ -80,7 +130,7 @@ void EndLoopingMovie(void)
         MovieClose(loopingMovie);
         loopingMovie = NULL;
     }
-    DisposeGWorldContainer(&loopingFrame);
+    DisposeFrame(loopingFrame);
     loopingDialog = NULL;
 }
 
@@ -106,7 +156,7 @@ void PlayQTMovie(unsigned char *name, unsigned char doubled, unsigned char fade)
     Rect movieBox;
     Rect box;
     Movie movie;
-    GWorldContainer frame;
+    MovieFrame frame;
     float ratio;
 
     if (settings.noMovies != 0)
@@ -163,7 +213,11 @@ void PlayQTMovie(unsigned char *name, unsigned char doubled, unsigned char fade)
     held = MovieSkipInputs();
     while (MovieDone(movie) == 0) {
         if (MovieDraw(movie)) {
-            UI::Painter(UI::Surface::Screen()).Copy(UI::Surface(frame), frame.bounds, frame.bounds);
+            UpdateFrame(frame);
+            {
+                UI::Painter p(UI::Surface::Screen());
+                DrawFrame(p, frame);
+            }
             Screen::Changed();
             Screen::EndFrame();
         }
@@ -183,7 +237,7 @@ void PlayQTMovie(unsigned char *name, unsigned char doubled, unsigned char fade)
         ShowTheCursor();
     }
     MovieClose(movie);
-    DisposeGWorldContainer(&frame);
+    DisposeFrame(frame);
     RedrawDialogs(1);
 }
 
