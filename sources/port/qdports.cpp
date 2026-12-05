@@ -1,4 +1,4 @@
-/* qdports.cpp -- QuickDraw ports: the current port, the screen port, GWorlds, GWorldContainer port switching, pixel-map and window accessors */
+/* qdports.cpp -- QuickDraw ports: the current port, the screen port, GWorlds, pixel-map and window accessors */
 #include "burger.h"
 #include "macport.h"
 #include "spriteworld.h"
@@ -26,26 +26,6 @@ void SetPort(CGrafPtr port)
 void GetPort(CGrafPtr *port)
 {
     *port = CurrentGrafPort;
-}
-
-/* the port SetGWorldContainer left, for UnsetGWorldContainer */
-static CGrafPtr savedPort;
-
-// FUNCTION: EVNOVA 0x0046f8e0
-// MAC: _SetGWorldContainer i386 0x000a4613 ppc 0x000b0120
-void SetGWorldContainer(GWorldContainer *gwc)
-{
-    GetPort(&savedPort);
-    if (gwc->world != NULL)
-        SetPort(gwc->world);
-}
-
-// FUNCTION: EVNOVA 0x0046f910
-// MAC: _UnsetGWorldContainer i386 0x000a464a ppc 0x000b0180
-void UnsetGWorldContainer(GWorldContainer *gwc)
-{
-    if (savedPort != NULL)
-        SetPort(savedPort);
 }
 
 CGrafPort gGamePort;                    /* its device pixels are the screen's layer (Screen::Open) */

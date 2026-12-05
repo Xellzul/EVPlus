@@ -175,6 +175,8 @@ public:
 
     /* Measure: the layout width (bytes up to a NUL as ANSI, '&' a mark); DrawnWidth: the width Text draws */
     short Measure(const std::string &text, Style style);
+    /* Measure's width at UI scale 1, without a surface */
+    static short MeasureUnscaled(const std::string &text, Style style);
     short DrawnWidth(const void *text, int length, Style style);
     /* WrappedHeight: wrapped as Measure measures; SpansHeight: as TextBox, TextSpans wrap; LineHeight: a line */
     int WrappedHeight(const void *text, int32_t length, int width, Style style);

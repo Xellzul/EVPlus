@@ -567,20 +567,12 @@ int32_t PopUp::SelectFromMenu()
     if (!PtInRect(local.h, local.v, &menu))
         return 0;
     Rect *portRect = GetCWindowPortRect(gWind);
-    GWorldContainer gw;
-    /* as wide as the widest entry, measured on a new unscaled world */
-    CreateGWorldContainer(&gw, 0, &menu);
-    SetGWorldContainer(&gw);
-    {
-        UI::Painter measuring{ UI::Surface(gw) };
-        for (const std::string &entry : entries) {
-            int32_t width = measuring.Measure(entry, UI::Style::Small) + kPopUpEntryMargin;
-            if (width > menu.right - menu.left + kPopUpMenuWidthPad)
-                menu.right = menu.left + width + kPopUpMenuWidthPad;
-        }
+    /* as wide as the widest entry at UI scale 1 */
+    for (const std::string &entry : entries) {
+        int32_t width = UI::Painter::MeasureUnscaled(entry, UI::Style::Small) + kPopUpEntryMargin;
+        if (width > menu.right - menu.left + kPopUpMenuWidthPad)
+            menu.right = menu.left + width + kPopUpMenuWidthPad;
     }
-    UnsetGWorldContainer(&gw);
-    DisposeGWorldContainer(&gw);
     /* an even width */
     if ((menu.right - menu.left) % 2 != 0)
         menu.right += 1;
@@ -605,6 +597,7 @@ int32_t PopUp::SelectFromMenu()
     if (menu.top + fitV < portRect->top || menu.bottom + fitV > portRect->bottom)
         fitV = 0;
     OffsetRect(&menu, fitH, fitV);
+    GWorldContainer gw;
     CreateGWorldContainer(&gw, 0, &menu);
     UI::ScaleUIPort(gw.world);
     if (count > 0)

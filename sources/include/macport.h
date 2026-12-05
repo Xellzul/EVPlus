@@ -432,9 +432,6 @@ extern void SetQDGlobalsRandomSeed(int32_t seed);
 extern void Microseconds(UnsignedWide *now);
 extern void StringToNum(const unsigned char *str, int32_t *value);
 extern void SetPort(CGrafPtr port);
-/* the Toolbox port's own drawing into a GWorldContainer: its port made current, the one before put back */
-extern void SetGWorldContainer(GWorldContainer *gwc);
-extern void UnsetGWorldContainer(GWorldContainer *gwc);
 extern void SetRect(Rect *r, int left, int top, int right, int bottom);
 extern Boolean StillDown(void);
 extern void SysBeep(short duration);

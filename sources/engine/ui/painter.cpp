@@ -483,6 +483,16 @@ short Painter::Measure(const std::string &text, Style style)
     return TextLayout::MeasureAnsi(FontOf(style, false), port->pix, text.c_str());
 }
 
+short Painter::MeasureUnscaled(const std::string &text, Style style)
+{
+    PixMap unscaled = {};
+    unscaled.bounds.right = 1;
+    unscaled.bounds.bottom = 1;
+    unscaled.width = 1;
+    unscaled.height = 1;
+    return TextLayout::MeasureAnsi(FontOf(style, false), unscaled, text.c_str());
+}
+
 short Painter::DrawnWidth(const void *text, int length, Style style)
 {
     if (!Bind())
