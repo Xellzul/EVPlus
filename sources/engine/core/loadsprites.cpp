@@ -34,6 +34,30 @@ static void LoadSpinSprite(SpritePtr *dst, short spinID, short spriteID, short m
     }
 }
 
+/* builds a cicn sprite's RLE; then its frames draw from the RLE alone and their pixel ports are freed */
+static short CicnSpriteToRLE(SpriteRec *sprite)
+{
+    short err = SWCreateRLEData(sprite, 0);
+
+    if ((int32_t)err != 0)
+        return err;
+    for (int i = 0; i < sprite->numFrames; i++) {
+        SWFrameRec *frame = sprite->frameArray[i];
+
+        if (frame->sharesGWorld)
+            continue;
+        DisposeGWorld(frame->framePort);
+        DisposeGWorld(frame->maskPort);
+        frame->framePort = NULL;
+        frame->framePixHndl = NULL;
+        frame->frameBaseAddr = NULL;
+        frame->maskPort = NULL;
+        frame->maskPixHndl = NULL;
+        frame->maskBaseAddr = NULL;
+    }
+    return err;
+}
+
 /* loads the cicns id .. id + frames - 1 as one sprite and builds its RLE */
 static void LoadCicnSprite(SpriteRec **sprite, short id, short frames)
 {
@@ -43,7 +67,7 @@ static void LoadCicnSprite(SpriteRec **sprite, short id, short frames)
     if ((int32_t)err != 0)
         SpriteLoadFailed("error loading sprite from cicn, ID ", id, 5, id, err);
     SWLockSprite(*sprite);
-    err = SWCreateRLEData(*sprite, 0);
+    err = CicnSpriteToRLE(*sprite);
     if ((int32_t)err != 0)
         SpriteLoadFailed("error converting cicn sprite to RLE, ID ", id, 4, id, err);
 }
@@ -252,7 +276,7 @@ void LoadSprites(void)
         err = SWCreateSpriteFromCicnResource(gSpriteWorld, q, NULL, resID, 8, 1);
         if ((int32_t)err == 0 && masterSmokeSprite[i] != NULL) {
             SWLockSprite(masterSmokeSprite[i]);
-            err = SWCreateRLEData(masterSmokeSprite[i], 0);
+            err = CicnSpriteToRLE(masterSmokeSprite[i]);
             if ((int32_t)err != 0)
                 SpriteLoadFailed("error converting sprite to RLE, " kSpinTypeName " ID ", resID, 4, resID, err);
         } else
