@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.0](https://github.com/Xellzul/EVPlus/compare/v0.4.0...v0.5.0) (2026-12-05)
+
+
+### Features
+
+* sharper radar at high UI scales ([edeef74](https://github.com/Xellzul/EVPlus/commit/edeef74d37af0cfd15452f2652659e69496e906b))
+
+
+### Bug Fixes
+
+* dragging the galaxy map no longer slows the game to a crawl ([d3aa56c](https://github.com/Xellzul/EVPlus/commit/d3aa56cbddbe586da3ef7611fe79140f713f7f1f))
+* Windows download is now a zip ([8cf30a6](https://github.com/Xellzul/EVPlus/commit/8cf30a6d22dab3c1f6bc98ebc10c624581422d40))
+
 ## [0.4.0](https://github.com/Xellzul/EVPlus/compare/v0.3.0...v0.4.0) (2026-12-04)
 
 
