@@ -1,4 +1,4 @@
-/* gworld.cpp -- the GWorldContainer wrapper around a port that draws through its GPU target (win 0x0046f920). Notes: Research/notes/gworld.md */
+/* targetcontainer.cpp -- the GWorldContainer wrapper around a port that draws through its GPU target (win 0x0046f920). Notes: Research/notes/gworld.md */
 #include "render.h"
 #include "canvas.h"
 

@@ -1,4 +1,4 @@
-/* blitdirect.cpp -- the bicubic stretch (GDI+ HighQualityBicubic kernel) on 32-bit premultiplied ARGB pixel maps;
+/* bicubic.cpp -- the bicubic stretch (GDI+ HighQualityBicubic kernel) on 32-bit premultiplied ARGB pixel maps;
    edges from edge pixels; rects relative to the first pixel */
 
 #include <math.h>
