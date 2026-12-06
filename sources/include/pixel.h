@@ -86,9 +86,4 @@ inline unsigned short *Row(const PixMap &pix, int y)
     return (unsigned short *)((char *)pix.baseAddr + (ptrdiff_t)y * (ptrdiff_t)pix.rowBytes);
 }
 
-inline unsigned short *Row(const SWFrameRec &frame, int y)
-{
-    return (unsigned short *)(frame.frameBaseAddr + (ptrdiff_t)y * (ptrdiff_t)frame.frameRowBytes);
-}
-
 } // namespace Pixel

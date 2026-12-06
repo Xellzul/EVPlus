@@ -64,38 +64,6 @@ PicHandle GetPicture(int picID)
     return LoadPictResource(picID);
 }
 
-/* fills a PixMap from a decoded picture, as a CopyBits source */
-static void ImageAsPixMap(PixMap *pm, const Image_t *im)
-{
-    SetRect(&pm->bounds, 0, 0, im->Width, im->Height);
-    pm->pixelSize = (im->DataType + 7) & ~7;
-    pm->baseAddr = im->ImagePtr;
-    pm->ctab = im->PalettePtr;
-    pm->width = im->Width;
-    pm->height = im->Height;
-    pm->rowBytes = im->RowBytes;
-}
-
-/*
- * Blits a decoded picture straight into the current port. Name invented - the
- * mac has no twin, since on that side the caller would have had a real PixMap
- * already.
- */
-// FUNCTION: EVNOVA 0x004b9070
-void DrawPicHandle(PicHandle pic, Rect *dstRect)
-{
-    PixMap src;
-
-    if (pic == NULL || dstRect == NULL)
-        return;
-    if (CurrentGrafPort == NULL)
-        return;
-
-    ImageAsPixMap(&src, pic);
-    CopyBits((BitMapPtr)&src, GetPortBitMapForCopyBits(CurrentGrafPort),
-             &src.bounds, dstRect, 0, NULL);
-}
-
 #define kPaletteEntryBytes  3                   /* R G B */
 
 /* part of a decoded picture (inside it) as 16-bit pixels, row by row at out: 8-bit through the palette (index 0
@@ -202,21 +170,6 @@ Image_t *GetCIcon(short id)
         return icon;
     }
     return NULL;
-}
-
-// FUNCTION: EVNOVA 0x004bbbf0
-void nv_BlitImageOr(Rect *dstRect, Image_t *icon)
-{
-    PixMap src;
-
-    if (icon == NULL || dstRect == NULL)
-        return;
-    if (CurrentGrafPort == NULL)
-        return;
-
-    ImageAsPixMap(&src, icon);
-    CopyBits((BitMapPtr)&src, GetPortBitMapForCopyBits(CurrentGrafPort),
-             &src.bounds, dstRect, 1, NULL);
 }
 
 // FUNCTION: EVNOVA 0x004bbcb0

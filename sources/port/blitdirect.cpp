@@ -1,7 +1,5 @@
-/* blitdirect.cpp -- CopyBits with a direct-colour (16, 24 or 32-bit) source: at the same size
-   converted pixel by pixel, stretched with a bicubic kernel (the one GDI+'s HighQualityBicubic uses). A
-   picture's edge is made from its edge pixels only. Rectangles are relative to the first pixel
-   of each pixel map, bounds not applied. */
+/* blitdirect.cpp -- the bicubic stretch (GDI+ HighQualityBicubic kernel) on 32-bit premultiplied ARGB pixel maps;
+   edges from edge pixels; rects relative to the first pixel */
 
 #include <math.h>
 #include <algorithm>
@@ -74,92 +72,6 @@ static inline void WritePixel(unsigned char *p, int pixelSize, int r, int g, int
 static inline unsigned char *PixelAt(PixMapPtr pix, int x, int y)
 {
     return (unsigned char *)pix->baseAddr + y * pix->rowBytes + x * (pix->pixelSize / 8);
-}
-
-/* -- the same size ----------------------------------------------------------------------------------------- */
-
-static void CopySameSize(PixMapPtr src, PixMapPtr dst, const Rect *srcRect, const Rect *dstRect)
-{
-    const unsigned char *in;
-    unsigned char *out;
-    Color c;
-    int srcStep;
-    int dstStep;
-    int width;
-    int height;
-    int sx;
-    int sy;
-    int dx;
-    int dy;
-    int skip;
-    int x;
-    int y;
-
-    sx = srcRect->left;
-    sy = srcRect->top;
-    dx = dstRect->left;
-    dy = dstRect->top;
-    width = dstRect->right - dstRect->left;
-    height = dstRect->bottom - dstRect->top;
-    /* what lies outside either pixel map is not drawn, as with GDI+ */
-    skip = 0;
-    if (sx < 0)
-        skip = -sx;
-    if (dx < 0 && -dx > skip)
-        skip = -dx;
-    sx += skip;
-    dx += skip;
-    width -= skip;
-    skip = 0;
-    if (sy < 0)
-        skip = -sy;
-    if (dy < 0 && -dy > skip)
-        skip = -dy;
-    sy += skip;
-    dy += skip;
-    height -= skip;
-    if (width > src->width - sx)
-        width = src->width - sx;
-    if (width > dst->width - dx)
-        width = dst->width - dx;
-    if (height > src->height - sy)
-        height = src->height - sy;
-    if (height > dst->height - dy)
-        height = dst->height - dy;
-    if (width <= 0 || height <= 0)
-        return;
-
-    srcStep = src->pixelSize / 8;
-    dstStep = dst->pixelSize / 8;
-    for (y = 0; y < height; y++) {
-        in = PixelAt(src, sx, sy + y);
-        out = PixelAt(dst, dx, dy + y);
-        if (src->pixelSize == 16 && dst->pixelSize == 16) {
-            const unsigned short *from = (const unsigned short *)in;
-            unsigned short *to = (unsigned short *)out;
-            for (x = 0; x < width; x++)
-                to[x] = from[x] & 0x7fff;
-        } else if (src->pixelSize == 24 && dst->pixelSize == 16) {
-            for (x = 0; x < width; x++) {
-                *(unsigned short *)out = Pixel::From8(in[0], in[1], in[2]);
-                in += 3;
-                out += 2;
-            }
-        } else if (src->pixelSize == 32 && dst->pixelSize == 16) {
-            for (x = 0; x < width; x++) {
-                *(unsigned short *)out = Pixel::From8(in[2], in[1], in[0]);
-                in += 4;
-                out += 2;
-            }
-        } else {
-            for (x = 0; x < width; x++) {
-                ReadPixel(in, src->pixelSize, 0, &c);
-                WritePixel(out, dst->pixelSize, c.r, c.g, c.b);
-                in += srcStep;
-                out += dstStep;
-            }
-        }
-    }
 }
 
 static int ClampInt(int v, int low, int high)
@@ -383,17 +295,7 @@ static void CopyScaled(PixMapPtr src, PixMapPtr dst, const Rect *srcRect, const 
     }
 }
 
-void BlitDirect(PixMapPtr src, PixMapPtr dst, Rect *srcRect, Rect *dstRect,
-                int32_t xStep, int32_t yStep, int32_t xFrac, int32_t yFrac)
-{
-    if (dstRect->right - dstRect->left == srcRect->right - srcRect->left
-            && dstRect->bottom - dstRect->top == srcRect->bottom - srcRect->top)
-        CopySameSize(src, dst, srcRect, dstRect);
-    else
-        CopyScaled(src, dst, srcRect, dstRect, 0);
-}
-
-/* srcRect of SRC resampled into dstRect of DST with the same kernel, both 32-bit premultiplied ARGB */
+/* srcRect of SRC resampled into dstRect of DST with the bicubic kernel, both 32-bit premultiplied ARGB */
 void BlitScaleArgb(PixMapPtr src, PixMapPtr dst, const Rect *srcRect, const Rect *dstRect)
 {
     CopyScaled(src, dst, srcRect, dstRect, kAlphaKept);

@@ -1,4 +1,4 @@
-/* fadeblack.cpp -- fade out and paint the window black (win 0x004ab180), and the two startup splash screens that ride the same GWorldContainer/CopyBits plumbing as gworld.cpp. Notes: Research/notes/fadeblack.md */
+/* fadeblack.cpp -- fade out and paint the window black (win 0x004ab180), and the two startup splash screens, drawn with the Painter on the load port. Notes: Research/notes/fadeblack.md */
 #include "game.h"
 #include "gameutil.h"
 #include "render.h"

@@ -484,7 +484,7 @@ PlatTarget *Canvas::CopyOfPart(PlatTarget *from, const Rect &part, int pad)
 
 /* -- shapes -------------------------------------------------------------------------------------------------- */
 
-/* a device rect cut to the target, as the port cuts a fill to its pixels */
+/* a device rect cut to the target */
 void Canvas::AddFill(int left, int top, int right, int bottom, const RGBColor &colour, unsigned char alpha)
 {
     left = std::max(left, 0);

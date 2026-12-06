@@ -1,4 +1,4 @@
-/* render.h -- sprites, GWorlds, the status bar and everything that draws. Notes: Research/notes/render.md */
+/* render.h -- sprites, target ports, the status bar and everything that draws. Notes: Research/notes/render.md */
 #ifndef RENDER_H
 #define RENDER_H
 #include <string>

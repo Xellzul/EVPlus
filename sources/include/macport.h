@@ -39,11 +39,10 @@ typedef struct CGrafPort {
     PixMap pix;
     int32_t depth;
     void *pixels;                   /* its own pixel memory; NULL when it draws through its target alone or over pixels it does not own */
-    RGBColor backColor;             /* what EraseRect fills with */
+    RGBColor backColor;
     struct PlatTarget *target;      /* the Painter's GPU canvas for this port, pix its size; NULL: its pixels */
 } CGrafPort, *CGrafPtr;
 typedef CWindowPtr WindowRef;
-typedef struct BitMap *BitMapPtr;
 
 typedef struct GWorldContainer {
     CGrafPtr world;
@@ -65,40 +64,17 @@ struct TextSpan {
     RGBColor color;
 };
 extern CGrafPtr CurrentGrafPort;
-extern void CopyBits(BitMapPtr srcBits, BitMapPtr dstBits,
-                     const Rect *srcRect, const Rect *dstRect,
-                     int32_t mode, void *maskRgn);
-extern BitMapPtr GetPortBitMapForCopyBits(CGrafPtr port);
 /* a Point in hand: the mac passes it whole, the win port's PtInRect takes h and v */
 #define PtInRectPoint(pt, r) PtInRect((pt).h, (pt).v, r)
-extern void NewGWorld(CGrafPtr *out, int depth, const Rect *bounds);
 extern CGrafPtr NewPort(const Rect &bounds);    /* an offscreen port without pixels, as big as its bounds */
 extern int RowBytes16(int width);                /* a 16-bit row's bytes, padded to 4 */
 extern PixMapPtr NewPixels16(const Rect &bounds);
 extern void DisposePixels16(PixMapPtr pm);       /* takes NULL */
 extern void FillPixels16(PixMapPtr pm, uint16_t pixel);
-extern PixMapPtr GetGWorldPixMap(CGrafPtr world);
 extern void QDGetCIconBounds(Image_t *icon, Rect *r);
 extern void (*gArtGone)(const Image_t *art);     /* set: told of each picture, icon and pattern released */
 extern void (*gPortGone)(CGrafPtr port);         /* set: told of each port disposed (DisposeGWorld) */
 
-extern void CopyBitsNone(PixMapPtr src, PixMapPtr dst,
-        Rect *srcRect, Rect *dstRect,
-        int32_t xStep, int32_t yStep, int32_t xFrac, int32_t yFrac);
-extern void CopyBitsCopy8(PixMapPtr src, PixMapPtr dst,
-        Rect *srcRect, Rect *dstRect,
-        int32_t xStep, int32_t yStep, int32_t xFrac, int32_t yFrac);
-extern void CopyBitsOr8(PixMapPtr src, PixMapPtr dst,
-        Rect *srcRect, Rect *dstRect,
-        int32_t xStep, int32_t yStep, int32_t xFrac, int32_t yFrac);
-extern void CopyBitsCopy16(PixMapPtr src, PixMapPtr dst,
-        Rect *srcRect, Rect *dstRect,
-        int32_t xStep, int32_t yStep, int32_t xFrac, int32_t yFrac);
-extern void CopyBitsScale8(PixMapPtr src, PixMapPtr dst, Rect *srcRect, Rect *dstRect,
-        int32_t xStep, int32_t yStep, int32_t xStart, int32_t yStart);
-/* blitdirect.cpp: CopyBits procs for direct-colour sources, at the same size or stretched */
-extern void BlitDirect(PixMapPtr src, PixMapPtr dst, Rect *srcRect, Rect *dstRect,
-                       int32_t xStep, int32_t yStep, int32_t xFrac, int32_t yFrac);
 /* the bicubic stretch on 32-bit premultiplied ARGB pixel maps, the alpha stretched with the colour */
 extern void BlitScaleArgb(PixMapPtr src, PixMapPtr dst, const Rect *srcRect, const Rect *dstRect);
 
@@ -324,13 +300,11 @@ extern Boolean Button(void);
 extern void BusyIdle(void);
 extern void Delay(uint32_t numTicks, uint32_t *finalTicks);
 extern void DisposeCIcon(Image_t *icon);
-extern void DrawPicHandle(PicHandle pic, Rect *dstRect);
 /* a part of a picture as 16-bit pixels, width x height from its corner; what lies outside the picture black */
 extern void PicturePart16(PicHandle pic, const Rect &part, uint16_t *pixels);
 /* a part of a decoded picture as 16-bit pixels at out, rows outRowBytes apart; part must lie inside the picture;
    skipZero leaves the pixels of palette index 0 as they are */
 extern void Picture16(const Image_t *pic, const Rect &part, uint16_t *out, int outRowBytes, bool skipZero);
-extern void EraseRect(Rect *r);
 extern void ExitToShell(void);
 extern void DisposePixPat(Image_t *pat);
 extern void InitDataFiles(void);
@@ -344,7 +318,6 @@ extern void WinGameWindowMode(int windowed);
 extern void WinGameClose(void);
 extern void WinGameInputSeen(void);
 extern void ShutdownWinGame(void);
-extern void FillRectWithColor(Rect *r, RGBColor *color);
 extern short FindFirstCoLocatedSystem(short sys);
 extern short FindPriorLoadedShipSprite(short value, short count, short field);
 extern void DisposeClonedSprite(SpritePtr *p);
@@ -409,7 +382,6 @@ extern Image_t *GetPixPat(short id);
 extern void GetPort(CGrafPtr *port);
 extern void InitFonts(void);
 extern void InsetRect(Rect *r, int dh, int dv);
-extern void InvertRect(Rect *r);
 extern unsigned char KeyCheck(ScanCode scanCode);
 extern int32_t GetKeyModifiers(void);
 extern void KeyboardScanCodeToString(char *buf, uint32_t size, ScanCode code);
@@ -482,7 +454,6 @@ extern SpriteRec *masterShipWeaponSprite[768];
 extern SpriteRec *masterShipAltSprite[768];
 extern CGrafPort gGamePort;
 extern RGBColor blackRGB;
-extern void nv_BlitImageOr(Rect *dstRect, Image_t *icon);
 extern RGBColor *whiteColor;
 extern RGBColor brightGreen;
 extern RGBColor dimGreen;

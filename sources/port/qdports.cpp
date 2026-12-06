@@ -1,21 +1,12 @@
-/* qdports.cpp -- QuickDraw ports: the current port, the screen port, GWorlds, pixel-map and window accessors */
+/* qdports.cpp -- QuickDraw ports: the current port, the screen port, offscreen ports, 16-bit pixel buffers,
+   pixel-map and window accessors */
 #include "burger.h"
 #include "macport.h"
 #include "spriteworld.h"
 #include "platform.h"
 #include "pixel.h"
 
-// FUNCTION: EVNOVA 0x004b8a70
-BitMapPtr GetPortBitMapForCopyBits(CGrafPtr port)
-{
-    BitMapPtr bits;
-
-    if (port == NULL)
-        bits = NULL;
-    else
-        bits = (BitMapPtr)&port->pix;
-    return bits;
-}
+CGrafPtr CurrentGrafPort;             /* 0x00870064 */
 
 // FUNCTION: EVNOVA 0x004b8a90
 void SetPort(CGrafPtr port)
@@ -42,7 +33,7 @@ CGrafPtr OpenGamePort(Rect *bounds, const unsigned char *title)
     return &gGamePort;
 }
 
-/* The pixels of a port: zeroed, each row ending on a 4-byte boundary; NewGWorld takes that stride. */
+/* Pixel memory: zeroed, each row ending on a 4-byte boundary; NewPixels16 takes that stride. */
 #define kRowAlignBits   32
 
 static void *NewPortPixels(int width, int rows, int bits)
@@ -53,45 +44,12 @@ static void *NewPortPixels(int width, int rows, int bits)
     return PlatCallocOrDie(stride != 0 ? stride : 1, rows > 0 ? rows : 1);
 }
 
-// FUNCTION: EVNOVA 0x004bb870
-void NewGWorld(CGrafPtr *out, int depth, const Rect *bounds)
-{
-    int bitCount;
-    CGrafPtr gw;
-
-    switch (depth) {
-    case 16:
-        bitCount = 15;
-        break;
-    default:
-        bitCount = depth;
-        break;
-    }
-    gw = (CGrafPtr)AllocAPointer(sizeof(CGrafPort));
-    gw->pix.bounds.top = bounds->top;
-    gw->pix.bounds.left = bounds->left;
-    gw->pix.bounds.bottom = bounds->bottom;
-    gw->pix.bounds.right = bounds->right;
-    gw->pix.pixelSize = depth;
-    gw->backColor = RGBColor::Grey(0xff);
-    gw->offscreen = 1;
-    gw->pix.ctab = NULL;
-    gw->pix.width = bounds->right - bounds->left;
-    gw->pix.height = bounds->bottom - bounds->top;
-    gw->depth = bitCount;
-    /* one row more than the port is high, as the exe's bitmap has */
-    gw->pixels = NewPortPixels(gw->pix.width, gw->pix.height + 1, depth);
-    gw->pix.baseAddr = gw->pixels;
-    gw->pix.rowBytes = (gw->pix.width * depth + 31) / 32 * 4;     /* rows padded to 4 bytes (NewPortPixels) */
-    *out = gw;
-}
-
 int RowBytes16(int width)
 {
     return (width * 16 + kRowAlignBits - 1) / kRowAlignBits * (kRowAlignBits / 8);
 }
 
-/* 16-bit pixels of their own, laid out as a port's: zeroed, rows padded to 4 bytes, one row more than bounds */
+/* a 16-bit pixel buffer: zeroed, rows padded to 4 bytes, one row more than bounds */
 PixMapPtr NewPixels16(const Rect &bounds)
 {
     PixMapPtr pm = (PixMapPtr)AllocAPointer(sizeof(PixMap));
@@ -167,13 +125,6 @@ short GetPixDepth(PixMapPtr pm)
 {
     return pm->pixelSize;
 }
-
-// FUNCTION: EVNOVA 0x004bba70
-PixMapPtr GetGWorldPixMap(CGrafPtr world)
-{
-    return (PixMapPtr)world;
-}
-
 
 // FUNCTION: EVNOVA 0x004bba80
 // FUNCTION: EVNOVA 0x004bba90

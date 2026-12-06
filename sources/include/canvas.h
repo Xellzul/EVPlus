@@ -1,5 +1,5 @@
-/* canvas.h -- the Painter's drawing on a port with a GPU target: the same device pixels as the port's QuickDraw
-   draws, as draws gathered per target and sent in one go when the last Painter on it is done. */
+/* canvas.h -- the Painter's drawing on a port with a GPU target, in the port's device pixels, as draws gathered
+   per target and sent in one go when the last Painter on it is done. */
 #pragma once
 
 #include <vector>

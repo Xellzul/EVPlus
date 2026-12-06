@@ -44,7 +44,7 @@ struct TextSpec {
     bool bold = false;
 };
 
-/* something drawn on or copied from (screen, offscreen world, dialog, sprite frame); it does not own it */
+/* something drawn on or copied from (screen, offscreen port, dialog, sprite frame); it does not own it */
 class Surface {
 public:
     explicit Surface(const GWorldContainer &world);

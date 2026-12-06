@@ -76,7 +76,7 @@ void Drop(const void *art)
     kept.erase(found);
 }
 
-/* to the nearest pixel as CopyBitsScale8 steps: 16.16 steps from half a step in */
+/* to the nearest pixel: 16.16 steps from half a step in */
 void StretchNearest(const uint32_t *pixels, int width, int height, uint32_t *out, int toWidth, int toHeight)
 {
     int32_t xStep = (width << 16) / toWidth;
