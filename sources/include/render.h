@@ -2,10 +2,13 @@
 #ifndef RENDER_H
 #define RENDER_H
 #include <string>
+#include <vector>
 #include "burger.h"
 #include "spriteworld.h"
 #include "movie.h"
 #include "soundtool.h"
+
+typedef struct PlatImage PlatImage;
 
 namespace UI {
 class Painter;
@@ -22,7 +25,6 @@ static __inline void CopyRect(Rect *d, const Rect *s)
 
 extern void DeltaIntroProgressBar(double amount);
 extern void CenterRect(Rect *r, Rect *bounds);
-extern void CreateGWorldContainerFromPictResource(GWorldContainer *gwc, short depth, short picID);
 extern SpriteRec *weapTargetSprite[4];
 extern SpriteRec *navTargetSprite[4];
 extern SpriteRec *masterExplodSprite[64];
@@ -107,8 +109,19 @@ extern RGBColor *fuelStatusColor[2];
 extern AnimDelta slideFrameSize[3];
 extern short slideFrameCount[];
 extern short slideIndex[];
-extern GWorldContainer logoPort;
-extern GWorldContainer slidePort[3];
+/* a main-menu animation: its picture with the frames stacked down it, a frame's image made when first drawn */
+struct MenuStrip {
+    PicHandle pic = NULL;
+    std::vector<PlatImage *> frames;
+
+    bool Loaded() const { return pic != NULL; }
+    void Load(short picID);
+    void Dispose();
+    /* frame `index' of width x height, at its own size, stretched to dest; what lies past the picture black */
+    void Draw(UI::Painter &painter, short index, short width, short height, const Rect &dest);
+};
+extern MenuStrip logoStrip;
+extern MenuStrip slideStrip[3];
 extern uint32_t lastRolloverAnimTime;
 extern short rolloverAlpha;
 extern short rolloverIndex;

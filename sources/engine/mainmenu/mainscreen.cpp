@@ -64,18 +64,18 @@ void DoMainScreen(void)
     crashlog("preparing main screen");
     mainScreenBackgroundDirty = 0;
     showingIntroText = 0;
-    logoPort.world = NULL;
+    logoStrip.Dispose();
     logoIndex = 0;
     if (menuRolloverSprite != NULL)
         rolloverIndex = menuRolloverSprite->numFrames - 1;
     else
         rolloverIndex = 0;
     rolloverAlpha = 0;
-    slidePort[0].world = NULL;
+    slideStrip[0].Dispose();
     slideIndex[0] = 0;
-    slidePort[1].world = NULL;
+    slideStrip[1].Dispose();
     slideIndex[1] = 0;
-    slidePort[2].world = NULL;
+    slideStrip[2].Dispose();
     slideIndex[2] = 0;
     mainScreenSnd[0] = NULL;
     mainScreenSnd[1] = NULL;

@@ -76,7 +76,7 @@ void LoadMainScreenAnim(void)
                        &xTiles, &logoFrameCount)) {
         if (xTiles != 1)
             crashlog("warning: logo animation image has wrong dimensions");
-        CreateGWorldContainerFromPictResource(&logoPort, 0, spriteID);
+        logoStrip.Load(spriteID);
     }
 
     for (i = 0; i < 3; i++) {
@@ -84,7 +84,7 @@ void LoadMainScreenAnim(void)
                            &xTiles, &slideFrameCount[i])) {
             if (xTiles != 1)
                 crashlog("warning: button slide animation image has wrong dimensions");
-            CreateGWorldContainerFromPictResource(&slidePort[i], 0, spriteID);
+            slideStrip[i].Load(spriteID);
         }
         if (inBackground) {
             slideIndex[i] = slideFrameCount[i];
@@ -117,16 +117,9 @@ void DisposeMainScreenAnim(void)
 {
     short i;
 
-    if (logoPort.world != NULL) {
-        DisposeGWorldContainer(&logoPort);
-        logoPort.world = NULL;
-    }
-    for (i = 0; i < 3; i++) {
-        if (slidePort[i].world) {
-            DisposeGWorldContainer(&slidePort[i]);
-            slidePort[i].world = NULL;
-        }
-    }
+    logoStrip.Dispose();
+    for (i = 0; i < 3; i++)
+        slideStrip[i].Dispose();
 }
 
 
@@ -177,7 +170,7 @@ void MainScreenAnimIdle(void)
     screen.Copy(UI::Surface(View::UIWork()), rolloverDestRect, rolloverDestRect);
 
     for (i = 0; i < 3; i++) {
-        if (slidePort[i].world != NULL && slideIndex[i] < 0x7d00) {
+        if (slideStrip[i].Loaded() && slideIndex[i] < 0x7d00) {
             screen.Copy(UI::Surface(View::UIWork()), slideDestRect[i], slideDestRect[i]);
             if (slideIndex[i] >= slideFrameCount[i])
                 slideIndex[i] = 0x7d00;

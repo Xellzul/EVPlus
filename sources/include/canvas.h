@@ -37,6 +37,10 @@ public:
     void Oval(const Rect &r, const RGBColor &colour, short width);     /* width < 0: filled */
     void Pattern(const Rect &r, const Image_t *pattern);
     void Picture(const Image_t *pic, const Rect &dst);
+    /* from its own size to dst's device rect by the pixel-art filter, pixel for pixel when the sizes match; none
+       while a composition is open */
+    void PictureScaled(const Image_t *pic, const Rect &dst);
+    void ImageScaled(PlatImage *image, int width, int height, const Rect &dst);
     void Icon(const Image_t *icon, const Rect &dst, IconFit fit = IconFit::ExactSize);
     void FillDevice(const Rect &device, const RGBColor &colour);       /* in the target's device pixels */
     /* from a port with a target (also this one) or with 16-bit pixels */
@@ -96,7 +100,7 @@ private:
     void AddSteps(int x0, int y0, int x1, int y1, int blockW, int blockH, const RGBColor &colour);
     void AddTriangles(const PlatVertex *corners, int count, const RGBColor &colour);
     void AddImage(PlatImage *image, PlatTarget *source, const Rect *part, const Rect &place, unsigned char blend,
-                  bool smooth);
+                  unsigned char filter);
     void AddPixels(const uint32_t *pixels, const Rect &place, unsigned char blend);
     void Compose(const uint32_t *pixels, int stride, const Rect &place);
     void ComposePixels(const PixMap &from, const PixMap *mask, const Rect &src, const Rect &maskRect,

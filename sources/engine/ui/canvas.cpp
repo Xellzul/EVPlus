@@ -974,9 +974,9 @@ void Canvas::IconDevice(const Image_t *icon, const PlatRect &place)
 
 /* -- art ----------------------------------------------------------------------------------------------------- */
 
-/* an image or a target's part at a device place, whole pixels on both sides; smooth: stretched by the filter */
+/* an image or a target's part at a device place, whole pixels on both sides, stretched by the filter */
 void Canvas::AddImage(PlatImage *image, PlatTarget *source, const Rect *part, const Rect &place, unsigned char blend,
-                      bool smooth)
+                      unsigned char filter)
 {
     if ((image == NULL && source == NULL) || Width(place) <= 0 || Height(place) <= 0)
         return;
@@ -993,8 +993,7 @@ void Canvas::AddImage(PlatImage *image, PlatTarget *source, const Rect *part, co
         d.sw = (float)Width(*part);
         d.sh = (float)Height(*part);
     }
-    if (smooth)
-        d.filter = kPlatFilterLinear;
+    d.filter = filter;
 }
 
 /* pixels of the place's size shown there, through a scratch image */
@@ -1009,7 +1008,7 @@ void Canvas::AddPixels(const uint32_t *pixels, const Rect &place, unsigned char 
     PlatImageUpdate32(image, &rows, pixels, rows.w * (int)sizeof(uint32_t));
     SetRect(&part, 0, 0, rows.w, rows.h);
     used.push_back(image);
-    AddImage(image, NULL, &part, place, blend, false);
+    AddImage(image, NULL, &part, place, blend, kPlatFilterNearest);
 }
 
 bool Canvas::BeginComposition(const Rect &area)
@@ -1100,7 +1099,24 @@ void Canvas::Picture(const Image_t *pic, const Rect &dst)
         return;
     }
     Rect d = Mapping(port->pix).DeviceRect(dst);
-    AddImage(Art::Picture(pic, Width(d), Height(d)), NULL, NULL, d, kPlatBlendCopy, false);
+    AddImage(Art::Picture(pic, Width(d), Height(d)), NULL, NULL, d, kPlatBlendCopy, kPlatFilterNearest);
+}
+
+void Canvas::PictureScaled(const Image_t *pic, const Rect &dst)
+{
+    if (pic != NULL && !composing)
+        ImageScaled(Art::Picture(pic, pic->Width, pic->Height), pic->Width, pic->Height, dst);
+}
+
+void Canvas::ImageScaled(PlatImage *image, int width, int height, const Rect &dst)
+{
+    Rect d = Mapping(port->pix).DeviceRect(dst);
+
+    if (image == NULL || composing)
+        return;
+    used.push_back(image);
+    AddImage(image, NULL, NULL, d, kPlatBlendCopy,
+             Width(d) != width || Height(d) != height ? kPlatFilterPixelArt : kPlatFilterNearest);
 }
 
 /* on an unscaled port an icon whose size differs from dst is skipped, unless fit stretches it */
@@ -1114,7 +1130,7 @@ void Canvas::Icon(const Image_t *icon, const Rect &dst, IconFit fit)
     bool sameSize = Width(dst) == (int)icon->Width && Height(dst) == (int)icon->Height;
     if (fit == IconFit::ExactSize && !map.Scaled() && !sameSize)
         return;
-    AddImage(Art::Icon(icon, Width(d), Height(d)), NULL, NULL, d, kPlatBlendMix, false);
+    AddImage(Art::Icon(icon, Width(d), Height(d)), NULL, NULL, d, kPlatBlendMix, kPlatFilterNearest);
 }
 
 /* -- copies -------------------------------------------------------------------------------------------------- */
@@ -1168,7 +1184,7 @@ void Canvas::CopyTarget(CGrafPtr from, const Rect &src, const Rect &dst, unsigne
         OffsetRect(&s, pad - s.left, pad - s.top);
     }
     used.push_back(source);
-    AddImage(NULL, source, &s, d, blend, stretched);
+    AddImage(NULL, source, &s, d, blend, stretched ? kPlatFilterLinear : kPlatFilterNearest);
 }
 
 /* a target's part read back, brought to the logical size and laid into the composition */
@@ -1247,7 +1263,7 @@ void Canvas::CopyPixels(const PixMap &from, const PixMap *mask, const Rect &src,
     if (image == NULL)
         return;
     used.push_back(image);
-    AddImage(image, NULL, &s, d, blend, false);
+    AddImage(image, NULL, &s, d, blend, kPlatFilterNearest);
 }
 
 /* a sprite frame blended as its draw proc blends it: the part src and dst both hold, at dst's corner */

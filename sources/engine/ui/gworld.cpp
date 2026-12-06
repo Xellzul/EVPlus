@@ -1,7 +1,6 @@
-/* gworld.cpp -- the GWorldContainer wrapper around an offscreen drawing world (win 0x0046f740, 0x0046f850, 0x0046f920). Notes: Research/notes/gworld.md */
+/* gworld.cpp -- the GWorldContainer wrapper around an offscreen drawing world (win 0x0046f740, 0x0046f920). Notes: Research/notes/gworld.md */
 #include "render.h"
 #include "canvas.h"
-#include "painter.h"
 
 
 // FUNCTION: EVNOVA 0x0046f740
@@ -34,25 +33,6 @@ void CreateTargetContainer(GWorldContainer *gwc, const Rect &bounds)
 {
     gwc->world = UI::Canvas::NewTargetPort(bounds);
     gwc->bounds = bounds;
-}
-
-// FUNCTION: EVNOVA 0x0046f850
-// MAC: _CreateGWorldContainerFromPictResource i386 0x000a46b7 ppc 0x000b0208
-void CreateGWorldContainerFromPictResource(GWorldContainer *gwc, short depth, short picID)
-{
-    PicHandle pic;
-    Rect bounds;
-
-    pic = GetPicture(picID);
-    if (pic != 0) {
-        QDGetPictureBounds(pic, &bounds);
-        OffsetRect(&bounds, -bounds.left, -bounds.top);
-        CreateGWorldContainer(gwc, depth, &bounds);
-        UI::Painter(UI::Surface(*gwc)).Picture(pic, gwc->bounds);
-        QDReleaseResource(pic);
-    } else {
-        gwc->world = 0;
-    }
 }
 
 // FUNCTION: EVNOVA 0x0046f920

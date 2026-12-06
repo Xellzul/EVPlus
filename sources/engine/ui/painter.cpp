@@ -217,6 +217,18 @@ void Painter::Picture(PicHandle pic, const Rect &dst)
         DrawPicHandle(pic, &box);
 }
 
+void Painter::PictureScaled(PicHandle pic, const Rect &dst)
+{
+    if (Drawn())
+        canvas->PictureScaled(pic, dst);
+}
+
+void Painter::ImageScaled(PlatImage *image, int width, int height, const Rect &dst)
+{
+    if (Drawn())
+        canvas->ImageScaled(image, width, height, dst);
+}
+
 void Painter::Icon(CIconHandle icon, const Rect &dst, IconFit fit)
 {
     if (Drawn())

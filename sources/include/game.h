@@ -161,8 +161,6 @@ extern Point lastMousePos;
 extern short lastPortMissionLoc;
 extern Boolean mBarHidden;
 extern Rect mainWindRect;
-extern GWorldContainer *MenuArt(void);
-extern void ShowMenuArt(const Rect &area, bool onlyChanged = false);
 extern void BlackScreen(void);              /* the whole screen black */
 extern void SetupMonitor(void);
 extern void ApplyUIScale(void);

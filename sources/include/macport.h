@@ -324,6 +324,8 @@ extern void BusyIdle(void);
 extern void Delay(uint32_t numTicks, uint32_t *finalTicks);
 extern void DisposeCIcon(Image_t *icon);
 extern void DrawPicHandle(PicHandle pic, Rect *dstRect);
+/* a part of a picture as 16-bit pixels, width x height from its corner; what lies outside the picture black */
+extern void PicturePart16(PicHandle pic, const Rect &part, uint16_t *pixels);
 extern void EraseRect(Rect *r);
 extern void ExitToShell(void);
 extern void DisposePixPat(Image_t *pat);

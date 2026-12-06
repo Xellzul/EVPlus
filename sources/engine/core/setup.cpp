@@ -16,7 +16,6 @@
 #include "prototypes.h"
 #include "gameutil.h"
 #include "player.h"
-#include "pixel.h"
 #include "platform.h"
 #include "viewscale.h"
 #include "prefsdisplay.h"
@@ -193,8 +192,6 @@ void InitArrays(void)
 }
 
 Rect mainWindRect;
-GWorldContainer menuArtPort;            /* MenuArt() */
-GWorldContainer menuShownPort;          /* the menu art last stretched into loadPort */
 
 /* the status bar's picture, as high as `screen' */
 static void CreateStatusOffPort(Rect screen)
@@ -214,15 +211,6 @@ void InitOffscreen(void)
     r = *bounds;
     OffsetRect(&r, -r.left, -r.top);
     CreateTargetContainer(&loadPort, r);
-    {
-        UI::MenuScale menu;
-        if (UI::Enabled()) {
-            Rect art = *GetCWindowPortRect((WindowRef)gWind);
-            OffsetRect(&art, -art.left, -art.top);
-            CreateGWorldContainer(&menuArtPort, 0, &art);
-            CreateGWorldContainer(&menuShownPort, 0, &art);
-        }
-    }
     CreateStatusOffPort(r);
 }
 
@@ -636,60 +624,6 @@ void LoadSounds(void)
 #define kVideoFullScreen    0x01                /* borderless, at the desktop's mode */
 #define kVideoAlways        0x02
 
-/* The main menu's picture with its logo and slide animations is put together here: at the art's own size when
-   the menu is scaled, so it is stretched as one picture (no seams), else in loadPort as in the original. */
-GWorldContainer *MenuArt(void)
-{
-    return menuArtPort.world != NULL ? &menuArtPort : &loadPort;
-}
-
-namespace {
-
-/* the menu art's rows over `r', in the art and in what was last stretched */
-bool SameAsShown(const Rect &r)
-{
-    const PixMap &art = menuArtPort.world->pix;
-    const PixMap &shown = menuShownPort.world->pix;
-    size_t bytes = (size_t)(r.right - r.left) * Pixel::kBytes;
-
-    for (int y = r.top; y < r.bottom; y++) {
-        if (memcmp(Pixel::Row(art, y) + r.left, Pixel::Row(shown, y) + r.left, bytes) != 0)
-            return false;
-    }
-    return true;
-}
-
-void KeepAsShown(const Rect &r)
-{
-    const PixMap &art = menuArtPort.world->pix;
-    const PixMap &shown = menuShownPort.world->pix;
-    size_t bytes = (size_t)(r.right - r.left) * Pixel::kBytes;
-
-    for (int y = r.top; y < r.bottom; y++)
-        memcpy(Pixel::Row(shown, y) + r.left, Pixel::Row(art, y) + r.left, bytes);
-}
-
-} // namespace
-
-/* The put-together picture over `area' -> loadPort, stretched to its scale. With `onlyChanged' it is left
-   alone when the art there (and the pixels the stretch reads around it) is as last stretched. */
-void ShowMenuArt(const Rect &area, bool onlyChanged)
-{
-    Rect shown;
-    Rect read;
-
-    if (menuArtPort.world == NULL || menuShownPort.world == NULL || loadPort.world == NULL
-            || !SectRect(&area, &menuArtPort.bounds, &shown))
-        return;
-    read = shown;
-    InsetRect(&read, -2, -2);
-    SectRect(&read, &menuArtPort.bounds, &read);
-    if (onlyChanged && SameAsShown(read))
-        return;
-    KeepAsShown(read);
-    UI::Painter(UI::Surface::Load()).Copy(UI::Surface(menuArtPort), shown, shown);
-}
-
 /* the resolution, game size, UI scale and blending the game runs at */
 static struct {
     Resolution resolution;
@@ -817,8 +751,6 @@ static void ApplyDisplay(Resolution chosen, short gameSize)
     CreateOverlayFrames();
 
     DisposeGWorldContainer(&loadPort);
-    DisposeGWorldContainer(&menuArtPort);
-    DisposeGWorldContainer(&menuShownPort);
     DisposeGWorldContainer(&statusOffPort);
     InitOffscreen();
     DisposeGWorldContainer(&buttonPort);

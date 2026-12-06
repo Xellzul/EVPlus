@@ -7,6 +7,7 @@
 
 #include <limits.h>
 #include <stdio.h>
+#include <string.h>
 
 void (*gArtGone)(const Image_t *art);
 
@@ -93,6 +94,34 @@ void DrawPicHandle(PicHandle pic, Rect *dstRect)
     ImageAsPixMap(&src, pic);
     CopyBits((BitMapPtr)&src, GetPortBitMapForCopyBits(CurrentGrafPort),
              &src.bounds, dstRect, 0, NULL);
+}
+
+#define kCopyBitsCopy 0                         /* CopyBits mode: the source's pixels as they are */
+
+void PicturePart16(PicHandle pic, const Rect &part, uint16_t *pixels)
+{
+    PixMap src;
+    PixMap dst = {};
+    Rect from;
+    Rect to;
+    int width = part.right - part.left;
+    int height = part.bottom - part.top;
+
+    if (pic == NULL || pixels == NULL || width <= 0 || height <= 0)
+        return;
+    memset(pixels, 0, (size_t)width * height * sizeof(uint16_t));
+    ImageAsPixMap(&src, pic);
+    if (!SectRect(&part, &src.bounds, &from))
+        return;
+    SetRect(&dst.bounds, 0, 0, width, height);
+    dst.pixelSize = 16;
+    dst.baseAddr = pixels;
+    dst.width = width;
+    dst.height = height;
+    dst.rowBytes = width * (int)sizeof(uint16_t);
+    to = from;
+    OffsetRect(&to, -part.left, -part.top);
+    CopyBits((BitMapPtr)&src, (BitMapPtr)&dst, &from, &to, kCopyBitsCopy, NULL);
 }
 
 /*

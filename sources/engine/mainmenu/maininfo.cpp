@@ -43,7 +43,7 @@ void MainScreenUpdate(short which)
         if (which == 2) {
             work.Copy(UI::Surface::Load(), rolloverDestRect, rolloverDestRect);
             for (i = 0; i < 3; i++) {
-                if (slidePort[i].world != NULL && slideIndex[i] < slideFrameCount[i])
+                if (slideStrip[i].Loaded() && slideIndex[i] < slideFrameCount[i])
                     work.Copy(UI::Surface::Load(), slideDestRect[i], slideDestRect[i]);
             }
         } else {
@@ -226,19 +226,18 @@ void SetupInterfaceBackground(void)
 
     pic = GetPicture(kInterfacePictID);
     if (pic != 0) {
-        interfacePicRect = MenuArt()->bounds;
+        interfacePicRect = loadPort.bounds;
         CenterPict(pic, &interfacePicRect);
         mainMenuCenter.h = (interfacePicRect.left + interfacePicRect.right) / 2;
         mainMenuCenter.v = (interfacePicRect.top + interfacePicRect.bottom) / 2;
         menuTopCorner.h = mainMenuCenter.h - kMenuHalfWidth;
         menuTopCorner.v = mainMenuCenter.v - kMenuHalfHeight;
         {
-            UI::Painter art{UI::Surface(*MenuArt())};
+            UI::Painter art{UI::Surface::Load()};
 
-            art.Fill(MenuArt()->bounds, UI::kBlack);
-            art.Picture((PicHandle)pic, interfacePicRect);
+            art.Fill(loadPort.bounds, UI::kBlack);
+            art.PictureScaled((PicHandle)pic, interfacePicRect);
         }
-        ShowMenuArt(MenuArt()->bounds);
         DrawVersion();
         QDReleaseResource((PicHandle)pic);
     }
