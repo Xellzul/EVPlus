@@ -3,7 +3,7 @@
 #include "canvas.h"
 
 
-/* a container of `bounds' whose port has no pixels and draws through its GPU target */
+/* a container of `bounds' whose port draws through its GPU target */
 void CreateTargetContainer(GWorldContainer *gwc, const Rect &bounds)
 {
     gwc->world = UI::Canvas::NewTargetPort(bounds);

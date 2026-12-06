@@ -81,7 +81,7 @@ void FillPixels16(PixMapPtr pm, uint16_t pixel)
     }
 }
 
-/* an offscreen port without pixels, as big as its bounds, for drawing through a GPU target */
+/* an offscreen port, as big as its bounds, for drawing through a GPU target */
 CGrafPtr NewPort(const Rect &bounds)
 {
     CGrafPtr port = (CGrafPtr)AllocAPointer(sizeof(CGrafPort));
@@ -89,8 +89,6 @@ CGrafPtr NewPort(const Rect &bounds)
     port->pix.bounds = bounds;
     port->pix.width = bounds.right - bounds.left;
     port->pix.height = bounds.bottom - bounds.top;
-    port->backColor = RGBColor::Grey(0xff);
-    port->offscreen = 1;
     return port;
 }
 
@@ -103,8 +101,6 @@ void DisposeGWorld(CGrafPtr port)
         return;
     if (gPortGone != NULL)
         (*gPortGone)(port);
-    if (port->offscreen != 0)
-        free(port->pixels);
     DeallocAPointer(port);
 }
 

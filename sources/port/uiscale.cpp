@@ -105,11 +105,9 @@ int Mapping::LogicalY(int device) const
 
 namespace {
 
-/* an offscreen port without pixels gets a device size; its bounds stay logical */
+/* an offscreen port gets a device size; its bounds stay logical */
 void SetDeviceSize(CGrafPtr port, int width, int height)
 {
-    if (port->offscreen == 0 || port->pixels != NULL)
-        return;
     port->pix.width = width;
     port->pix.height = height;
 }

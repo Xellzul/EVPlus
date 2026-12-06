@@ -12,8 +12,6 @@ namespace Screen {
 
 namespace {
 
-constexpr int kTargetDepth = 32;    /* a GPU target's pixels */
-
 Page page;
 bool viewFresh;                     /* composed since the last present */
 bool viewCovered;                   /* drawn over the view's place since that was last made clear */
@@ -50,10 +48,6 @@ bool MakeLayer(int width, int height)
         pix.height = old.height;
         return false;
     }
-    pix.pixelSize = kTargetDepth;
-    pix.baseAddr = NULL;
-    pix.rowBytes = 0;
-    gGamePort.depth = kTargetDepth;
     page.width = width;
     page.height = height;
     viewCovered = false;

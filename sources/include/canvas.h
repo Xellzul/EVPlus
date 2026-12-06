@@ -21,7 +21,7 @@ public:
     static bool MakeTarget(CGrafPtr port);
     /* a port gets a new black target at its size (none made: fatal) */
     static void MakeNewTarget(CGrafPtr port);
-    /* a port of logical `bounds' at the UI's device size with a new black target, without pixels */
+    /* a port of logical `bounds' at the UI's device size with a new black target */
     static CGrafPtr NewTargetPort(const Rect &bounds);
     /* a Painter still open on the port then draws nothing; a port disposed drops its own */
     static void DropTarget(CGrafPtr port);

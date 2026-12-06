@@ -106,7 +106,7 @@ Point ToOverlay(Point pt, const Rect &viewRect)
     return local;
 }
 
-/* a locked sprite-world frame over a port without pixels, drawn through its GPU target */
+/* a locked sprite-world frame over an offscreen port, drawn through its GPU target */
 static void MakeTargetFrame(SWFrameRec **frame, const Rect &bounds, short depth)
 {
     Rect r = bounds;

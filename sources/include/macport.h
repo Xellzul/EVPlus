@@ -28,19 +28,13 @@ typedef struct PixMap {
     Rect bounds;
     int32_t pixelSize;
     void *baseAddr;
-    unsigned char *ctab;
     int32_t width;
     int32_t height;
     int32_t rowBytes;
 } PixMap, *PixMapPtr;
 typedef struct CGrafPort {
-    Boolean offscreen;
-    char filler1[3];
     PixMap pix;
-    int32_t depth;
-    void *pixels;                   /* its own pixel memory; NULL when it draws through its target alone or over pixels it does not own */
-    RGBColor backColor;
-    struct PlatTarget *target;      /* the Painter's GPU canvas for this port, pix its size; NULL: its pixels */
+    struct PlatTarget *target;      /* the Painter's GPU canvas for this port, pix its size; NULL until MakeTarget */
 } CGrafPort, *CGrafPtr;
 typedef CWindowPtr WindowRef;
 
@@ -66,7 +60,7 @@ struct TextSpan {
 extern CGrafPtr CurrentGrafPort;
 /* a Point in hand: the mac passes it whole, the win port's PtInRect takes h and v */
 #define PtInRectPoint(pt, r) PtInRect((pt).h, (pt).v, r)
-extern CGrafPtr NewPort(const Rect &bounds);    /* an offscreen port without pixels, as big as its bounds */
+extern CGrafPtr NewPort(const Rect &bounds);    /* an offscreen port, as big as its bounds */
 extern int RowBytes16(int width);                /* a 16-bit row's bytes, padded to 4 */
 extern PixMapPtr NewPixels16(const Rect &bounds);
 extern void DisposePixels16(PixMapPtr pm);       /* takes NULL */
