@@ -5,10 +5,9 @@
 #include <algorithm>
 #include <vector>
 #include "macport.h"
-#include "pixel.h"
 
 #define kOpaque             255
-#define kAlphaKept          2           /* 32-bit premultiplied ARGB in and out: the alpha goes with the colour */
+#define kChannels           4           /* R G B A */
 
 #define kWeightBits         14          /* a pixel's weights add up to 1 << kWeightBits */
 #define kWeightOne          (1 << kWeightBits)
@@ -16,7 +15,7 @@
 #define kKernelReach        2.0         /* the cubic's half width, in source pixels at full size */
 #define kPixelHalf          0.5
 
-/* -- pixels: 16-bit x1r5g5b5, 24-bit R G B, 32-bit B G R x ------------------------------------------------- */
+/* -- pixels: 32-bit B G R A, premultiplied ----------------------------------------------------------------- */
 
 typedef struct Color {
     int r;
@@ -25,53 +24,17 @@ typedef struct Color {
     int a;
 } Color;
 
-static inline int Expand5(int v)
+static inline void ReadPixel(const unsigned char *p, Color *c)
 {
-    return (v << 3) | (v >> 2);         /* what GDI+ makes of a 5-bit channel */
-}
-
-static inline void ReadPixel(const unsigned char *p, int pixelSize, int alpha, Color *c)
-{
-    unsigned int v;
-
-    c->a = kOpaque;
-    switch (pixelSize) {
-    case 16:
-        v = *(const unsigned short *)p;
-        c->r = Expand5((v >> 10) & 31);
-        c->g = Expand5((v >> 5) & 31);
-        c->b = Expand5(v & 31);
-        break;
-    case 24:
-        c->r = p[0];
-        c->g = p[1];
-        c->b = p[2];
-        break;
-    default:
-        c->b = p[0];
-        c->g = p[1];
-        c->r = p[2];
-        if (alpha == kAlphaKept)
-            c->a = p[3];
-        break;
-    }
-}
-
-static inline void WritePixel(unsigned char *p, int pixelSize, int r, int g, int b)
-{
-    if (pixelSize == 16) {
-        *(unsigned short *)p = Pixel::From8(r, g, b);
-    } else {
-        p[0] = b;
-        p[1] = g;
-        p[2] = r;
-        p[3] = kOpaque;
-    }
+    c->b = p[0];
+    c->g = p[1];
+    c->r = p[2];
+    c->a = p[3];
 }
 
 static inline unsigned char *PixelAt(PixMapPtr pix, int x, int y)
 {
-    return (unsigned char *)pix->baseAddr + y * pix->rowBytes + x * (pix->pixelSize / 8);
+    return (unsigned char *)pix->baseAddr + y * pix->rowBytes + x * 4;
 }
 
 static int ClampInt(int v, int low, int high)
@@ -168,40 +131,25 @@ static void MakeAxis(Axis &axis, int count, int start, int length, int limit)
 }
 
 /* one source row (R G B A bytes from the axis' lowest pixel on) resampled across into destination columns
-   left .. right, `Channels' values each, with kRowBits fraction bits */
-template <int Channels>
+   left .. right, kChannels values each, with kRowBits fraction bits */
 static void ResampleRow(const Axis &axis, const unsigned char *line, int left, int right, short *row)
 {
     for (int x = left; x < right; x++) {
         const int *pixel = &axis.pixel[axis.start[x]];
         const int *w = &axis.weight[axis.start[x]];
-        int sum[Channels] = {};
+        int sum[kChannels] = {};
         for (int k = 0; k < axis.count[x]; k++) {
             const unsigned char *c = &line[(pixel[k] - axis.lowest) * 4];
-            for (int ch = 0; ch < Channels; ch++)
+            for (int ch = 0; ch < kChannels; ch++)
                 sum[ch] += w[k] * c[ch];
         }
-        for (int ch = 0; ch < Channels; ch++)
+        for (int ch = 0; ch < kChannels; ch++)
             *row++ = (short)((sum[ch] + (1 << (kWeightBits - kRowBits - 1))) >> (kWeightBits - kRowBits));
     }
 }
 
-/* `count' summed R G B triples (kWeightBits + kRowBits fraction bits) as 16-bit pixels */
-static void Pack16(const int *sum, int count, unsigned short *out)
-{
-    constexpr int kShift = kWeightBits + kRowBits;
-    constexpr int kHalf = 1 << (kShift - 1);
-
-    for (int x = 0; x < count; x++, sum += 3) {
-        int r = std::min(std::max((sum[0] + kHalf) >> kShift, 0), kOpaque);
-        int g = std::min(std::max((sum[1] + kHalf) >> kShift, 0), kOpaque);
-        int b = std::min(std::max((sum[2] + kHalf) >> kShift, 0), kOpaque);
-        out[x] = Pixel::From8(r, g, b);
-    }
-}
-
-/* srcRect of SRC resampled into the part of dstRect inside DST; kAlphaKept: both are 32-bit premultiplied ARGB */
-static void CopyScaled(PixMapPtr src, PixMapPtr dst, const Rect *srcRect, const Rect *dstRect, int alpha)
+/* srcRect of SRC resampled into the part of dstRect inside DST, both 32-bit premultiplied ARGB */
+static void CopyScaled(PixMapPtr src, PixMapPtr dst, const Rect *srcRect, const Rect *dstRect)
 {
     int dstWidth = dstRect->right - dstRect->left;
     int dstHeight = dstRect->bottom - dstRect->top;
@@ -220,9 +168,8 @@ static void CopyScaled(PixMapPtr src, PixMapPtr dst, const Rect *srcRect, const 
     static Axis down;
     MakeAxis(across, dstWidth, srcRect->left, srcRect->right - srcRect->left, src->width);
     MakeAxis(down, dstHeight, srcRect->top, srcRect->bottom - srcRect->top, src->height);
-    int channels = alpha ? 4 : 3;
     int span = across.highest - across.lowest + 1;
-    int rowLength = (right - left) * channels;
+    int rowLength = (right - left) * kChannels;
     int firstRow = down.highest;
     int lastRow = down.lowest;
     for (int y = top; y < bottom; y++) {
@@ -246,18 +193,14 @@ static void CopyScaled(PixMapPtr src, PixMapPtr dst, const Rect *srcRect, const 
         const unsigned char *in = PixelAt(src, across.lowest, y);
         for (int x = 0; x < span; x++) {
             Color c;
-            ReadPixel(in, src->pixelSize, alpha, &c);
+            ReadPixel(in, &c);
             line[x * 4 + 0] = c.r;
             line[x * 4 + 1] = c.g;
             line[x * 4 + 2] = c.b;
             line[x * 4 + 3] = c.a;
-            in += src->pixelSize / 8;
+            in += 4;
         }
-        short *row = &rows[(size_t)(y - firstRow) * rowLength];
-        if (alpha)
-            ResampleRow<4>(across, line.data(), left, right, row);
-        else
-            ResampleRow<3>(across, line.data(), left, right, row);
+        ResampleRow(across, line.data(), left, right, &rows[(size_t)(y - firstRow) * rowLength]);
     }
 
     /* down, a whole row at a time, into the destination */
@@ -274,23 +217,15 @@ static void CopyScaled(PixMapPtr src, PixMapPtr dst, const Rect *srcRect, const 
         }
         const int *sum = sums.data();
         unsigned char *out = PixelAt(dst, dstRect->left + left, dstRect->top + y);
-        if (!alpha && dst->pixelSize == 16) {
-            Pack16(sum, right - left, (unsigned short *)out);
-            continue;
-        }
-        for (int x = left; x < right; x++, sum += channels, out += dst->pixelSize / 8) {
-            int c[4];
-            for (int ch = 0; ch < channels; ch++)
+        for (int x = left; x < right; x++, sum += kChannels, out += 4) {
+            int c[kChannels];
+            for (int ch = 0; ch < kChannels; ch++)
                 c[ch] = ClampInt((sum[ch] + (1 << (kWeightBits + kRowBits - 1))) >> (kWeightBits + kRowBits),
                                  0, kOpaque);
-            if (alpha == kAlphaKept) {
-                out[0] = (unsigned char)c[2];
-                out[1] = (unsigned char)c[1];
-                out[2] = (unsigned char)c[0];
-                out[3] = (unsigned char)c[3];
-                continue;
-            }
-            WritePixel(out, dst->pixelSize, c[0], c[1], c[2]);
+            out[0] = (unsigned char)c[2];
+            out[1] = (unsigned char)c[1];
+            out[2] = (unsigned char)c[0];
+            out[3] = (unsigned char)c[3];
         }
     }
 }
@@ -298,5 +233,5 @@ static void CopyScaled(PixMapPtr src, PixMapPtr dst, const Rect *srcRect, const 
 /* srcRect of SRC resampled into dstRect of DST with the bicubic kernel, both 32-bit premultiplied ARGB */
 void BlitScaleArgb(PixMapPtr src, PixMapPtr dst, const Rect *srcRect, const Rect *dstRect)
 {
-    CopyScaled(src, dst, srcRect, dstRect, kAlphaKept);
+    CopyScaled(src, dst, srcRect, dstRect);
 }
