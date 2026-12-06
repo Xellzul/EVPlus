@@ -95,7 +95,7 @@ CGrafPtr NewPort(const Rect &bounds)
 void (*gPortGone)(CGrafPtr port);
 
 // FUNCTION: EVNOVA 0x004bba00
-void DisposeGWorld(CGrafPtr port)
+void DisposePort(CGrafPtr port)
 {
     if (port == NULL)
         return;

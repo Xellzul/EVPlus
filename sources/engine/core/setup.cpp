@@ -467,8 +467,8 @@ void Bye(void)
     SWDisposeSpriteWorld(&gSpriteWorld);
 
     ByeLog("disposing offscreen buffers");
-    DisposeGWorldContainer(&loadPort);
-    DisposeGWorldContainer(&statusOffPort);
+    DisposeTargetContainer(&loadPort);
+    DisposeTargetContainer(&statusOffPort);
 
     ByeLog("disposing array pointers");
     DeallocAPointer(shipData);
@@ -750,10 +750,10 @@ static void ApplyDisplay(Resolution chosen, short gameSize)
     SWDisposeFrame(&floatingEscortMenuFrame);
     CreateOverlayFrames();
 
-    DisposeGWorldContainer(&loadPort);
-    DisposeGWorldContainer(&statusOffPort);
+    DisposeTargetContainer(&loadPort);
+    DisposeTargetContainer(&statusOffPort);
     InitOffscreen();
-    DisposeGWorldContainer(&buttonPort);
+    DisposeTargetContainer(&buttonPort);
     CreateButtonPort();
     /* what the GPU kept for the sizes and ports before */
     UI::Canvas::Release();

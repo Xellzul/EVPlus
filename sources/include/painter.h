@@ -47,7 +47,7 @@ struct TextSpec {
 /* something drawn on or copied from (screen, offscreen port, dialog, sprite frame); it does not own it */
 class Surface {
 public:
-    explicit Surface(const GWorldContainer &world);
+    explicit Surface(const TargetContainer &container);
     explicit Surface(SWFrameRec *frame);
 
     static Surface Screen();                /* the game window */

@@ -597,12 +597,12 @@ int32_t PopUp::SelectFromMenu()
     if (menu.top + fitV < portRect->top || menu.bottom + fitV > portRect->bottom)
         fitV = 0;
     OffsetRect(&menu, fitH, fitV);
-    GWorldContainer gw;
-    gw.world = NewPort(menu);
-    gw.bounds = menu;
-    UI::ScaleUIPort(gw.world);
+    TargetContainer menuPort;
+    menuPort.port = NewPort(menu);
+    menuPort.bounds = menu;
+    UI::ScaleUIPort(menuPort.port);
     if (count > 0)
-        UI::Canvas::MakeNewTarget(gw.world);
+        UI::Canvas::MakeNewTarget(menuPort.port);
     short lastH = -1;
     short lastV = -1;
     do {
@@ -619,8 +619,8 @@ int32_t PopUp::SelectFromMenu()
                 scroll = maxScroll;
             lastH = lastV = -1;
         }
-        /* the rows as the menu is shown: its world lies at the menu's place on the screen */
-        pt = PortMouse(gw.world->pix, menu.left, menu.top);
+        /* the rows as the menu is shown: its port lies at the menu's place on the screen */
+        pt = PortMouse(menuPort.port->pix, menu.left, menu.top);
         if (pt.h != lastH || pt.v != lastV) {
             if (PtInRect(pt.h, pt.v, &menu))
                 result = (pt.v - (menu.top - scroll)) / kPopUpRowHeight + 1;
@@ -629,10 +629,10 @@ int32_t PopUp::SelectFromMenu()
             if (count > 0) {
                 /* the menu's painter ends before the copy reads its target */
                 {
-                    UI::Painter painter{ UI::Surface(gw) };
+                    UI::Painter painter{ UI::Surface(menuPort) };
                     DrawPopUpMenu(painter, dlg->items->colours, entries, menu, scroll, result);
                 }
-                UI::Painter(UI::Surface::Screen()).Copy(UI::Surface(gw), menu, menu);
+                UI::Painter(UI::Surface::Screen()).Copy(UI::Surface(menuPort), menu, menu);
             }
             ScreenEndScene();
             lastV = pt.v;
@@ -642,7 +642,7 @@ int32_t PopUp::SelectFromMenu()
         Screen::Idle();
         KeyboardKbhit();
     } while (MouseReadButtons() != 0);
-    DisposeGWorldContainer(&gw);
+    DisposeTargetContainer(&menuPort);
     dlg->needsUpdate = 1;
     RedrawDialogs(1);
     ScreenEndScene();

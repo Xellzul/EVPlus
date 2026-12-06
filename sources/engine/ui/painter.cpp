@@ -81,7 +81,7 @@ void NotDrawn()
 
 /* -- Surface -- */
 
-Surface::Surface(const GWorldContainer &world) : port(world.world) {}
+Surface::Surface(const TargetContainer &container) : port(container.port) {}
 
 Surface::Surface(SWFrameRec *frame) : port(frame != nullptr ? frame->framePort : nullptr) {}
 

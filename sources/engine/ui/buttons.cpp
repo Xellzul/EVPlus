@@ -25,7 +25,7 @@ enum { kMissionInfoDoneButton, kMissionInfoAbortButton };
 enum { kHaggleYesButton, kHaggleNoButton };
 
 /* the button object's globals; this file ends that object (the .CRT hook) */
-GWorldContainer buttonPort;
+TargetContainer buttonPort;
 RGBColor buttonColor[3];
 unsigned char buttonLabel[kButtonLabelCount][256];
 unsigned char missionButtonLabel[kMissionButtonLabelCount][256];
@@ -294,8 +294,8 @@ void CreateButtonPort(void)
 // MAC: _DisposeButtons i386 0x00025e67 ppc 0x0002a55c
 void DisposeButtons(void)
 {
-    if (buttonPort.world != 0)
-        DisposeGWorldContainer(&buttonPort);
+    if (buttonPort.port != 0)
+        DisposeTargetContainer(&buttonPort);
     UI::Canvas::FlushAll();             /* draws waiting may show the pieces */
     for (ButtonPiece &piece : buttonPieces) {
         PlatImageDestroy(piece.image);

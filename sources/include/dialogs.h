@@ -125,7 +125,7 @@ extern Boolean boughtMap;
 extern RGBColor buttonColor[3];
 extern short buttonFontID;
 extern short buttonFontSize;
-extern GWorldContainer buttonPort;
+extern TargetContainer buttonPort;
 extern Boolean canBuy;
 extern Boolean canRefuseMission;
 extern Boolean canScrollTextDown;

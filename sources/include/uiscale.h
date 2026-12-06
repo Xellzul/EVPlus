@@ -97,7 +97,7 @@ private:
     short screenWidth;
     short screenHeight;
     Rect windowBounds;
-    CGrafPtr loadWorld;
+    CGrafPtr savedLoadPort;
     Rect loadBounds;
     Rect loadPixBounds;
 };

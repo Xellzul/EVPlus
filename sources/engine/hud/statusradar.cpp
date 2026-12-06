@@ -70,7 +70,7 @@ Radar::Radar(UI::Painter &load, Boolean iff, Boolean density) : load(load), iff(
     OffsetRect(&box, GetCWindowPortRect(gWind)->right - kStatusBarWidth, 0);
     cx = (box.left + box.right) * 0.5;
     cy = (box.top + box.bottom) * 0.5;
-    UI::Mapping map(loadPort.world->pix);
+    UI::Mapping map(loadPort.port->pix);
     device = map.DeviceRect(box);
     dcx = map.X(cx);
     dcy = map.Y(cy);

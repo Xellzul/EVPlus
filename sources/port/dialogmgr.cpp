@@ -84,7 +84,7 @@ DialogPtr NewDialogFromLayout(const DialogLayout &layout, DialogUpdateProc updat
     dlg->portRect.bottom = dlg->bounds.bottom;
     dlg->portRect.right = dlg->bounds.right;
     OffsetRect(&dlg->portRect, -dlg->bounds.left, -dlg->bounds.top);
-    CreateTargetContainer((GWorldContainer *)dlg, dlg->portRect);
+    CreateTargetContainer((TargetContainer *)dlg, dlg->portRect);
     UI::Painter(UI::Surface::Dialog(dlg)).Fill(dlg->portRect, dlg->items->colours.paper);
     gDialogStack.push_back(dlg);
     gCurDialog = dlg;
@@ -187,7 +187,7 @@ void DisposeDialog(DialogPtr dlg)
     gDialogStack.erase(it);
     delete dlg->items;
     dlg->items = NULL;
-    DisposeGWorldContainer((GWorldContainer *)dlg);
+    DisposeTargetContainer((TargetContainer *)dlg);
     DeallocAPointer(dlg);
     gCurDialog = gDialogStack.empty() ? NULL : gDialogStack.back();
     if (gCurDialog != NULL && gCurDialog->inputGuardMs != 0)
@@ -692,7 +692,7 @@ void SetControlTextKeepSelection(ControlPtr ctl, const char *text)
     ctl->value = caret;
 }
 
-/* a dialog's world, as it is drawn now, onto the screen at the dialog's place */
+/* a dialog's port, as it is drawn now, onto the screen at the dialog's place */
 static void ShowDialogOnScreen(DialogPtr dlg)
 {
     UI::Painter(UI::Surface::Screen()).Copy(UI::Surface::Dialog(dlg), dlg->portRect, dlg->bounds);
@@ -829,8 +829,8 @@ void SizeDialogWindow(DialogPtr dlg, short width, short height, char update)
     dlg->port->pix.bounds.bottom = dlg->port->pix.bounds.top + height;
     dlg->port->pix.width = width;
     dlg->port->pix.height = height;
-    dlg->gwBounds.right = dlg->gwBounds.left + width;
-    dlg->gwBounds.bottom = dlg->gwBounds.top + height;
+    dlg->portBounds.right = dlg->portBounds.left + width;
+    dlg->portBounds.bottom = dlg->portBounds.top + height;
     UI::ScaleUIPort(dlg->port);
     UI::Canvas::MakeNewTarget(dlg->port);
     if (update)

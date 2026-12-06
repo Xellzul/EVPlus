@@ -193,7 +193,7 @@ Boolean SWDisposeFrame(SWFrameRec **oldFramePP)
                unless it shares them */
             if (oldFrameP->framePort != 0) {
                 if (!oldFrameP->sharesPixels)
-                    DisposeGWorld(oldFrameP->framePort);
+                    DisposePort(oldFrameP->framePort);
                 oldFrameP->framePort = 0;
             } else if (!oldFrameP->sharesPixels) {
                 DisposePixels16(oldFrameP->framePixels);

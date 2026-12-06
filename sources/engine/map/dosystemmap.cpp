@@ -126,7 +126,7 @@ void MapDialog::Run()
     short itemType;
     Handle item;
     GetDialogItem(mapDialog, kMapPictItem, &itemType, &item, &box);
-    view = MapView(box, loadPort.world->pix, mapZoom);
+    view = MapView(box, loadPort.port->pix, mapZoom);
     SetScroll(mapScroll.h, mapScroll.v);
     RevealGateDestinations();
     BuildBorders();
@@ -245,7 +245,7 @@ void MapDialog::Zoom(bool out)
     InvalDialogItem(mapDialog, kMapZoomOutItem);
     InvalDialogItem(mapDialog, kMapZoomInItem);
     InvalDialogItem(mapDialog, kMapRouteItem);
-    view = MapView(box, loadPort.world->pix, mapZoom);
+    view = MapView(box, loadPort.port->pix, mapZoom);
     view.SetScroll(scrollH, scrollV);
     BuildBorders();
 }

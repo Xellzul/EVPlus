@@ -228,17 +228,17 @@ MenuScale::MenuScale() : switched(false)
     screenWidth = gScreenWidth;
     screenHeight = gScreenHeight;
     windowBounds = gGamePort.pix.bounds;
-    loadWorld = loadPort.world;
+    savedLoadPort = loadPort.port;
     gScale = gMenuScale;
     gScreenWidth = gMenuWidth;
     gScreenHeight = gMenuHeight;
     gMenuActive = true;
     SetLogicalSize(gGamePort.pix.bounds, gMenuWidth, gMenuHeight);
-    if (loadWorld != NULL) {
+    if (savedLoadPort != NULL) {
         loadBounds = loadPort.bounds;
-        loadPixBounds = loadWorld->pix.bounds;
+        loadPixBounds = savedLoadPort->pix.bounds;
         SetLogicalSize(loadPort.bounds, gMenuWidth, gMenuHeight);
-        SetLogicalSize(loadWorld->pix.bounds, gMenuWidth, gMenuHeight);
+        SetLogicalSize(savedLoadPort->pix.bounds, gMenuWidth, gMenuHeight);
     }
 }
 
@@ -251,9 +251,9 @@ MenuScale::~MenuScale()
     gScreenHeight = screenHeight;
     gMenuActive = false;
     gGamePort.pix.bounds = windowBounds;
-    if (loadWorld != NULL && loadPort.world == loadWorld) {
+    if (savedLoadPort != NULL && loadPort.port == savedLoadPort) {
         loadPort.bounds = loadBounds;
-        loadWorld->pix.bounds = loadPixBounds;
+        savedLoadPort->pix.bounds = loadPixBounds;
     }
 }
 

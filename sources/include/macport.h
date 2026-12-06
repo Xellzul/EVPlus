@@ -38,10 +38,10 @@ typedef struct CGrafPort {
 } CGrafPort, *CGrafPtr;
 typedef CWindowPtr WindowRef;
 
-typedef struct GWorldContainer {
-    CGrafPtr world;
+typedef struct TargetContainer {
+    CGrafPtr port;
     Rect bounds;
-} GWorldContainer;
+} TargetContainer;
 
 extern void GetIndString(unsigned char *str, int strListID, int index);
 extern void nv_UpdateDialogWindow(int all);
@@ -67,7 +67,7 @@ extern void DisposePixels16(PixMapPtr pm);       /* takes NULL */
 extern void FillPixels16(PixMapPtr pm, uint16_t pixel);
 extern void QDGetCIconBounds(Image_t *icon, Rect *r);
 extern void (*gArtGone)(const Image_t *art);     /* set: told of each picture, icon and pattern released */
-extern void (*gPortGone)(CGrafPtr port);         /* set: told of each port disposed (DisposeGWorld) */
+extern void (*gPortGone)(CGrafPtr port);         /* set: told of each port disposed (DisposePort) */
 
 /* the bicubic stretch on 32-bit premultiplied ARGB pixel maps, the alpha stretched with the colour */
 extern void BlitScaleArgb(PixMapPtr src, PixMapPtr dst, const Rect *srcRect, const Rect *dstRect);
@@ -223,7 +223,7 @@ typedef struct ScrollRec {
 class DialogItems;                          /* dialogitems.h */
 typedef struct DialogRecord {
     CGrafPtr port;
-    Rect gwBounds;
+    Rect portBounds;
     Rect bounds;
     Rect portRect;
     int32_t itemCount;
@@ -408,7 +408,7 @@ extern Boolean StillDown(void);
 extern void SysBeep(short duration);
 extern void NumToString(int32_t value, unsigned char *str);
 extern void QDGetPictureBounds(PicHandle pic, Rect *r);
-extern void DisposeGWorld(CGrafPtr port);
+extern void DisposePort(CGrafPtr port);
 extern void DebugStr(const char *message);
 extern void GetMenuItemText(ControlPtr ctl, int index, unsigned char *text);
 extern void GetMenuItemCText(ControlPtr ctl, int index, char *text);
@@ -520,7 +520,7 @@ extern void TECalText(TEHandle hTE, const TextLayout::Font &font, const PixMap &
 extern void TEPinScroll(int dh, int dv, TEHandle hTE);
 extern void TEDispose(TEHandle hTE);
 extern CWindowPtr gWind;
-extern GWorldContainer loadPort;
+extern TargetContainer loadPort;
 
 extern char *GetPixBaseAddr(PixMapPtr pm);
 extern short GetPixRowBytes(PixMapPtr pm);
