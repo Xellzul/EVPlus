@@ -970,7 +970,8 @@ void DamageShip(ShipObj *ship, FloatPoint *from, short impact, short armorDmg,
                     DisplayComm((PStrChar *)msg, kCommFrames);
                     QuickMissionFailure(ship->specialMission);
                 }
-                currentMissions[ship->specialMission].specialShipsDisabled++;
+                if (ship->specialMission != -1)                 /* still linked unless the failure aborted it */
+                    currentMissions[ship->specialMission].specialShipsDisabled++;
             }
         }
         if (ship->parentShip == 0 && ship->specialMission == -1) {

@@ -751,9 +751,11 @@ void HandleShipDisplay(ShipObj *ship)
                             }
                         }
                     }
-                    currentMissions[ship->specialMission].specialShipsKilled++;
-                    if (currentMissions[ship->specialMission].shipCount > 0)
-                        currentMissions[ship->specialMission].shipCount--;
+                    if (ship->specialMission != -1) {           /* still linked unless the failure aborted it */
+                        currentMissions[ship->specialMission].specialShipsKilled++;
+                        if (currentMissions[ship->specialMission].shipCount > 0)
+                            currentMissions[ship->specialMission].shipCount--;
+                    }
                 }
                 if (ship->parentShip == 0 && ship->aiType == kAIEscort && ship->specialMission == -1
                         && AIIsTrader(shipClass[ship->type].inherentAI)) {
