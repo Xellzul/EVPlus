@@ -1,4 +1,4 @@
-/* swcreatepixelmaskfromgworld.cpp -- SWCreatePixelMaskFromGWorld (win 0x00479250, donor SpriteWorldUtils.c line 930). Notes: Research/notes/swcreatepixelmaskfromgworld.md */
+/* swcreatepixelmaskfrompixels.cpp -- SWCreatePixelMaskFromPixels (win 0x00479250, donor SpriteWorldUtils.c line 930). Notes: Research/notes/swcreatepixelmaskfrompixels.md */
 /* The win exe has a four-byte stub here (`or eax,-1 / ret'), so a PICT sprite whose
    mask ID is its own picture failed to load. This is the mac's 16-bit path
    (_SWCreateMaskAndFixImage, reached because the default transparent colour is white):
@@ -14,7 +14,7 @@ RGBColor gSWTransparentColor = {0xff, 0xff, 0xff};  /* white */
 
 // FUNCTION: EVNOVA 0x00479250
 // MAC: _SWCreatePixelMaskFromGWorld i386 0x000a875d ppc 0x000b36b8
-short SWCreatePixelMaskFromGWorld(PixMapPtr pictureGWorld, PixMapPtr maskGWorld,
+short SWCreatePixelMaskFromPixels(PixMapPtr pictureP, PixMapPtr maskP,
                                   Rect *rectP)
 {
     PixMapPtr pictPix;
@@ -28,15 +28,15 @@ short SWCreatePixelMaskFromGWorld(PixMapPtr pictureGWorld, PixMapPtr maskGWorld,
     unsigned short *dst;
     unsigned short *mask;
 
-    pictPix = pictureGWorld;
-    maskPix = maskGWorld;
+    pictPix = pictureP;
+    maskPix = maskP;
     if (GetPixDepth(pictPix) != 16 || GetPixDepth(maskPix) != 16)
         return -1;
     if (GetPixRowBytes(pictPix) != GetPixRowBytes(maskPix))
         return -1;
 
     if (rectP == NULL)
-        rectP = &pictureGWorld->bounds;
+        rectP = &pictureP->bounds;
     width = rectP->right - rectP->left;
     height = rectP->bottom - rectP->top;
 

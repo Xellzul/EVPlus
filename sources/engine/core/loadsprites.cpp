@@ -44,13 +44,13 @@ static short CicnSpriteToRLE(SpriteRec *sprite)
     for (int i = 0; i < sprite->numFrames; i++) {
         SWFrameRec *frame = sprite->frameArray[i];
 
-        if (frame->sharesGWorld)
+        if (frame->sharesPixels)
             continue;
-        DisposePixels16(frame->framePixHndl);
-        DisposePixels16(frame->maskPixHndl);
-        frame->framePixHndl = NULL;
+        DisposePixels16(frame->framePixels);
+        DisposePixels16(frame->maskPixels);
+        frame->framePixels = NULL;
         frame->frameBaseAddr = NULL;
-        frame->maskPixHndl = NULL;
+        frame->maskPixels = NULL;
         frame->maskBaseAddr = NULL;
     }
     return err;
@@ -683,15 +683,15 @@ short ConvertSpriteToRLE(SpriteRec *set)
     PixMapPtr sheet;
     PixMapPtr mask;
 
-    sheet = set->frameArray[0]->framePixHndl;
-    mask = set->frameArray[0]->maskPixHndl;
+    sheet = set->frameArray[0]->framePixels;
+    mask = set->frameArray[0]->maskPixels;
     result = SWCreateRLEData(set, 0);
     DisposePixels16(sheet);
     DisposePixels16(mask);
     for (i = 0; i < set->maxFrames; i++) {
-        set->frameArray[i]->framePixHndl = NULL;
+        set->frameArray[i]->framePixels = NULL;
         set->frameArray[i]->frameBaseAddr = NULL;
-        set->frameArray[i]->maskPixHndl = NULL;
+        set->frameArray[i]->maskPixels = NULL;
         set->frameArray[i]->maskBaseAddr = NULL;
     }
     if (result != 0)

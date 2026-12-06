@@ -69,7 +69,7 @@ short SWCreateRLEData(SpritePtr srcSpriteP, short requestedDepth)
             srcFrameP = srcSpriteP->frameArray[frame];
             rectP = &srcFrameP->frameRect;
 
-            if (srcFrameP->maskPixHndl == NULL) {
+            if (srcFrameP->maskPixels == NULL) {
                 err = kWrongMaskErr;
                 break;
             }

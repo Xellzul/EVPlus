@@ -7,7 +7,7 @@
 // FUNCTION: EVNOVA 0x00476400
 // MAC: _SWCreateFrame i386 0x000ad556 ppc 0x000b8a00
 void SWCreateFrame(SWFrameRec **newFrameP, Rect *frameRect,
-                   short depth, unsigned char createGWorld)
+                   short depth, unsigned char createPixels)
 {
     SWFrameRec *tempFrameP;
     int32_t numScanLines;
@@ -34,22 +34,22 @@ void SWCreateFrame(SWFrameRec **newFrameP, Rect *frameRect,
     tempFrameP->usesCollisionInset = 0;
     tempFrameP->rleDataH = 0;
 
-    /* createGWorld: the frame gets 16-bit pixels of its own (no port) */
-    if (createGWorld) {
+    /* createPixels: the frame gets 16-bit pixels of its own (no port) */
+    if (createPixels) {
         if (depth != 16)
             Fatal("sprite pixels are 16-bit, not %d", depth);
         tempFrameP->framePort = 0;
-        tempFrameP->framePixHndl = NewPixels16(*frameRect);
+        tempFrameP->framePixels = NewPixels16(*frameRect);
 
         SWInitializeFrame(tempFrameP);
     } else {
         tempFrameP->framePort = 0;
-        tempFrameP->framePixHndl = 0;
+        tempFrameP->framePixels = 0;
     }
 
     tempFrameP->hotSpotH = 0;
     tempFrameP->hotSpotV = 0;
-    tempFrameP->sharesGWorld = 0;
+    tempFrameP->sharesPixels = 0;
     tempFrameP->isFrameLocked = 0;
 
     tempFrameP->rleDataH = 0;
@@ -88,17 +88,17 @@ short SWCreateFrameFromCicnResource(SpriteWorldRec *destSpriteWorld,
         }
 
         SWCreateFrame(&tempFrameP, &frameRect,
-                destSpriteWorld->pixelDepth, kCreateGWorld);
+                destSpriteWorld->pixelDepth, kCreatePixels);
 
-        FillPixels16(tempFrameP->framePixHndl, kWhite555);
-        Picture16(cIconH, frameRect, (uint16_t *)tempFrameP->framePixHndl->baseAddr,
-                  tempFrameP->framePixHndl->rowBytes, true);
+        FillPixels16(tempFrameP->framePixels, kWhite555);
+        Picture16(cIconH, frameRect, (uint16_t *)tempFrameP->framePixels->baseAddr,
+                  tempFrameP->framePixels->rowBytes, true);
 
         if ((maskType & kPixelMask) != 0) {
-            SWCreateGWorldFromCIconMask(destSpriteWorld,
-                    &tempFrameP->maskPixHndl, cIconH);
+            SWCreatePixelsFromCIconMask(destSpriteWorld,
+                    &tempFrameP->maskPixels, cIconH);
 
-            SWFixImageGWorld(tempFrameP->framePixHndl, tempFrameP->maskPixHndl,
+            SWFixImagePixels(tempFrameP->framePixels, tempFrameP->maskPixels,
                     0);
         }
 
@@ -116,32 +116,32 @@ short SWCreateFrameFromCicnResource(SpriteWorldRec *destSpriteWorld,
 
 // FUNCTION: EVNOVA 0x004769f0
 // MAC: _SWCreateFrameFromGWorldAndRectPartial i386 0x000ad7f1 ppc 0x000b8cc4
-void SWCreateFrameFromGWorldAndRectPartial(SWFrameRec **newFrameP,
-        PixMapPtr pictGWorld, PixMapPtr maskGWorld, Rect *frameRect, unsigned char maskType)
+void SWCreateFrameFromPixelsAndRectPartial(SWFrameRec **newFrameP,
+        PixMapPtr pictPix, PixMapPtr maskPix, Rect *frameRect, unsigned char maskType)
 {
     short depth;
     int32_t numScanLines;
     SWFrameRec *tempFrameP;
     Rect *destRectP;
 
-    if (pictGWorld == 0)
+    if (pictPix == 0)
         SWAssertFail("SpriteFrame.c", 631);
     if (!(frameRect->top >= 0 && frameRect->left >= 0 &&
             frameRect->right > frameRect->left && frameRect->bottom > frameRect->top))
         SWAssertFail("SpriteFrame.c", 633);
 
     numScanLines = frameRect->bottom - frameRect->top;
-    depth = GetPixDepth(pictGWorld);
+    depth = GetPixDepth(pictPix);
 
     tempFrameP = (SWFrameRec *)AllocAPointer(sizeof(SWFrameRec) + sizeof(uint32_t) * (numScanLines + 1));
 
-    tempFrameP->framePixHndl = pictGWorld;
+    tempFrameP->framePixels = pictPix;
     tempFrameP->frameDepth = depth;
 
     if ((maskType & kPixelMask) != 0) {
-        if (maskGWorld == 0)
+        if (maskPix == 0)
             SWAssertFail("SpriteFrame.c", 654);
-        tempFrameP->maskPixHndl = maskGWorld;
+        tempFrameP->maskPixels = maskPix;
     }
 
     destRectP = &tempFrameP->frameRect;
@@ -149,7 +149,7 @@ void SWCreateFrameFromGWorldAndRectPartial(SWFrameRec **newFrameP,
     destRectP->left = frameRect->left;
     destRectP->bottom = frameRect->bottom;
     destRectP->right = frameRect->right;
-    tempFrameP->sharesGWorld = 1;
+    tempFrameP->sharesPixels = 1;
     tempFrameP->numScanLines = numScanLines;
 
     tempFrameP->useCount = 0;
@@ -189,20 +189,20 @@ Boolean SWDisposeFrame(SWFrameRec **oldFramePP)
             if (gSWFrameGone != 0)
                 (*gSWFrameGone)(oldFrameP);
 
-            /* a frame frees its port (framePixHndl is the port's) or else its own pixels, and its mask,
+            /* a frame frees its port (framePixels is the port's) or else its own pixels, and its mask,
                unless it shares them */
             if (oldFrameP->framePort != 0) {
-                if (!oldFrameP->sharesGWorld)
+                if (!oldFrameP->sharesPixels)
                     DisposeGWorld(oldFrameP->framePort);
                 oldFrameP->framePort = 0;
-            } else if (!oldFrameP->sharesGWorld) {
-                DisposePixels16(oldFrameP->framePixHndl);
+            } else if (!oldFrameP->sharesPixels) {
+                DisposePixels16(oldFrameP->framePixels);
             }
-            oldFrameP->framePixHndl = 0;
+            oldFrameP->framePixels = 0;
 
-            if (!oldFrameP->sharesGWorld)
-                DisposePixels16(oldFrameP->maskPixHndl);
-            oldFrameP->maskPixHndl = 0;
+            if (!oldFrameP->sharesPixels)
+                DisposePixels16(oldFrameP->maskPixels);
+            oldFrameP->maskPixels = 0;
 
             DeallocAPointer(oldFrameP);
             *oldFramePP = 0;
@@ -223,16 +223,16 @@ void SWInitializeFrame(SWFrameRec *tempFrameP)
 
     if (tempFrameP == NULL)
         SW_ASSERT_FAIL("SpriteFrame.c", 920, 891);
-    if (tempFrameP->framePixHndl == NULL) {
+    if (tempFrameP->framePixels == NULL) {
         if (tempFrameP->framePort != NULL)
-            tempFrameP->framePixHndl = GetCWindowPixMap(tempFrameP->framePort);
+            tempFrameP->framePixels = GetCWindowPixMap(tempFrameP->framePort);
     }
-    if (tempFrameP->framePixHndl == NULL)
+    if (tempFrameP->framePixels == NULL)
         SW_ASSERT_FAIL("SpriteFrame.c", 928, 899);
     if (tempFrameP->frameDepth == 0)
         SW_ASSERT_FAIL("SpriteFrame.c", 929, 900);
 
-    pixmap = tempFrameP->framePixHndl;
+    pixmap = tempFrameP->framePixels;
     depth = tempFrameP->frameDepth;
 
     tempFrameP->frameRowBytes = GetPixRowBytes(pixmap);
@@ -263,8 +263,8 @@ void SWLockFrame(SWFrameRec *srcFrameP)
     if (!srcFrameP->isFrameLocked) {
         srcFrameP->isFrameLocked = 1;
 
-        if (srcFrameP->framePixHndl != 0) {
-            pixMapH = srcFrameP->framePixHndl;
+        if (srcFrameP->framePixels != 0) {
+            pixMapH = srcFrameP->framePixels;
 
             srcFrameP->frameBaseAddr = GetPixBaseAddr(pixMapH);
             srcFrameP->frameRowBytes = GetPixRowBytes(pixMapH);
@@ -272,8 +272,8 @@ void SWLockFrame(SWFrameRec *srcFrameP)
 
         }
 
-        if (srcFrameP->maskPixHndl != 0) {
-            pixMapH = srcFrameP->maskPixHndl;
+        if (srcFrameP->maskPixels != 0) {
+            pixMapH = srcFrameP->maskPixels;
 
             srcFrameP->maskBaseAddr = GetPixBaseAddr(pixMapH);
         }

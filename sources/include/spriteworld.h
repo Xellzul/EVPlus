@@ -8,7 +8,7 @@
 /* a frame's mask kinds: an enum (an int) on mac, a byte on the win port */
 typedef unsigned char MaskType;
 #define kPixelMask              1
-#define kCreateGWorld           1
+#define kCreatePixels           1
 #define kWrongDepthErr          105
 #define kWrongMaskErr           106
 #define kOutOfRangeErr          107
@@ -38,13 +38,13 @@ extern void SWCollideSpriteLayer(SpriteWorldRec *spriteWorldP, SpriteLayerRec *s
 
 /* --- frames --- */
 extern void SWCreateFrame(SWFrameRec **newFrameP, Rect *frameRect,
-        short depth, unsigned char createGWorld);        /* 0x00476400 */
+        short depth, unsigned char createPixels);        /* 0x00476400 */
 extern Boolean SWDisposeFrame(SWFrameRec **oldFramePP);     /* 0x00476bd0 */
 extern void SWInitializeFrame(SWFrameRec *tempFrameP);   /* 0x00476d10 */
 extern void SWLockFrame(SWFrameRec *srcFrameP);          /* 0x00476e10 */
 extern void SWUnlockFrame(SWFrameRec *srcFrameP);        /* 0x00476f10 */
-extern void SWInvertGWorld(PixMapPtr gWorldP);           /* 0x004791b0 */
-extern void SWInvertRect(PixMapPtr gWorldP, Rect *rectP); /* 0x004791d0 */
+extern void SWInvertPixels(PixMapPtr pixP);                  /* 0x004791b0 */
+extern void SWInvertPixelsRect(PixMapPtr pixP, Rect *rectP); /* 0x004791d0 */
 
 /* --- sprites --- */
 extern short SWCloneSprite(SpritePtr cloneSpriteP, SpritePtr *newSpriteP,
@@ -154,28 +154,28 @@ extern void ShipCollisionHandler(SpriteRec *shipSpr, SpriteRec *otherSpr,
 extern void AsteroidCollisionHandler(SpriteRec *roidSpr, SpriteRec *otherSpr,
                                      Rect *sectRect);    /* 0x00436f70 */
 
-extern short SWCreateGWorldFromPictResource(SpriteWorldPtr destSpriteWorld,
-                                    PixMapPtr *pictGWorldP, short pictResID); /* 0x00478f30 */
-extern void SWCreateGWorldFromPict(SpriteWorldPtr destSpriteWorld,
-                                    PixMapPtr *pictGWorldP,
+extern short SWCreatePixelsFromPictResource(SpriteWorldPtr destSpriteWorld,
+                                    PixMapPtr *pictPixP, short pictResID); /* 0x00478f30 */
+extern void SWCreatePixelsFromPict(SpriteWorldPtr destSpriteWorld,
+                                    PixMapPtr *pictPixP,
                                     void *pictH);        /* 0x00478fa0 */
 struct Image_t;
-extern void SWCreateGWorldFromCIconMask(SpriteWorldPtr destSpriteWorld,
-                                    PixMapPtr *maskGWorldP,
+extern void SWCreatePixelsFromCIconMask(SpriteWorldPtr destSpriteWorld,
+                                    PixMapPtr *maskPixP,
                                     struct Image_t *cIconH); /* 0x00479070 */
-extern short SWCreatePixelMaskFromGWorld(PixMapPtr pictureGWorld,
-                                    PixMapPtr maskGWorld, Rect *rectP); /* 0x00479250 */
-extern void SWCreateFrameFromGWorldAndRectPartial(SWFrameRec **newFrameP,
-                                    PixMapPtr pictGWorldP, PixMapPtr maskGWorldP,
+extern short SWCreatePixelMaskFromPixels(PixMapPtr pictureP,
+                                    PixMapPtr maskP, Rect *rectP); /* 0x00479250 */
+extern void SWCreateFrameFromPixelsAndRectPartial(SWFrameRec **newFrameP,
+                                    PixMapPtr pictPix, PixMapPtr maskPix,
                                     Rect *frameRect, MaskType maskType);   /* 0x004769f0 */
 
 extern void SWCloseSprite(SpritePtr deadSpriteP);        /* 0x004754a0 */
-extern short SWFixImageGWorld(PixMapPtr pictureGWorld, PixMapPtr maskGWorld,
+extern short SWFixImagePixels(PixMapPtr pictureP, PixMapPtr maskP,
                               Rect *rectP);              /* 0x00479260 */
 
 
 /* the mac SpriteWorld's transparent colour (white) and 16-bit alpha-free colour mask,
-   used by SWCreatePixelMaskFromGWorld */
+   used by SWCreatePixelMaskFromPixels */
 extern RGBColor gSWTransparentColor;
 #define kAlphaMask16    0x7FFF
 

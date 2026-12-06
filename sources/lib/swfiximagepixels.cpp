@@ -1,4 +1,4 @@
-/* swfiximagegworld.cpp -- SWFixImageGWorld (win 0x00479260, SpriteWorldUtils.c line 1212, donor SpriteWorldUtils.c line 1099). Notes: Research/notes/swfiximagegworld.md */
+/* swfiximagepixels.cpp -- SWFixImagePixels (win 0x00479260, SpriteWorldUtils.c line 1212, donor SpriteWorldUtils.c line 1099). Notes: Research/notes/swfiximagepixels.md */
 /* kClear is all-ones (-1) and kSolid zero, one constant each: the exe stores 0xffff and
    0xffffffff and the truncation does the rest. */
 #include "spriteworld.h"
@@ -11,7 +11,7 @@
 
 // FUNCTION: EVNOVA 0x00479260
 // MAC: _SWFixImageGWorld i386 0x000a820c ppc 0x000b3028
-short SWFixImageGWorld(PixMapPtr pictureGWorld, PixMapPtr maskGWorld, Rect *rectP)
+short SWFixImagePixels(PixMapPtr pictureP, PixMapPtr maskP, Rect *rectP)
 {
     char *baseAddr;
     char *maskAddr;
@@ -23,14 +23,14 @@ short SWFixImageGWorld(PixMapPtr pictureGWorld, PixMapPtr maskGWorld, Rect *rect
     PixMapPtr maskPix;
     short err = noErr;
 
-    pictPix = pictureGWorld;
-    maskPix = maskGWorld;
+    pictPix = pictureP;
+    maskPix = maskP;
 
     if (GetPixDepth(pictPix) != GetPixDepth(maskPix))
         SWAssertFail("SpriteWorldUtils.c", 1212);
 
     if (rectP == 0)
-        rectP = &pictureGWorld->bounds;
+        rectP = &pictureP->bounds;
 
     width = rectP->right - rectP->left;
     height = rectP->bottom - rectP->top;

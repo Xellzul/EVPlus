@@ -108,7 +108,7 @@ extern PixMapPtr GetCWindowPixMap(CWindowPtr window);
 
 typedef struct SWFrameRec {
     CGrafPtr framePort;
-    PixMapPtr framePixHndl;
+    PixMapPtr framePixels;
     char *frameBaseAddr;
     uint32_t frameRowBytes;
     Boolean isFrameLocked;
@@ -117,9 +117,9 @@ typedef struct SWFrameRec {
     short hotSpotH;
     short hotSpotV;
     Rect collisionInset;
-    PixMapPtr maskPixHndl;
+    PixMapPtr maskPixels;
     char *maskBaseAddr;
-    Boolean sharesGWorld;
+    Boolean sharesPixels;
     Boolean usesCollisionInset;
     unsigned short useCount;
     unsigned short numScanLines;

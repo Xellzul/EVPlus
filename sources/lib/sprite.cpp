@@ -71,8 +71,8 @@ short SWCreateSpriteFromSinglePictXY(
 {
     short err;
     PicHandle tempPic;
-    PixMapPtr tempPictGWorldP;
-    PixMapPtr tempMaskGWorldP;
+    PixMapPtr sheet;
+    PixMapPtr mask;
     Rect frameRect;
     SpritePtr tempSpriteP;
     FramePtr newFrameP;
@@ -87,8 +87,8 @@ short SWCreateSpriteFromSinglePictXY(
     if (destSpriteWorldP == 0)
         SWAssertFail("Sprite.c", 719);
 
-    tempPictGWorldP = 0;
-    tempMaskGWorldP = 0;
+    sheet = 0;
+    mask = 0;
     *newSpriteP = 0;
 
     tempPic = GetPicture(pictResID);
@@ -105,31 +105,31 @@ short SWCreateSpriteFromSinglePictXY(
         err = kOutOfRangeErr;
 
     if ((int)err == noErr) {
-        err = SWCreateGWorldFromPictResource(destSpriteWorldP, &tempPictGWorldP, pictResID);
+        err = SWCreatePixelsFromPictResource(destSpriteWorldP, &sheet, pictResID);
 
         /* the first frame must fit the picture; the row wrap below tests the later ones */
         // BUG: leaks the sheet's pixels when it does not
         if ((int)err == noErr &&
-                (frameWidth > tempPictGWorldP->bounds.right ||
-                 frameHeight > tempPictGWorldP->bounds.bottom))
+                (frameWidth > sheet->bounds.right ||
+                 frameHeight > sheet->bounds.bottom))
             err = kOutOfRangeErr;
 
         // BUG (all versions): leaks the sheet's pixels when the mask picture is missing
         if ((int)err == noErr && maskType != kNoMask)
-            err = SWCreateGWorldFromPictResource(destSpriteWorldP, &tempMaskGWorldP, maskResID);
+            err = SWCreatePixelsFromPictResource(destSpriteWorldP, &mask, maskResID);
 
-        if (tempMaskGWorldP != 0)
-            SWInvertGWorld(tempMaskGWorldP);
+        if (mask != 0)
+            SWInvertPixels(mask);
 
         if ((int)err == noErr) {
-            if (pictResID == maskResID && tempMaskGWorldP != 0) {
-                err = SWCreatePixelMaskFromGWorld(tempPictGWorldP, tempMaskGWorldP, 0);
+            if (pictResID == maskResID && mask != 0) {
+                err = SWCreatePixelMaskFromPixels(sheet, mask, 0);
             }
         }
 
         if ((int)err == noErr && maxFrames == 0) {
-            maxFrames = (tempPictGWorldP->bounds.right / frameWidth) *
-                        (tempPictGWorldP->bounds.bottom / frameHeight);
+            maxFrames = (sheet->bounds.right / frameWidth) *
+                        (sheet->bounds.bottom / frameHeight);
         }
 
         // BUG: leaks the sheet's and mask's pixels when the sprite cannot be made (maxFrames <= 0)
@@ -144,11 +144,11 @@ short SWCreateSpriteFromSinglePictXY(
             frameRect.bottom = frameHeight;
 
             for (frame = 0; frame < maxFrames; frame++) {
-                SWCreateFrameFromGWorldAndRectPartial(&newFrameP, tempPictGWorldP,
-                        tempMaskGWorldP, &frameRect, maskType);
+                SWCreateFrameFromPixelsAndRectPartial(&newFrameP, sheet,
+                        mask, &frameRect, maskType);
 
                 /* the RLE build reads the mask at the sheet's row stride, to the end of this frame's last row */
-                frameReadEnd = (int64_t)(frameRect.bottom - 1) * tempPictGWorldP->rowBytes + frameRect.right * 2;
+                frameReadEnd = (int64_t)(frameRect.bottom - 1) * sheet->rowBytes + frameRect.right * 2;
                 if (frameReadEnd > maskReadEnd)
                     maskReadEnd = frameReadEnd;
 
@@ -160,14 +160,14 @@ short SWCreateSpriteFromSinglePictXY(
                     frameRect.left += frameWidth + borderWidth;
                     frameRect.right = frameRect.left + frameWidth;
                     if (frameRect.right >
-                            tempPictGWorldP->bounds.right) {
+                            sheet->bounds.right) {
                         frameRect.top += frameHeight + borderHeight;
                         frameRect.left = 0;
                         frameRect.right = frameWidth;
                         frameRect.bottom = frameRect.top + frameHeight;
 
                         if (frameRect.bottom >
-                                tempPictGWorldP->bounds.bottom) {
+                                sheet->bounds.bottom) {
                             err = kOutOfRangeErr;
                         }
                     }
@@ -184,21 +184,21 @@ short SWCreateSpriteFromSinglePictXY(
         }
 
         /* a mask too small for those reads is refused */
-        if ((int)err == noErr && tempMaskGWorldP != 0 &&
-                (int64_t)tempMaskGWorldP->rowBytes * (tempMaskGWorldP->height + 1) < maskReadEnd) {
+        if ((int)err == noErr && mask != 0 &&
+                (int64_t)mask->rowBytes * (mask->height + 1) < maskReadEnd) {
             SWDisposeSprite(&tempSpriteP);
-            DisposePixels16(tempPictGWorldP);
-            DisposePixels16(tempMaskGWorldP);
-            tempPictGWorldP = 0;
-            tempMaskGWorldP = 0;
+            DisposePixels16(sheet);
+            DisposePixels16(mask);
+            sheet = 0;
+            mask = 0;
             err = kOutOfRangeErr;
         }
 
         if ((int)err == noErr) {
             if ((maskType & kPixelMask) == 0) {
-                if (tempMaskGWorldP != 0) {
-                    DisposePixels16(tempMaskGWorldP);
-                    tempMaskGWorldP = 0;
+                if (mask != 0) {
+                    DisposePixels16(mask);
+                    mask = 0;
                 }
             }
 
@@ -224,7 +224,7 @@ short SWCreateSpriteFromRLEResource(SpritePtr *srcSpriteP, void *spriteStorageP,
     FramePtr tempFrameP;
     RLEPixelDataHdl spriteData;
     short numFrames;
-    unsigned char createGWorld;
+    unsigned char createPixels;
     short frame;
     short err = 0;
     short depth;
@@ -248,10 +248,10 @@ short SWCreateSpriteFromRLEResource(SpritePtr *srcSpriteP, void *spriteStorageP,
         err = SWCreateSprite(&tempSpriteP, spriteStorageP, numFrames);
 
         if ((int)err == noErr) {
-            createGWorld = (mask & (kSolidMask | kPixelMask)) != 0;
+            createPixels = (mask & (kSolidMask | kPixelMask)) != 0;
 
             for (frame = 0; (int)err == noErr && frame < tempSpriteP->maxFrames; frame++) {
-                SWCreateFrame(&tempFrameP, &frameRect, depth, createGWorld);
+                SWCreateFrame(&tempFrameP, &frameRect, depth, createPixels);
 
                 tempFrameP->rleDataH = spriteData;
                 tempFrameP->rleTokenStart = 0;

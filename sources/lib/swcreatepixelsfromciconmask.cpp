@@ -1,4 +1,4 @@
-/* swcreategworldfromciconmask.cpp -- SWCreateGWorldFromCIconMask (win 0x00479070, donor SpriteWorldUtils.c line 444). Notes: Research/notes/swcreategworldfromciconmask.md */
+/* swcreatepixelsfromciconmask.cpp -- SWCreatePixelsFromCIconMask (win 0x00479070, donor SpriteWorldUtils.c line 444). Notes: Research/notes/swcreatepixelsfromciconmask.md */
 #include "spriteworld.h"
 #include "burger.h"
 
@@ -6,8 +6,8 @@
 
 // FUNCTION: EVNOVA 0x00479070
 // MAC: _SWCreateGWorldFromCIconMask i386 0x000a7fbd ppc 0x000b2e0c
-void SWCreateGWorldFromCIconMask(SpriteWorldPtr destSpriteWorld,
-                                 PixMapPtr *maskGWorldP, Image_t *cIconH)
+void SWCreatePixelsFromCIconMask(SpriteWorldPtr destSpriteWorld,
+                                 PixMapPtr *maskPixP, Image_t *cIconH)
 {
     Rect bounds;
     int32_t srcSkip;
@@ -48,7 +48,7 @@ void SWCreateGWorldFromCIconMask(SpriteWorldPtr destSpriteWorld,
         dst = (unsigned short *)((char *)dst + dstSkip);
     } while (--y != 0);
 
-    SWInvertGWorld(maskPix);
+    SWInvertPixels(maskPix);
 
-    *maskGWorldP = maskPix;
+    *maskPixP = maskPix;
 }
