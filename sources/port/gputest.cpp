@@ -9,7 +9,6 @@
 #include "game.h"
 #include "missions.h"
 #include "painter.h"
-#include "pixel.h"
 #include "platform.h"
 #include "render.h"
 #include "spriteworld.h"
@@ -34,7 +33,7 @@ constexpr int kDeepPictMax = 300;
 
 /* what is expected of an item, by its letter in gputest.txt */
 constexpr char kSame = 'G';             /* the same pixels at 5 bits a channel, at every scale */
-constexpr char kSameAtOne = 'S';        /* the same at scale 1; stretched or put together at a greater depth elsewhere */
+constexpr char kSameAtOne = 'S';        /* the same at scale 1; stretched at a greater depth elsewhere */
 constexpr char kDeeper = 'A';           /* blended at a greater depth: a level off */
 constexpr char kText = 'T';             /* text: the levels of its edges differ */
 constexpr char kFiltered = 'F';         /* stretched by the GPU's filter where the port stretches bicubic */
@@ -64,20 +63,15 @@ RGBColor Colour(unsigned short red, unsigned short green, unsigned short blue)
     return { (unsigned char)(red >> 8), (unsigned char)(green >> 8), (unsigned char)(blue >> 8) };
 }
 
-/* a port for a page or a source: a clear GPU target at the scale, or 16-bit pixels at 1x */
+/* a port for a page or a source: a clear GPU target at the scale */
 struct TestPort {
     SWFrameRec *frame = NULL;
 
-    bool Make(short width, short height, double scale, bool gpu)
+    bool Make(short width, short height, double scale)
     {
         Rect bounds;
 
         SetRect(&bounds, 0, 0, width, height);
-        if (!gpu) {
-            SWCreateFrame(&frame, &bounds, 16, 1);
-            SWLockFrame(frame);
-            return true;
-        }
         SWCreateFrame(&frame, &bounds, 16, 0);
         frame->framePort = NewPort(bounds);
         UI::ScalePort(frame->framePort, scale);
@@ -104,14 +98,10 @@ struct TestPort {
     UI::Surface Surface() const { return UI::Surface(frame); }
 };
 
-/* what the page copies from: gradient, status and button as GPU targets at its scale, the rest as pixels at 1x */
+/* what the page copies from: GPU targets at its scale */
 struct Sources {
     TestPort gradient;
-    TestPort piece;
-    TestPort mask;
     TestPort status;
-    TestPort button;
-    TestPort icons;
 };
 
 void DrawSources(const Sources &sources)
@@ -130,22 +120,6 @@ void DrawSources(const Sources &sources)
         p.Line(0, 59, 119, 0, UI::kBlack);
     }
     SetRect(&all, 0, 0, 120, 60);
-    {
-        UI::Painter p(sources.piece.Surface());
-        for (short y = 0; y < 60; y += 6) {
-            SetRect(&band, 0, y, 120, y + 6);
-            p.Fill(band, Colour(0xffff - y * 1000, y * 1000, 0x8000));
-        }
-    }
-    {
-        /* a mask as a decoded picture's pixels: its oval painted on its pixels */
-        UI::Painter p(sources.mask.Surface());
-        p.Fill(all, UI::kWhite);
-        SetRect(&band, 10, 10, 110, 50);
-        Scaled::PaintOval(band, UI::kBlack);
-        SetRect(&band, 0, 0, 30, 30);
-        p.Fill(band, UI::kBlack);
-    }
     {
         UI::Painter p(sources.status.Surface());
         p.Fill(all, Colour(0x1000, 0x1800, 0x3000));
@@ -326,7 +300,7 @@ struct TestArt {
     SWFrameRec *rock;
 };
 
-void DrawArt(UI::Painter &p, const Sources &sources, const TestArt &art)
+void DrawArt(UI::Painter &p, const TestArt &art)
 {
     PicHandle big = art.big;
     PicHandle arrow = art.arrow;
@@ -335,7 +309,6 @@ void DrawArt(UI::Painter &p, const Sources &sources, const TestArt &art)
     SWFrameRec *ship = art.ship;
     SWFrameRec *rock = art.rock;
     Rect r;
-    Rect piece;
 
     Mark("picture", kSame, 8, 232, 168, 332);
     SetRect(&r, 8, 232, 168, 332);
@@ -365,24 +338,9 @@ void DrawArt(UI::Painter &p, const Sources &sources, const TestArt &art)
     if (pattern != NULL)
         p.Pattern(r, pattern);
 
-    /* pieces put together: a picture, a masked piece beside it, a stretched picture, over a fill */
-    Mark("composition", kSameAtOne, 176, 266, 286, 332);
+    /* a fill over the icon cell's last rows, part of what that cell's reference shows */
     SetRect(&r, 176, 266, 286, 332);
     p.Fill(r, Colour(0x3000, 0x3000, 0x6000));
-    {
-        UI::Painter::Composition parts(p, r);
-        SetRect(&piece, 0, 0, 60, 60);
-        SetRect(&r, 180, 268, 240, 328);
-        p.CopyMasked(sources.piece.Surface(), sources.mask.Surface(), piece, piece, r);
-        SetRect(&piece, 60, 0, 100, 60);
-        SetRect(&r, 240, 268, 280, 328);
-        p.CopyMasked(sources.piece.Surface(), sources.mask.Surface(), piece, piece, r);
-        if (arrow != NULL) {
-            QDGetPictureBounds(arrow, &r);
-            OffsetRect(&r, 200, 290);
-            p.Picture(arrow, r);
-        }
-    }
 
     Mark("picture direct colour", kSame, 290, 286, 440, 332);
     SetRect(&r, 290, 286, 440, 332);
@@ -430,15 +388,6 @@ void DrawCopies(UI::Painter &p, const UI::Surface &self, const Sources &sources)
     SetRect(&half, 0, 0, 116, 60);
     p.Copy(sources.gradient.Surface(), half, r, UI::Blit::AdMax);
 
-    Mark("copy of pixels", kSame, 8, 402, 128, 462);
-    SetRect(&r, 8, 402, 128, 462);
-    p.Copy(sources.piece.Surface(), area, r);
-
-    Mark("masked", kSameAtOne, 136, 402, 256, 462);
-    SetRect(&r, 136, 402, 256, 462);
-    p.Fill(r, Colour(0x2000, 0x2000, 0x2000));
-    p.CopyMasked(sources.piece.Surface(), sources.mask.Surface(), area, area, r);
-
     Mark("copy of itself", kSame, 264, 402, 416, 442);
     SetRect(&area, 8, 4, 160, 44);
     SetRect(&r, 264, 402, 416, 442);
@@ -482,31 +431,12 @@ void DrawEdits(UI::Painter &p)
     TEDispose(te);
 }
 
-/* a button's face as the game puts it together, a stretched copy between targets, Painters nested */
+/* a stretched copy between targets, Painters nested */
 void DrawPieces(UI::Painter &p, const UI::Surface &self, const Sources &sources)
 {
     Rect area;
     Rect band;
-    Rect piece;
     Rect r;
-
-    /* masked ends at their own size, the middle stretched between them, stretched onto the port as one */
-    Mark("button face", kSameAtOne, 8, 532, 248, 592);
-    SetRect(&r, 8, 532, 248, 592);
-    p.Fill(r, Colour(0x3000, 0x3000, 0x6000));
-    {
-        UI::Painter::Composition face(p, r);
-        UI::Painter::Composition again(p, r);       /* one inside another: the outer one's still */
-        SetRect(&piece, 0, 0, 30, 60);
-        SetRect(&r, 8, 532, 38, 592);
-        p.CopyMasked(sources.piece.Surface(), sources.mask.Surface(), piece, piece, r);
-        SetRect(&piece, 90, 0, 120, 60);
-        SetRect(&r, 218, 532, 248, 592);
-        p.CopyMasked(sources.piece.Surface(), sources.mask.Surface(), piece, piece, r);
-        SetRect(&piece, 30, 0, 60, 60);
-        SetRect(&r, 38, 532, 218, 592);
-        p.Copy(sources.piece.Surface(), piece, r);
-    }
 
     Mark("copy stretched", kFiltered, 256, 532, 376, 592);
     SetRect(&area, 40, 10, 80, 50);
@@ -538,12 +468,10 @@ void DrawPieces(UI::Painter &p, const UI::Surface &self, const Sources &sources)
     p.Fill(band, Colour(0xffff, 0, 0));
 }
 
-/* the game's drawing on its GPU-target ports: status bar parts, an icon cell, a button, the map's nebulae */
-void DrawTargets(UI::Painter &p, const UI::Surface &self, const Sources &sources, const TestArt &art)
+/* the game's drawing on its GPU-target ports: status bar parts, the map's nebulae */
+void DrawTargets(UI::Painter &p, const Sources &sources)
 {
     Rect area;
-    Rect piece;
-    Rect box;
     Rect r;
 
     Mark("status part", kSame, 8, 600, 128, 660);
@@ -562,43 +490,6 @@ void DrawTargets(UI::Painter &p, const UI::Surface &self, const Sources &sources
     p.Frame(r, Colour(0x8000, 0xc000, 0xffff));
     p.Text(140, 614, "Shields", { UI::Style::Status, Colour(0x8000, 0xffff, 0x8000) });
     p.Text(140, 632, "Nav 88%", { UI::Style::StatusLarge, UI::kWhite });
-
-    Mark("icon cell", kSameAtOne, 264, 600, 328, 664);
-    SetRect(&piece, 32, 0, 64, 32);
-    {
-        UI::Painter icons(sources.icons.Surface());
-        icons.Fill(piece, UI::kBlack);
-        if (art.big != NULL)
-            icons.Picture(art.big, piece);
-    }
-    SetRect(&r, 264, 600, 296, 632);
-    p.Copy(sources.icons.Surface(), piece, r);
-    SetRect(&r, 296, 632, 328, 664);
-    p.Copy(sources.icons.Surface(), piece, r);
-
-    Mark("button on its port", kSameAtOne, 336, 600, 456, 640);
-    SetRect(&r, 336, 600, 456, 640);
-    p.Fill(r, Colour(0x3000, 0x2000, 0x1000));
-    SetRect(&box, 0, 0, 120, 40);
-    {
-        UI::Painter face(sources.button.Surface());
-        face.Copy(self, r, box);
-        {
-            UI::Painter::Composition parts(face, box);
-            SetRect(&piece, 0, 10, 30, 50);
-            SetRect(&area, 0, 0, 30, 40);
-            face.CopyMasked(sources.piece.Surface(), sources.mask.Surface(), piece, piece, area);
-            SetRect(&piece, 90, 10, 120, 50);
-            SetRect(&area, 90, 0, 120, 40);
-            face.CopyMasked(sources.piece.Surface(), sources.mask.Surface(), piece, piece, area);
-            SetRect(&piece, 30, 10, 60, 50);
-            SetRect(&area, 30, 0, 90, 40);
-            face.Copy(sources.piece.Surface(), piece, area);
-        }
-        face.Line(50, 20, 70, 20, UI::kWhite, 2);
-        face.Line(60, 10, 60, 30, UI::kWhite, 2);
-    }
-    p.Copy(sources.button.Surface(), box, r);
 
     Mark("max over borders", kSame, 464, 600, 584, 660);
     const RGBColor borders[] = { Colour(0x8000, 0, 0), Colour(0, 0x6000, 0x1000), Colour(0x2000, 0x2000, 0xa000),
@@ -625,11 +516,11 @@ void DrawPage(const TestPort &page, const Sources &sources, const TestArt &art)
     DrawShapes(p);
     DrawStyles(p);
     DrawTexts(p);
-    DrawArt(p, sources, art);
+    DrawArt(p, art);
     DrawCopies(p, page.Surface(), sources);
     DrawEdits(p);
     DrawPieces(p, page.Surface(), sources);
-    DrawTargets(p, page.Surface(), sources, art);
+    DrawTargets(p, sources);
 }
 
 int Expand5(int v)
@@ -776,17 +667,14 @@ void CompareAll(FILE *log, double scale, const char *pass, const char *kind, con
     WriteRaw(gpuKind.c_str(), scale, like.width, like.height, gpu.data(), (size_t)like.width * 4, 4);
 }
 
-bool MakeSources(Sources &sources, double scale, bool gpu)
+bool MakeSources(Sources &sources, double scale)
 {
-    return sources.gradient.Make(120, 60, scale, gpu) && sources.piece.Make(120, 60, 1.0, false)
-           && sources.mask.Make(120, 60, 1.0, false) && sources.status.Make(120, 60, scale, gpu)
-           && sources.button.Make(120, 40, scale, gpu) && sources.icons.Make(128, 32, 1.0, false);
+    return sources.gradient.Make(120, 60, scale) && sources.status.Make(120, 60, scale);
 }
 
 void DropSources(Sources &sources)
 {
-    for (TestPort *each : { &sources.gradient, &sources.piece, &sources.mask, &sources.status, &sources.button,
-                            &sources.icons })
+    for (TestPort *each : { &sources.gradient, &sources.status })
         each->Drop();
 }
 
@@ -799,7 +687,7 @@ void RunScale(FILE *log, double scale, double brightness, const TestArt &art, in
 
     if (bright)
         PlatVideoSetBrightness(brightness);
-    if (gpu.Make(kPageWidth, kPageHeight, scale, true) && MakeSources(sources, scale, true)) {
+    if (gpu.Make(kPageWidth, kPageHeight, scale) && MakeSources(sources, scale)) {
         const PixMap &pix = gpu.frame->framePort->pix;
         std::vector<uint32_t> read((size_t)pix.width * pix.height);
         bool got;
@@ -836,7 +724,7 @@ void CheckCopies(FILE *log, int *bad)
     Rect r;
     Rect part;
 
-    if (!from.Make(16, 16, 1.0, true) || !to.Make(64, 64, 1.0, true)) {
+    if (!from.Make(16, 16, 1.0) || !to.Make(64, 64, 1.0)) {
         if (log != NULL)
             fprintf(log, "copies: no ports\n");
         (*bad)++;
@@ -1032,7 +920,7 @@ bool MakeTestDialog(TestDialog &test, double scale)
 
     test.dlg = NewDialogFromItems(kDialogWidth, kDialogHeight, kDialogSpecs,
                                   (short)(sizeof(kDialogSpecs) / sizeof(kDialogSpecs[0])), TestDialogUpdate, NULL);
-    if (test.dlg == NULL || !test.load.Make(kDialogWidth, kDialogHeight, scale, true)) {
+    if (test.dlg == NULL || !test.load.Make(kDialogWidth, kDialogHeight, scale)) {
         DropTestDialog(test);
         return false;
     }

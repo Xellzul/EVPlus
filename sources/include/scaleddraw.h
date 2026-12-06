@@ -14,9 +14,6 @@ void InvertDeviceRect(Rect device);
 
 /* a pen's logical size in device pixels at a scale, at least one */
 int DevicePen(int logical, double scale);
-#if EVPLUS_TEST_PAGES
-void PaintOval(const Rect &r, const RGBColor &color);
-#endif
 /* a copy's rects in the two pixel maps' device pixels */
 void DeviceRects(const PixMap &src, const PixMap &dst, const Rect &srcRect, const Rect &dstRect, Rect &s, Rect &d);
 void CopyBits(const PixMap &src, const PixMap &dst, const Rect &srcRect, const Rect &dstRect, int mode);

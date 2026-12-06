@@ -15,9 +15,7 @@ public:
     static Canvas *Open(CGrafPtr port);
     void Close();                       /* that Painter is done: the last one's sends the draws */
     void Flush();                       /* the draws gathered so far sent now */
-    static void FlushAll();             /* every canvas': before a target is read or an image freed */
-    /* before a frame is shown: every canvas' sent; ports' images no frame copied from for long are freed */
-    static void FrameDone();
+    static void FlushAll();             /* every canvas': before a target is read, an image freed or a frame shown */
 
     /* a port's target made at its device size, clear; false = not made, the target it had is kept */
     static bool MakeTarget(CGrafPtr port);
@@ -27,7 +25,7 @@ public:
     static CGrafPtr NewTargetPort(const Rect &bounds);
     /* a Painter still open on the port then draws nothing; a port disposed drops its own */
     static void DropTarget(CGrafPtr port);
-    /* what is kept between draws -- the images of ports' pixels, scratch images and targets -- freed */
+    /* what is kept between draws -- scratch images and targets, round masks -- freed */
     static void Release();
 
     void Fill(const Rect &r, const RGBColor &colour);
@@ -43,10 +41,8 @@ public:
     void ImageScaled(PlatImage *image, int width, int height, const Rect &dst, Blit mode);
     void Icon(const Image_t *icon, const Rect &dst, IconFit fit = IconFit::ExactSize);
     void FillDevice(const Rect &device, const RGBColor &colour);       /* in the target's device pixels */
-    /* from a port with a target (also this one) or with 16-bit pixels */
+    /* from a port with a target (also this one); a port without one gives nothing */
     void Copy(CGrafPtr from, const Rect &src, const Rect &dst, Blit mode);
-    /* a target's own alpha is its mask; pixels are copied where the mask port's are black */
-    void CopyMasked(CGrafPtr from, CGrafPtr mask, const Rect &src, const Rect &maskRect, const Rect &dst);
     void Sprite(DrawProcPtr draw, const SWFrameRec *sprite, const Rect &src, const Rect &dst);
 
     /* between the two, on a scaled port: pictures and copies into area put together, stretched as one */
@@ -87,9 +83,6 @@ public:
 
 private:
     static bool Waiting(const void *used);
-    static void SendUsing(const void *used);
-    static void PortGone(CGrafPtr port);
-    PlatImage *Mirror(const PixMap &pix, Rect &part);
     static PlatImage *ScratchImage(int width, int height);
     static PlatTarget *ScratchTarget(int width, int height);
     static PlatTarget *CopyOfPart(PlatTarget *from, const Rect &part, int pad);
@@ -103,11 +96,7 @@ private:
                   unsigned char filter);
     void AddPixels(const uint32_t *pixels, const Rect &place, unsigned char blend);
     void Compose(const uint32_t *pixels, int stride, const Rect &place);
-    void ComposePixels(const PixMap &from, const PixMap *mask, const Rect &src, const Rect &maskRect,
-                       const Rect &dst);
     void ComposeTarget(CGrafPtr from, const Rect &src, const Rect &dst);
-    void CopyPixels(const PixMap &from, const PixMap *mask, const Rect &src, const Rect &maskRect, const Rect &dst,
-                    unsigned char blend);
     void CopyTarget(CGrafPtr from, const Rect &src, const Rect &dst, unsigned char blend);
 
     CGrafPtr port = nullptr;

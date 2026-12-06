@@ -137,7 +137,7 @@ void EndFrame()
         return;
     changed = false;
     shownWhite = white;
-    UI::Canvas::FrameDone();
+    UI::Canvas::FlushAll();
     PlatVideoSetWhite(white);
     PlatVideoView view = {};
     const PlatVideoView *given = NULL;

@@ -7,7 +7,6 @@
 #include "burger.h"
 #include "canvas.h"
 #include "glyphatlas.h"
-#include "pixel.h"
 #include "scratch.h"
 #include "screen.h"
 #include "spriteworld.h"
@@ -24,17 +23,6 @@ std::vector<Canvas *> spare;            /* closed ones, kept for their vectors *
 std::vector<uint32_t> work;
 std::vector<uint32_t> whole;
 std::vector<PlatDraw> clipped;          /* draws sent on their own, kept to a clip */
-
-/* the 16-bit pixels one port's canvas copies from a pixel map, kept as an image: changed rows are taken over */
-struct PortImage {
-    const PixMap *pix;
-    CGrafPtr to;                        /* the port copied onto: each keeps what it last took */
-    int width;                          /* the pixel map's size */
-    int height;
-    Rect region;                        /* the map's device pixels the image holds: every part copied so far */
-    PlatImage *image;
-    unsigned used;                      /* `frames' when it was last copied from */
-};
 
 /* an image or a target made for one draw, kept for a later one that fits into it */
 struct Scratch {
@@ -54,15 +42,11 @@ struct RoundMask {
     PlatImage *image;
 };
 
-std::vector<PortImage> mirrors;
 std::vector<Scratch> scratch;
 std::vector<RoundMask> rounds;
-unsigned frames;                        /* FrameDone's count: the mirrors' clock */
 
 constexpr int kScratchStep = 64;                /* scratch sizes are multiples of this, to fit more draws */
 constexpr size_t kScratchTexels = 1 << 20;      /* scratch of each kind kept between draws, in pixels */
-constexpr unsigned kMirrorIdle = 512;           /* frames after which a port's image not copied from is freed */
-constexpr unsigned kMirrorSweep = 64;           /* frames between two looks for such images */
 constexpr int kRoundSamples = 8;                /* a round mask's coverage is counted on this many points a side */
 constexpr float kFeather = 0.5f;                /* a feathered edge fades this far to each side of it */
 
@@ -92,8 +76,8 @@ void Ink(PlatDraw &d, const RGBColor &colour)
     d.rgb[2] = colour.blue;
 }
 
-/* a copy's source part cut to the source's width x height, the place (and the mask's part) cut with it */
-bool ClipPart(Rect &s, Rect &d, int width, int height, Rect *m)
+/* a copy's source part cut to the source's width x height, the place cut with it */
+bool ClipPart(Rect &s, Rect &d, int width, int height)
 {
     int sw = Width(s);
     int sh = Height(s);
@@ -104,14 +88,10 @@ bool ClipPart(Rect &s, Rect &d, int width, int height, Rect *m)
         return false;
     if (s.left < 0) {
         d.left = (short)(d.left + dw * -s.left / sw);
-        if (m != NULL)
-            m->left = (short)(m->left - s.left);
         s.left = 0;
     }
     if (s.top < 0) {
         d.top = (short)(d.top + dh * -s.top / sh);
-        if (m != NULL)
-            m->top = (short)(m->top - s.top);
         s.top = 0;
     }
     if (s.right > width) {
@@ -123,60 +103,6 @@ bool ClipPart(Rect &s, Rect &d, int width, int height, Rect *m)
         s.bottom = (short)height;
     }
     return s.left < s.right && s.top < s.bottom && d.left < d.right && d.top < d.bottom;
-}
-
-/* 16-bit pixels of `s' as opaque ARGB, clear outside the pixel map and where the mask's pixel at `m' is not black */
-void ReadPixels(const PixMap &from, const PixMap *mask, const Rect &s, const Rect &m, std::vector<uint32_t> &out)
-{
-    int width = Width(s);
-    int height = Height(s);
-
-    out.assign((size_t)width * height, 0);
-    for (int y = 0; y < height; y++) {
-        int row = s.top + y;
-        int maskRow = m.top + y;
-        if (row < 0 || row >= from.height || (mask != NULL && (maskRow < 0 || maskRow >= mask->height)))
-            continue;
-        const uint16_t *pixels = Pixel::Row(from, row);
-        const uint16_t *through = mask != NULL ? Pixel::Row(*mask, maskRow) : NULL;
-        for (int x = 0; x < width; x++) {
-            int column = s.left + x;
-            int maskColumn = m.left + x;
-            if (column < 0 || column >= from.width)
-                continue;
-            if (through != NULL && (maskColumn < 0 || maskColumn >= mask->width || through[maskColumn] != 0))
-                continue;
-            out[(size_t)y * width + x] = Pixel::ToArgb(pixels[column]);
-        }
-    }
-}
-
-/* the part `s' of 16-bit pixels (through the mask's at `m') stretched bicubic, read with what the kernel reaches */
-void StretchPixels(const PixMap &from, const PixMap *mask, const Rect &s, const Rect &m, int width, int height,
-                   std::vector<uint32_t> &out)
-{
-    double across = (double)Width(s) / width;
-    double down = (double)Height(s) / height;
-    int reachX = (int)ceil(2.0 * std::max(across, 1.0)) + 2;
-    int reachY = (int)ceil(2.0 * std::max(down, 1.0)) + 2;
-    Rect read;
-    Rect readMask;
-    Rect part;
-
-    SetRect(&read, std::max(s.left - reachX, 0), std::max(s.top - reachY, 0),
-            std::min(s.right + reachX, (int)from.width), std::min(s.bottom + reachY, (int)from.height));
-    readMask = read;
-    OffsetRect(&readMask, m.left - s.left, m.top - s.top);
-    part = s;
-    OffsetRect(&part, -read.left, -read.top);
-    ReadPixels(from, mask, read, readMask, whole);
-    out.resize((size_t)width * height);
-    Art::Stretch(whole.data(), Width(read), Height(read), part, out.data(), width, height);
-}
-
-bool Drawable(const PixMap &pix)
-{
-    return pix.pixelSize == 16 && pix.baseAddr != NULL;
 }
 
 /* a copy that goes into an open composition; an added or maxed one is drawn onto the target as it comes */
@@ -416,20 +342,6 @@ void Canvas::FlushAll()
         canvas->Flush();
 }
 
-void Canvas::FrameDone()
-{
-    FlushAll();
-    frames++;
-    if (frames % kMirrorSweep != 0)
-        return;
-    for (size_t i = mirrors.size(); i-- > 0;) {
-        if (frames - mirrors[i].used > kMirrorIdle) {
-            PlatImageDestroy(mirrors[i].image);
-            mirrors.erase(mirrors.begin() + i);
-        }
-    }
-}
-
 bool Canvas::MakeTarget(CGrafPtr port)
 {
     PlatTarget *made = port != NULL ? PlatTargetCreate(port->pix.width, port->pix.height) : NULL;
@@ -437,7 +349,7 @@ bool Canvas::MakeTarget(CGrafPtr port)
     if (made == NULL)
         return false;
     DropTarget(port);
-    gPortGone = PortGone;
+    gPortGone = DropTarget;
     port->target = made;
     for (Canvas *each : open)
         if (each->port == port)
@@ -480,9 +392,6 @@ void Canvas::DropTarget(CGrafPtr port)
 void Canvas::Release()
 {
     FlushAll();
-    for (const PortImage &each : mirrors)
-        PlatImageDestroy(each.image);
-    mirrors.clear();
     for (const Scratch &each : scratch)
         FreeScratch(each);
     scratch.clear();
@@ -516,68 +425,6 @@ bool Canvas::Waiting(const void *used)
         if (std::find(each->used.begin(), each->used.end(), used) != each->used.end())
             return true;
     return false;
-}
-
-/* before an image changes or goes: the draws waiting to show it are sent, to show it as it is */
-void Canvas::SendUsing(const void *used)
-{
-    for (Canvas *each : open)
-        if (std::find(each->used.begin(), each->used.end(), used) != each->used.end())
-            each->Flush();
-}
-
-/* a port is disposed: its target and the images of its pixels and of what it copied go */
-void Canvas::PortGone(CGrafPtr port)
-{
-    DropTarget(port);
-    for (size_t i = mirrors.size(); i-- > 0;) {
-        if (mirrors[i].pix != &port->pix && mirrors[i].to != port)
-            continue;
-        SendUsing(mirrors[i].image);
-        PlatImageDestroy(mirrors[i].image);
-        mirrors.erase(mirrors.begin() + i);
-    }
-}
-
-/* the image of what this port copies from a pixel map, up to date in `part': the map's pixels in, the image's out */
-PlatImage *Canvas::Mirror(const PixMap &pix, Rect &part)
-{
-    Rect region = part;
-    size_t at = 0;
-
-    while (at < mirrors.size() && (mirrors[at].pix != &pix || mirrors[at].to != port))
-        at++;
-    if (at < mirrors.size()) {
-        const PortImage &kept = mirrors[at];
-        bool sized = kept.width == pix.width && kept.height == pix.height;
-        bool held = part.left >= kept.region.left && part.top >= kept.region.top && part.right <= kept.region.right
-                    && part.bottom <= kept.region.bottom;
-        if (!sized || !held) {
-            /* made again over the parts copied so far and this one */
-            if (sized)
-                SetRect(&region, std::min(part.left, kept.region.left), std::min(part.top, kept.region.top),
-                        std::max(part.right, kept.region.right), std::max(part.bottom, kept.region.bottom));
-            SendUsing(kept.image);
-            PlatImageDestroy(kept.image);
-            mirrors.erase(mirrors.begin() + at);
-            at = mirrors.size();
-        }
-    }
-    if (at == mirrors.size()) {
-        PlatImage *image = PlatImageCreate(Width(region), Height(region), NULL, NULL);
-        if (image == NULL)
-            return NULL;
-        gPortGone = PortGone;
-        mirrors.push_back({ &pix, port, pix.width, pix.height, region, image, frames });
-    }
-    PortImage &mirror = mirrors[at];
-    const uint16_t *pixels = Pixel::Row(pix, part.top) + part.left;
-    OffsetRect(&part, -mirror.region.left, -mirror.region.top);
-    PlatRect rows = { part.left, part.top, Width(part), Height(part) };
-    SendUsing(mirror.image);
-    PlatImageUpdatePart(mirror.image, &rows, pixels, pix.rowBytes);
-    mirror.used = frames;
-    return mirror.image;
 }
 
 /* an image of at least width x height that no waiting draw shows */
@@ -1137,24 +984,14 @@ void Canvas::Icon(const Image_t *icon, const Rect &dst, IconFit fit)
 
 void Canvas::Copy(CGrafPtr from, const Rect &src, const Rect &dst, Blit mode)
 {
-    unsigned char blend = BlendOf(mode);
+    static int said;
 
     if (from == NULL)
         return;
     if (from->target != NULL)
-        CopyTarget(from, src, dst, blend);
+        CopyTarget(from, src, dst, BlendOf(mode));
     else
-        CopyPixels(from->pix, NULL, src, src, dst, blend);
-}
-
-void Canvas::CopyMasked(CGrafPtr from, CGrafPtr mask, const Rect &src, const Rect &maskRect, const Rect &dst)
-{
-    if (from == NULL || mask == NULL)
-        return;
-    if (from->target != NULL)
-        CopyTarget(from, src, dst, kPlatBlendMix);
-    else
-        CopyPixels(from->pix, &mask->pix, src, maskRect, dst, kPlatBlendMix);
+        PlatDebugLogOnce(&said, "canvas: a copy from a port without a GPU target is not drawn");
 }
 
 /* from a port's target; a stretched copy, and one from this target, goes through a padded copy of the part */
@@ -1169,7 +1006,7 @@ void Canvas::CopyTarget(CGrafPtr from, const Rect &src, const Rect &dst, unsigne
         return;
     }
     Scaled::DeviceRects(from->pix, port->pix, src, dst, s, d);
-    if (!ClipPart(s, d, from->pix.width, from->pix.height, NULL))
+    if (!ClipPart(s, d, from->pix.width, from->pix.height))
         return;
     bool stretched = Width(s) != Width(d) || Height(s) != Height(d);
     /* what waits to be drawn into the source comes first */
@@ -1194,7 +1031,7 @@ void Canvas::ComposeTarget(CGrafPtr from, const Rect &src, const Rect &dst)
     Rect d = dst;
     Rect all;
 
-    if (!ClipPart(s, d, from->pix.width, from->pix.height, NULL))
+    if (!ClipPart(s, d, from->pix.width, from->pix.height))
         return;
     PlatRect rows = { s.left, s.top, Width(s), Height(s) };
     FlushAll();
@@ -1209,61 +1046,6 @@ void Canvas::ComposeTarget(CGrafPtr from, const Rect &src, const Rect &dst)
     work.resize((size_t)Width(d) * Height(d));
     Art::Stretch(whole.data(), rows.w, rows.h, all, work.data(), Width(d), Height(d));
     Compose(work.data(), Width(d), d);
-}
-
-/* a port's 16-bit pixels brought to the logical size and laid into the composition */
-void Canvas::ComposePixels(const PixMap &from, const PixMap *mask, const Rect &src, const Rect &maskRect,
-                           const Rect &dst)
-{
-    Rect s = Mapping(from).DeviceRect(src);
-    Rect m = mask != NULL ? Mapping(*mask).DeviceRect(maskRect) : s;
-    Rect d = dst;
-
-    if (!ClipPart(s, d, from.width, from.height, &m))
-        return;
-    if (Width(s) == Width(d) && Height(s) == Height(d))
-        ReadPixels(from, mask, s, m, work);
-    else
-        StretchPixels(from, mask, s, m, Width(d), Height(d), work);
-    Compose(work.data(), Width(d), d);
-}
-
-/* a port's 16-bit pixels: from the port's kept image, or masked or stretched (bicubic) through a scratch image */
-void Canvas::CopyPixels(const PixMap &from, const PixMap *mask, const Rect &src, const Rect &maskRect,
-                        const Rect &dst, unsigned char blend)
-{
-    static int said;
-    Rect s;
-    Rect d;
-    Rect m;
-
-    if (!Drawable(from) || (mask != NULL && !Drawable(*mask))) {
-        PlatDebugLogOnce(&said, "canvas: a copy from pixels that are not 16-bit is not drawn");
-        return;
-    }
-    if (composing && Composed(blend)) {
-        ComposePixels(from, mask, src, maskRect, dst);
-        return;
-    }
-    Scaled::DeviceRects(from, port->pix, src, dst, s, d);
-    m = mask != NULL ? Mapping(*mask).DeviceRect(maskRect) : s;
-    if (!ClipPart(s, d, from.width, from.height, &m))
-        return;
-    if (Width(s) != Width(d) || Height(s) != Height(d)) {
-        StretchPixels(from, mask, s, m, Width(d), Height(d), work);
-        AddPixels(work.data(), d, blend);
-        return;
-    }
-    if (mask != NULL) {
-        ReadPixels(from, mask, s, m, work);
-        AddPixels(work.data(), d, blend);
-        return;
-    }
-    PlatImage *image = Mirror(from, s);
-    if (image == NULL)
-        return;
-    used.push_back(image);
-    AddImage(image, NULL, &s, d, blend, kPlatFilterNearest);
 }
 
 /* a sprite frame blended as its draw proc blends it: the part src and dst both hold, at dst's corner */

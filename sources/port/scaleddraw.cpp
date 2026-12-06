@@ -68,56 +68,6 @@ void InvertDeviceRect(Rect device)
     }
 }
 
-#if EVPLUS_TEST_PAGES
-namespace {
-
-void PlotDevice(const PixMap &pix, int x, int y, unsigned short pixel)
-{
-    if (pix.pixelSize == 16 && x >= 0 && y >= 0 && x < pix.width && y < pix.height)
-        Pixel::Row(pix, y)[x] = pixel;
-}
-
-/* the original's circle: centred in the rect, its radius half the rect's height */
-struct Circle {
-    double cx;
-    double cy;
-    double radius;
-};
-
-Circle DeviceCircle(const Rect &r)
-{
-    UI::Mapping map(CurrentGrafPort->pix);
-    Rect d = map.DeviceRect(r);
-
-    return { (d.left + d.right) / 2.0, (d.top + d.bottom) / 2.0, (d.bottom - d.top) / 2.0 };
-}
-
-/* the pixels whose centres lie within the circle */
-void DrawCircle(const Circle &c, const RGBColor &color)
-{
-    const PixMap &pix = CurrentGrafPort->pix;
-    unsigned short pixel = Pixel::FromColor(color);
-
-    for (int y = (int)floor(c.cy - c.radius); y <= (int)ceil(c.cy + c.radius); y++) {
-        for (int x = (int)floor(c.cx - c.radius); x <= (int)ceil(c.cx + c.radius); x++) {
-            double dx = x + 0.5 - c.cx;
-            double dy = y + 0.5 - c.cy;
-            double d2 = dx * dx + dy * dy;
-            if (d2 <= c.radius * c.radius)
-                PlotDevice(pix, x, y, pixel);
-        }
-    }
-}
-
-} // namespace
-
-// FUNCTION: EVNOVA 0x004bb260
-void PaintOval(const Rect &r, const RGBColor &color)
-{
-    DrawCircle(DeviceCircle(r), color);
-}
-#endif
-
 namespace {
 
 /* the pixel map as an unscaled one of its device pixels, for the original blitters */

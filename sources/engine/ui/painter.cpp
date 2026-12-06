@@ -1,4 +1,4 @@
-/* painter.cpp -- UI::Painter through the port's GPU canvas; a port of pixels alone takes fills, pictures, copies */
+/* painter.cpp -- UI::Painter through the port's GPU canvas; a port without one draws nothing */
 #include "painter.h"
 
 #include <algorithm>
@@ -69,18 +69,12 @@ TextLayout::Font FontOf(const TextSpec &spec)
 /* the port of the list List or ListSelect is drawing */
 CGrafPtr listPort;
 
-/* the port has pixels to draw on: one without a GPU target */
-bool OnPixels(CGrafPtr port)
-{
-    return port->pix.baseAddr != NULL;
-}
-
-/* a drawing the pixels of a port without a GPU target do not take */
+/* a drawing on a port without a GPU target */
 void NotDrawn()
 {
     static int said;
 
-    PlatDebugLogOnce(&said, "painter: only fills, pictures and plain copies are drawn on a port without a GPU target");
+    PlatDebugLogOnce(&said, "painter: a port without a GPU target draws nothing");
 }
 
 } // namespace
@@ -137,18 +131,8 @@ bool Painter::Bind()
 
 void Painter::Fill(const Rect &r, const RGBColor &colour)
 {
-    Rect box = r;
-
-    if (!Bind())
-        return;
-    if (canvas != nullptr) {
+    if (Bind() && canvas != nullptr)
         canvas->Fill(r, colour);
-        return;
-    }
-    if (!OnPixels(port))
-        return;
-    RGBColor ink = colour;
-    FillRectWithColor(&box, &ink);
 }
 
 void Painter::FillDevice(const Rect &device, const RGBColor &colour)
@@ -207,14 +191,8 @@ void Painter::Pattern(const Rect &r, PixPatHandle pattern)
 
 void Painter::Picture(PicHandle pic, const Rect &dst)
 {
-    Rect box = dst;
-
-    if (!Bind())
-        return;
-    if (canvas != nullptr)
+    if (Bind() && canvas != nullptr)
         canvas->Picture(pic, dst);
-    else if (OnPixels(port))
-        DrawPicHandle(pic, &box);
 }
 
 void Painter::PictureScaled(PicHandle pic, const Rect &dst)
@@ -239,22 +217,11 @@ void Painter::Copy(const Surface &from, const Rect &src, const Rect &dst, Blit m
 {
     if (port == nullptr || from.port == nullptr)
         return;
-    if (canvas != nullptr) {
-        canvas->Copy(from.port, src, dst, mode);
-        return;
-    }
-    if (mode != Blit::Copy || from.port->target != NULL || !OnPixels(from.port) || !OnPixels(port)) {
+    if (canvas == nullptr) {
         NotDrawn();
         return;
     }
-    CopyBits(GetPortBitMapForCopyBits(from.port), GetPortBitMapForCopyBits(port), &src, &dst, 0, NULL);
-}
-
-void Painter::CopyMasked(const Surface &from, const Surface &mask, const Rect &src, const Rect &maskRect,
-                         const Rect &dst)
-{
-    if (from.port != nullptr && mask.port != nullptr && Drawn())
-        canvas->CopyMasked(from.port, mask.port, src, maskRect, dst);
+    canvas->Copy(from.port, src, dst, mode);
 }
 
 void Painter::Sprite(DrawProcPtr draw, SWFrameRec *sprite, const Rect &src, const Rect &dst)

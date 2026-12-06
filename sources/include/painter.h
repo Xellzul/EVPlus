@@ -62,7 +62,7 @@ private:
     CGrafPtr port;
 };
 
-/* draws on one surface; Painters nest; a null one draws nothing, one without a GPU target only Fill, Picture, Copy */
+/* draws on one surface; Painters nest; a null one, or one on a port without a GPU target, draws nothing */
 class Painter {
 public:
     explicit Painter(const Surface &target);
@@ -83,7 +83,7 @@ public:
 
     /* -- pictures and copies -- */
     void Picture(PicHandle pic, const Rect &dst);              /* stretched to dst */
-    /* from its own size to dst by the pixel-art filter; pixel for pixel when the sizes match; GPU ports only */
+    /* from its own size to dst by the pixel-art filter; pixel for pixel when the sizes match */
     void PictureScaled(PicHandle pic, const Rect &dst);
     /* an image of width x height the caller keeps and frees after Canvas::FlushAll, scaled as PictureScaled and
        blended by `mode' */
@@ -91,8 +91,6 @@ public:
     /* colour 0 is transparent */
     void Icon(CIconHandle icon, const Rect &dst, IconFit fit = IconFit::ExactSize);
     void Copy(const Surface &from, const Rect &src, const Rect &dst, Blit mode = Blit::Copy);
-    void CopyMasked(const Surface &from, const Surface &mask, const Rect &src, const Rect &maskRect,
-                    const Rect &dst);
     /* a sprite frame, blended as its draw proc blends it */
     void Sprite(DrawProcPtr draw, SWFrameRec *sprite, const Rect &src, const Rect &dst);
 
@@ -201,7 +199,7 @@ public:
 
 private:
     bool Bind();
-    bool Drawn();                   /* bound, with a canvas: what only the GPU draws is drawn */
+    bool Drawn();                   /* bound, with a canvas */
     short TextAt(short h, short v, const std::string &text, const TextSpec &spec, const Rect *clip,
                  const Rect *deviceClip);
     void CanvasText(const std::string &text, const TextSpec &spec, const Rect *clip = nullptr,
