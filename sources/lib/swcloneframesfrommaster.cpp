@@ -41,8 +41,6 @@ short SWCloneFramesFromMaster(SpritePtr dstSpriteP, SpritePtr masterSpriteP)
     }
 
     dstSpriteP->frameArray = masterSpriteP->frameArray;
-    dstSpriteP->sharedPictGWorld = masterSpriteP->sharedPictGWorld;
-    dstSpriteP->sharedMaskGWorld = masterSpriteP->sharedMaskGWorld;
     dstSpriteP->numFrames = masterSpriteP->numFrames;
     dstSpriteP->maxFrames = masterSpriteP->maxFrames;
     dstSpriteP->rleDataH = masterSpriteP->rleDataH;

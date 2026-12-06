@@ -25,7 +25,7 @@ static void LoadSpinSprite(SpritePtr *dst, short spinID, short spriteID, short m
     } else {
         err = SWCreateSpriteFromSinglePictXY(gSpriteWorld, dst, NULL, spriteID, maskID, xSize, ySize, 0, 0, 0, 1);
         if ((int32_t)err != 0)
-            SpriteLoadFailed(pictText, spinID, 3, spinID, err);
+            SpriteLoadFatal(pictText, spinID, 3, spinID, err);
         SWLockSprite(*dst);
         err = ConvertSpriteToRLE(*dst);
         if ((int32_t)err != 0)
@@ -34,7 +34,7 @@ static void LoadSpinSprite(SpritePtr *dst, short spinID, short spriteID, short m
     }
 }
 
-/* builds a cicn sprite's RLE; then its frames draw from the RLE alone and their pixel ports are freed */
+/* builds a cicn sprite's RLE; then its frames draw from the RLE alone and their pixels are freed */
 static short CicnSpriteToRLE(SpriteRec *sprite)
 {
     short err = SWCreateRLEData(sprite, 0);
@@ -46,12 +46,10 @@ static short CicnSpriteToRLE(SpriteRec *sprite)
 
         if (frame->sharesGWorld)
             continue;
-        DisposeGWorld(frame->framePort);
-        DisposeGWorld(frame->maskPort);
-        frame->framePort = NULL;
+        DisposePixels16(frame->framePixHndl);
+        DisposePixels16(frame->maskPixHndl);
         frame->framePixHndl = NULL;
         frame->frameBaseAddr = NULL;
-        frame->maskPort = NULL;
         frame->maskPixHndl = NULL;
         frame->maskBaseAddr = NULL;
     }
@@ -65,7 +63,7 @@ static void LoadCicnSprite(SpriteRec **sprite, short id, short frames)
 
     err = SWCreateSpriteFromCicnResource(gSpriteWorld, sprite, NULL, id, frames, 1);
     if ((int32_t)err != 0)
-        SpriteLoadFailed("error loading sprite from cicn, ID ", id, 5, id, err);
+        SpriteLoadFatal("error loading sprite from cicn, ID ", id, 5, id, err);
     SWLockSprite(*sprite);
     err = CicnSpriteToRLE(*sprite);
     if ((int32_t)err != 0)
@@ -138,7 +136,7 @@ void LoadSprites(void)
                 err = SWCreateSpriteFromSinglePictXY(gSpriteWorld, &menuButtonSprite[i], NULL, spriteID, maskID, xSize,
                                    ySize, 0, 0, 0, 1);
                 if ((int32_t)err != 0)
-                    SpriteLoadFailed("error loading sprite from PICT, " kSpinTypeName " ID ", i + 600, 3, i + 600, err);
+                    SpriteLoadFatal("error loading sprite from PICT, " kSpinTypeName " ID ", i + 600, 3, i + 600, err);
                 err = ConvertSpriteToRLE(menuButtonSprite[i]);
                 if ((int32_t)err != 0)
                     SpriteLoadFailed("error converting sprite to RLE, " kSpinTypeName " ID ", i + 600, 4, i + 600, err);
@@ -160,7 +158,7 @@ void LoadSprites(void)
             err = SWCreateSpriteFromSinglePictXY(gSpriteWorld, &masterStarSprite, NULL, spriteID,
                                maskID, xSize, ySize, 0, 0, 0, 1);
             if ((int32_t)err != 0)
-                SpriteLoadFailed("error loading sprite from PICT, " kSpinTypeName " ID ", 700, 3, 700, err);
+                SpriteLoadFatal("error loading sprite from PICT, " kSpinTypeName " ID ", 700, 3, 700, err);
             err = ConvertSpriteToRLE(masterStarSprite);
             if ((int32_t)err != 0)
                 SpriteLoadFailed("error converting sprite to RLE, " kSpinTypeName " ID ", 700, 4, 700, err);
@@ -188,20 +186,21 @@ void LoadSprites(void)
         } else {
             err = SWCreateSpriteFromSinglePictXY(gSpriteWorld, &menuRolloverSprite, NULL, spriteID,
                                maskID, xSize, ySize, 0, 0, 0, 1);
+            /* without the sprite the game runs on, as when its RLE fails */
             if ((int32_t)err != 0) {
                 menuRolloverSprite = NULL;
                 crashlog_print("error loading sprite from PICT, " kSpinTypeName " ID ");
                 crashlog_print_num(607);
                 crashlog_print("\n");
+            } else {
+                err = ConvertSpriteToRLE(menuRolloverSprite);
+                if ((int32_t)err != 0) {
+                    crashlog_print("error converting sprite to RLE, " kSpinTypeName " ID ");
+                    crashlog_print_num(607);
+                    crashlog_print("\n");
+                }
+                menuRolloverSprite->numFrames = xTiles * yTiles;
             }
-            // BUG: a failed PICT load leaves the sprite NULL, which this and numFrames below dereference
-            err = ConvertSpriteToRLE(menuRolloverSprite);
-            if ((int32_t)err != 0) {
-                crashlog_print("error converting sprite to RLE, " kSpinTypeName " ID ");
-                crashlog_print_num(607);
-                crashlog_print("\n");
-            }
-            menuRolloverSprite->numFrames = xTiles * yTiles;
         }
         if (menuRolloverSprite != NULL) {
             SWLockSprite(menuRolloverSprite);
@@ -230,19 +229,21 @@ void LoadSprites(void)
         } else {
             err = SWCreateSpriteFromSinglePictXY(gSpriteWorld, &cursorSprite, NULL, spriteID,
                                maskID, xSize, ySize, 0, 0, 0, 1);
+            /* without the sprite the game runs on, as when its RLE fails */
             if ((int32_t)err != 0) {
+                cursorSprite = NULL;
                 crashlog_print("error loading sprite from PICT, " kSpinTypeName " ID ");
                 crashlog_print_num(650);
                 crashlog_print("\n");
+            } else {
+                err = ConvertSpriteToRLE(cursorSprite);
+                if ((int32_t)err != 0) {
+                    crashlog_print("error converting sprite to RLE, " kSpinTypeName " ID ");
+                    crashlog_print_num(650);
+                    crashlog_print("\n");
+                }
+                cursorSprite->numFrames = xTiles * yTiles;
             }
-            // BUG: a failed PICT load leaves the sprite NULL, which this and numFrames below dereference
-            err = ConvertSpriteToRLE(cursorSprite);
-            if ((int32_t)err != 0) {
-                crashlog_print("error converting sprite to RLE, " kSpinTypeName " ID ");
-                crashlog_print_num(650);
-                crashlog_print("\n");
-            }
-            cursorSprite->numFrames = xTiles * yTiles;
         }
         if (cursorSprite != NULL) {
             SWLockSprite(cursorSprite);
@@ -657,8 +658,8 @@ void LoadMasterStellarSprite(short type)
             err = SWCreateSpriteFromSinglePictXY(gSpriteWorld, &masterStellarSprite[type], NULL,
                                 spriteID, maskID, xSize, ySize, 0, 0, 0, 1);
             if ((int)err != 0)
-                SpriteLoadFailed("error loading stellar sprite from PICT, type ",
-                                 type, 3, type + kStellarSpinResBase, err);
+                SpriteLoadFatal("error loading stellar sprite from PICT, type ",
+                                type, 3, type + kStellarSpinResBase, err);
             SWLockSprite(masterStellarSprite[type]);
             err = ConvertSpriteToRLE(masterStellarSprite[type]);
             if ((int)err != 0)
@@ -671,47 +672,30 @@ void LoadMasterStellarSprite(short type)
     }
 }
 
+/* builds a PICT sprite's RLE from the sheet and mask its frames share, then frees both: the frames draw from the
+   RLE alone, also when cells of the sheet are left over */
 // FUNCTION: EVNOVA 0x004b4cf0
 // MAC: _ConvertSpriteToRLE i386 0x0001e489 ppc 0x00022d98
 short ConvertSpriteToRLE(SpriteRec *set)
 {
     int i;
     short result;
-    Rect *r;
-    SWFrameRec *first;
-    int err;
+    PixMapPtr sheet;
+    PixMapPtr mask;
 
-    first = set->frameArray[0];
-    if (first->framePort != NULL) {
-        r = GetCWindowPortRect(first->framePort);
-        first = set->frameArray[0];
-        if ((r->right - r->left) * (r->bottom - r->top) !=
-            (first->frameRect.right - first->frameRect.left) * set->numFrames *
-            (first->frameRect.bottom - first->frameRect.top)) {
-            crashlog("error - bad sprite image size");
-            return -1;
-        }
-    }
+    sheet = set->frameArray[0]->framePixHndl;
+    mask = set->frameArray[0]->maskPixHndl;
     result = SWCreateRLEData(set, 0);
-    err = result;
-    if (err == 0) {
-        if (set->frameArray[0]->framePort != NULL)
-            DisposeGWorld(set->frameArray[0]->framePort);
-        if (set->frameArray[0]->maskPort != NULL)
-            DisposeGWorld(set->frameArray[0]->maskPort);
-        i = 0;
-        if (set->maxFrames > 0) {
-            do {
-                set->frameArray[(short)i]->framePort = NULL;
-                set->frameArray[(short)i]->maskPort = NULL;
-                i = i + 1;
-            } while ((short)i < set->maxFrames);
-        }
-    } else {
-        return result;
+    DisposePixels16(sheet);
+    DisposePixels16(mask);
+    for (i = 0; i < set->maxFrames; i++) {
+        set->frameArray[i]->framePixHndl = NULL;
+        set->frameArray[i]->frameBaseAddr = NULL;
+        set->frameArray[i]->maskPixHndl = NULL;
+        set->frameArray[i]->maskBaseAddr = NULL;
     }
-    set->sharedPictGWorld = NULL;
-    set->sharedMaskGWorld = NULL;
+    if (result != 0)
+        return result;
     SWLockSprite(set);
     return result;
 }
@@ -781,6 +765,13 @@ void SpriteLoadFailed(const char *prefix, int logNum, short label, short value, 
     crashlog_print_num(logNum);
     crashlog_print("\n");
     ReportSpriteLoadError(label, value, err);
+}
+
+/* a sprite the game cannot run without did not load: the alert, then the game quits */
+void SpriteLoadFatal(const char *prefix, int logNum, short label, short value, short err)
+{
+    SpriteLoadFailed(prefix, logNum, label, value, err);
+    ExitToShell();
 }
 
 // FUNCTION: EVNOVA 0x004b6810

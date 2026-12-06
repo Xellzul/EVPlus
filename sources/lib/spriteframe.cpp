@@ -2,12 +2,13 @@
 #include "burger.h"
 #include "spriteworld.h"
 
+#define kWhite555   0x7fff
+
 // FUNCTION: EVNOVA 0x00476400
 // MAC: _SWCreateFrame i386 0x000ad556 ppc 0x000b8a00
 void SWCreateFrame(SWFrameRec **newFrameP, Rect *frameRect,
                    short depth, unsigned char createGWorld)
 {
-    CGrafPtr frameGWorld;
     SWFrameRec *tempFrameP;
     int32_t numScanLines;
 
@@ -33,11 +34,12 @@ void SWCreateFrame(SWFrameRec **newFrameP, Rect *frameRect,
     tempFrameP->usesCollisionInset = 0;
     tempFrameP->rleDataH = 0;
 
+    /* createGWorld: the frame gets 16-bit pixels of its own (no port) */
     if (createGWorld) {
-        NewGWorld(&frameGWorld, depth, frameRect);
-
-        tempFrameP->framePort = frameGWorld;
-        tempFrameP->framePixHndl = GetCWindowPixMap(frameGWorld);
+        if (depth != 16)
+            Fatal("sprite pixels are 16-bit, not %d", depth);
+        tempFrameP->framePort = 0;
+        tempFrameP->framePixHndl = NewPixels16(*frameRect);
 
         SWInitializeFrame(tempFrameP);
     } else {
@@ -65,7 +67,6 @@ short SWCreateFrameFromCicnResource(SpriteWorldRec *destSpriteWorld,
                                     unsigned char maskType)
 {
     short err;
-    CGrafPtr saveGWorld;
     SWFrameRec *tempFrameP;
     CIconHandle cIconH;
     Rect frameRect;
@@ -75,28 +76,29 @@ short SWCreateFrameFromCicnResource(SpriteWorldRec *destSpriteWorld,
     if (destSpriteWorld == 0)
         SWAssertFail("SpriteFrame.c", 288);
 
-    GetPort(&saveGWorld);
-
     cIconH = GetCIcon(iconResID);
 
     if (cIconH != 0) {
         QDGetCIconBounds(cIconH, &frameRect);
 
+        /* the frame's row stride must fit the short GetPixRowBytes returns */
+        if (RowBytes16(frameRect.right - frameRect.left) > kMaxFrameRowBytes) {
+            DisposeCIcon(cIconH);
+            return kOutOfRangeErr;
+        }
+
         SWCreateFrame(&tempFrameP, &frameRect,
                 destSpriteWorld->pixelDepth, kCreateGWorld);
 
-        SetPort(tempFrameP->framePort);
-        EraseRect(&frameRect);
-        nv_BlitImageOr(&frameRect, cIconH);
+        FillPixels16(tempFrameP->framePixHndl, kWhite555);
+        Picture16(cIconH, frameRect, (uint16_t *)tempFrameP->framePixHndl->baseAddr,
+                  tempFrameP->framePixHndl->rowBytes, true);
 
         if ((maskType & kPixelMask) != 0) {
             SWCreateGWorldFromCIconMask(destSpriteWorld,
-                    &tempFrameP->maskPort, cIconH);
+                    &tempFrameP->maskPixHndl, cIconH);
 
-            tempFrameP->maskPixHndl =
-                    GetCWindowPixMap(tempFrameP->maskPort);
-
-            SWFixImageGWorld(tempFrameP->framePort, tempFrameP->maskPort,
+            SWFixImageGWorld(tempFrameP->framePixHndl, tempFrameP->maskPixHndl,
                     0);
         }
 
@@ -108,8 +110,6 @@ short SWCreateFrameFromCicnResource(SpriteWorldRec *destSpriteWorld,
         err = resNotFound;
     }
 
-    SetPort(saveGWorld);
-
     return err;
 }
 
@@ -117,7 +117,7 @@ short SWCreateFrameFromCicnResource(SpriteWorldRec *destSpriteWorld,
 // FUNCTION: EVNOVA 0x004769f0
 // MAC: _SWCreateFrameFromGWorldAndRectPartial i386 0x000ad7f1 ppc 0x000b8cc4
 void SWCreateFrameFromGWorldAndRectPartial(SWFrameRec **newFrameP,
-        CGrafPtr pictGWorld, CGrafPtr maskGWorld, Rect *frameRect, unsigned char maskType)
+        PixMapPtr pictGWorld, PixMapPtr maskGWorld, Rect *frameRect, unsigned char maskType)
 {
     short depth;
     int32_t numScanLines;
@@ -131,19 +131,17 @@ void SWCreateFrameFromGWorldAndRectPartial(SWFrameRec **newFrameP,
         SWAssertFail("SpriteFrame.c", 633);
 
     numScanLines = frameRect->bottom - frameRect->top;
-    depth = GetPixDepth(GetCWindowPixMap(pictGWorld));
+    depth = GetPixDepth(pictGWorld);
 
     tempFrameP = (SWFrameRec *)AllocAPointer(sizeof(SWFrameRec) + sizeof(uint32_t) * (numScanLines + 1));
 
-    tempFrameP->framePort = pictGWorld;
-    tempFrameP->framePixHndl = GetCWindowPixMap(pictGWorld);
+    tempFrameP->framePixHndl = pictGWorld;
     tempFrameP->frameDepth = depth;
 
     if ((maskType & kPixelMask) != 0) {
         if (maskGWorld == 0)
             SWAssertFail("SpriteFrame.c", 654);
-        tempFrameP->maskPort = maskGWorld;
-        tempFrameP->maskPixHndl = GetCWindowPixMap(maskGWorld);
+        tempFrameP->maskPixHndl = maskGWorld;
     }
 
     destRectP = &tempFrameP->frameRect;
@@ -191,19 +189,20 @@ Boolean SWDisposeFrame(SWFrameRec **oldFramePP)
             if (gSWFrameGone != 0)
                 (*gSWFrameGone)(oldFrameP);
 
+            /* a frame frees its port (framePixHndl is the port's) or else its own pixels, and its mask,
+               unless it shares them */
             if (oldFrameP->framePort != 0) {
                 if (!oldFrameP->sharesGWorld)
                     DisposeGWorld(oldFrameP->framePort);
                 oldFrameP->framePort = 0;
-                oldFrameP->framePixHndl = 0;
+            } else if (!oldFrameP->sharesGWorld) {
+                DisposePixels16(oldFrameP->framePixHndl);
             }
+            oldFrameP->framePixHndl = 0;
 
-            if (oldFrameP->maskPort != 0) {
-                if (!oldFrameP->sharesGWorld)
-                    DisposeGWorld(oldFrameP->maskPort);
-                oldFrameP->maskPort = 0;
-                oldFrameP->maskPixHndl = 0;
-            }
+            if (!oldFrameP->sharesGWorld)
+                DisposePixels16(oldFrameP->maskPixHndl);
+            oldFrameP->maskPixHndl = 0;
 
             DeallocAPointer(oldFrameP);
             *oldFramePP = 0;
@@ -264,10 +263,7 @@ void SWLockFrame(SWFrameRec *srcFrameP)
     if (!srcFrameP->isFrameLocked) {
         srcFrameP->isFrameLocked = 1;
 
-        if (srcFrameP->framePort != 0) {
-            if (srcFrameP->framePixHndl == 0)
-                SWAssertFail("SpriteFrame.c", 1291);
-
+        if (srcFrameP->framePixHndl != 0) {
             pixMapH = srcFrameP->framePixHndl;
 
             srcFrameP->frameBaseAddr = GetPixBaseAddr(pixMapH);
@@ -276,10 +272,7 @@ void SWLockFrame(SWFrameRec *srcFrameP)
 
         }
 
-        if (srcFrameP->maskPort != 0) {
-            if (srcFrameP->maskPixHndl == 0)
-                SWAssertFail("SpriteFrame.c", 1348);
-
+        if (srcFrameP->maskPixHndl != 0) {
             pixMapH = srcFrameP->maskPixHndl;
 
             srcFrameP->maskBaseAddr = GetPixBaseAddr(pixMapH);

@@ -96,32 +96,64 @@ void DrawPicHandle(PicHandle pic, Rect *dstRect)
              &src.bounds, dstRect, 0, NULL);
 }
 
-#define kCopyBitsCopy 0                         /* CopyBits mode: the source's pixels as they are */
+#define kPaletteEntryBytes  3                   /* R G B */
+
+/* part of a decoded picture (inside it) as 16-bit pixels, row by row at out: 8-bit through the palette (index 0
+   left alone when skipZero), 16-bit as stored (bit 15 too), 24-bit R G B and 32-bit B G R x cut to 5 bits a
+   channel; nothing when the picture has no pixels */
+void Picture16(const Image_t *pic, const Rect &part, uint16_t *out, int outRowBytes, bool skipZero)
+{
+    int width = part.right - part.left;
+    int height = part.bottom - part.top;
+
+    if (pic == NULL || pic->ImagePtr == NULL || width <= 0 || height <= 0)
+        return;
+    int depth = (pic->DataType + 7) & ~7;
+    if (depth == 8 && pic->PalettePtr == NULL)
+        return;
+    for (int y = 0; y < height; y++) {
+        const unsigned char *in = pic->ImagePtr + (size_t)(part.top + y) * pic->RowBytes
+                                  + (size_t)part.left * (depth / 8);
+        uint16_t *to = (uint16_t *)((char *)out + (ptrdiff_t)y * outRowBytes);
+        switch (depth) {
+        case 8:
+            for (int x = 0; x < width; x++) {
+                if (skipZero && in[x] == 0)
+                    continue;
+                const unsigned char *rgb = pic->PalettePtr + in[x] * kPaletteEntryBytes;
+                to[x] = Pixel::From8(rgb[0], rgb[1], rgb[2]);
+            }
+            break;
+        case 16:
+            memcpy(to, in, (size_t)width * sizeof(uint16_t));
+            break;
+        case 24:
+            for (int x = 0; x < width; x++, in += 3)
+                to[x] = Pixel::From8(in[0], in[1], in[2]);
+            break;
+        case 32:
+            for (int x = 0; x < width; x++, in += 4)
+                to[x] = Pixel::From8(in[2], in[1], in[0]);
+            break;
+        }
+    }
+}
 
 void PicturePart16(PicHandle pic, const Rect &part, uint16_t *pixels)
 {
-    PixMap src;
-    PixMap dst = {};
+    Rect all;
     Rect from;
-    Rect to;
     int width = part.right - part.left;
     int height = part.bottom - part.top;
 
     if (pic == NULL || pixels == NULL || width <= 0 || height <= 0)
         return;
     memset(pixels, 0, (size_t)width * height * sizeof(uint16_t));
-    ImageAsPixMap(&src, pic);
-    if (!SectRect(&part, &src.bounds, &from))
+    QDGetPictureBounds(pic, &all);
+    if (!SectRect(&part, &all, &from))
         return;
-    SetRect(&dst.bounds, 0, 0, width, height);
-    dst.pixelSize = 16;
-    dst.baseAddr = pixels;
-    dst.width = width;
-    dst.height = height;
-    dst.rowBytes = width * (int)sizeof(uint16_t);
-    to = from;
-    OffsetRect(&to, -part.left, -part.top);
-    CopyBits((BitMapPtr)&src, (BitMapPtr)&dst, &from, &to, kCopyBitsCopy, NULL);
+    Picture16(pic, from, pixels + (size_t)(from.top - part.top) * width + (from.left - part.left),
+              width * (int)sizeof(uint16_t), false);
 }
 
 /*

@@ -101,6 +101,7 @@ extern short AmmoWeapon(short weap);
 extern Boolean PlayerHasJettisonableCargo(void);
 extern void RefreshWindowBuffer(void);
 extern void SpriteLoadFailed(const char *prefix, int logNum, short label, short value, short err);
+extern void SpriteLoadFatal(const char *prefix, int logNum, short label, short value, short err);
 extern void ResetGameData(void);
 extern short SelectDudeFieldFromSystem(SystRecord *syst);
 extern void AdjustWarpSoundSpeed(double rate);

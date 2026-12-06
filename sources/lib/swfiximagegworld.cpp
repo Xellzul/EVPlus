@@ -11,9 +11,8 @@
 
 // FUNCTION: EVNOVA 0x00479260
 // MAC: _SWFixImageGWorld i386 0x000a820c ppc 0x000b3028
-short SWFixImageGWorld(CGrafPtr pictureGWorld, CGrafPtr maskGWorld, Rect *rectP)
+short SWFixImageGWorld(PixMapPtr pictureGWorld, PixMapPtr maskGWorld, Rect *rectP)
 {
-    CGrafPtr saveGWorld;
     char *baseAddr;
     char *maskAddr;
     int32_t rowBytes;
@@ -24,21 +23,19 @@ short SWFixImageGWorld(CGrafPtr pictureGWorld, CGrafPtr maskGWorld, Rect *rectP)
     PixMapPtr maskPix;
     short err = noErr;
 
-    pictPix = GetCWindowPixMap(pictureGWorld);
-    maskPix = GetCWindowPixMap(maskGWorld);
+    pictPix = pictureGWorld;
+    maskPix = maskGWorld;
 
     if (GetPixDepth(pictPix) != GetPixDepth(maskPix))
         SWAssertFail("SpriteWorldUtils.c", 1212);
 
     if (rectP == 0)
-        rectP = GetCWindowPortRect(pictureGWorld);
+        rectP = &pictureGWorld->bounds;
 
     width = rectP->right - rectP->left;
     height = rectP->bottom - rectP->top;
 
     depth = GetPixDepth(pictPix);
-
-    GetPort(&saveGWorld);
 
     baseAddr = GetPixBaseAddr(pictPix);
     maskAddr = GetPixBaseAddr(maskPix);
@@ -96,8 +93,6 @@ short SWFixImageGWorld(CGrafPtr pictureGWorld, CGrafPtr maskGWorld, Rect *rectP)
         default:
             err = paramErr;
     }
-
-    SetPort(saveGWorld);
 
     return err;
 }

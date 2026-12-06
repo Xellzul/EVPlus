@@ -12,6 +12,7 @@ typedef unsigned char MaskType;
 #define kWrongDepthErr          105
 #define kWrongMaskErr           106
 #define kOutOfRangeErr          107
+#define kMaxFrameRowBytes       32767   /* a frame's row stride, as the short GetPixRowBytes returns */
 
 
 /* --- sprite world --- */
@@ -42,8 +43,8 @@ extern Boolean SWDisposeFrame(SWFrameRec **oldFramePP);     /* 0x00476bd0 */
 extern void SWInitializeFrame(SWFrameRec *tempFrameP);   /* 0x00476d10 */
 extern void SWLockFrame(SWFrameRec *srcFrameP);          /* 0x00476e10 */
 extern void SWUnlockFrame(SWFrameRec *srcFrameP);        /* 0x00476f10 */
-extern void SWInvertGWorld(CGrafPtr gWorldP);            /* 0x004791b0 */
-extern void SWInvertRect(CGrafPtr gWorldP, Rect *rectP); /* 0x004791d0 */
+extern void SWInvertGWorld(PixMapPtr gWorldP);           /* 0x004791b0 */
+extern void SWInvertRect(PixMapPtr gWorldP, Rect *rectP); /* 0x004791d0 */
 
 /* --- sprites --- */
 extern short SWCloneSprite(SpritePtr cloneSpriteP, SpritePtr *newSpriteP,
@@ -154,22 +155,22 @@ extern void AsteroidCollisionHandler(SpriteRec *roidSpr, SpriteRec *otherSpr,
                                      Rect *sectRect);    /* 0x00436f70 */
 
 extern short SWCreateGWorldFromPictResource(SpriteWorldPtr destSpriteWorld,
-                                    CGrafPtr *pictGWorldP, short pictResID); /* 0x00478f30 */
+                                    PixMapPtr *pictGWorldP, short pictResID); /* 0x00478f30 */
 extern void SWCreateGWorldFromPict(SpriteWorldPtr destSpriteWorld,
-                                    CGrafPtr *pictGWorldP,
+                                    PixMapPtr *pictGWorldP,
                                     void *pictH);        /* 0x00478fa0 */
 struct Image_t;
 extern void SWCreateGWorldFromCIconMask(SpriteWorldPtr destSpriteWorld,
-                                    CGrafPtr *maskGWorldP,
+                                    PixMapPtr *maskGWorldP,
                                     struct Image_t *cIconH); /* 0x00479070 */
-extern short SWCreatePixelMaskFromGWorld(CGrafPtr pictureGWorld,
-                                    CGrafPtr maskGWorld, Rect *rectP); /* 0x00479250 */
+extern short SWCreatePixelMaskFromGWorld(PixMapPtr pictureGWorld,
+                                    PixMapPtr maskGWorld, Rect *rectP); /* 0x00479250 */
 extern void SWCreateFrameFromGWorldAndRectPartial(SWFrameRec **newFrameP,
-                                    CGrafPtr pictGWorldP, CGrafPtr maskGWorldP,
+                                    PixMapPtr pictGWorldP, PixMapPtr maskGWorldP,
                                     Rect *frameRect, MaskType maskType);   /* 0x004769f0 */
 
 extern void SWCloseSprite(SpritePtr deadSpriteP);        /* 0x004754a0 */
-extern short SWFixImageGWorld(CGrafPtr pictureGWorld, CGrafPtr maskGWorld,
+extern short SWFixImageGWorld(PixMapPtr pictureGWorld, PixMapPtr maskGWorld,
                               Rect *rectP);              /* 0x00479260 */
 
 

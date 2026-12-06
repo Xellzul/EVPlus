@@ -71,15 +71,18 @@ short SWCreateSpriteFromSinglePictXY(
 {
     short err;
     PicHandle tempPic;
-    CGrafPtr tempPictGWorldP;
-    CGrafPtr tempMaskGWorldP;
+    PixMapPtr tempPictGWorldP;
+    PixMapPtr tempMaskGWorldP;
     Rect frameRect;
     SpritePtr tempSpriteP;
     FramePtr newFrameP;
     Boolean frameAdded;
     short frame;
+    int64_t maskReadEnd;
+    int64_t frameReadEnd;
 
     err = 0;
+    maskReadEnd = 0;
 
     if (destSpriteWorldP == 0)
         SWAssertFail("Sprite.c", 719);
@@ -92,6 +95,9 @@ short SWCreateSpriteFromSinglePictXY(
     if (tempPic == 0) {
         err = resNotFound;
     } else {
+        /* the sheet's row stride must fit the short GetPixRowBytes returns */
+        if (RowBytes16(tempPic->Width) > kMaxFrameRowBytes)
+            err = kOutOfRangeErr;
         QDReleaseResource(tempPic);
     }
 
@@ -102,11 +108,13 @@ short SWCreateSpriteFromSinglePictXY(
         err = SWCreateGWorldFromPictResource(destSpriteWorldP, &tempPictGWorldP, pictResID);
 
         /* the first frame must fit the picture; the row wrap below tests the later ones */
+        // BUG: leaks the sheet's pixels when it does not
         if ((int)err == noErr &&
-                (frameWidth > GetCWindowPortRect(tempPictGWorldP)->right ||
-                 frameHeight > GetCWindowPortRect(tempPictGWorldP)->bottom))
+                (frameWidth > tempPictGWorldP->bounds.right ||
+                 frameHeight > tempPictGWorldP->bounds.bottom))
             err = kOutOfRangeErr;
 
+        // BUG (all versions): leaks the sheet's pixels when the mask picture is missing
         if ((int)err == noErr && maskType != kNoMask)
             err = SWCreateGWorldFromPictResource(destSpriteWorldP, &tempMaskGWorldP, maskResID);
 
@@ -120,10 +128,11 @@ short SWCreateSpriteFromSinglePictXY(
         }
 
         if ((int)err == noErr && maxFrames == 0) {
-            maxFrames = (GetCWindowPortRect(tempPictGWorldP)->right / frameWidth) *
-                        (GetCWindowPortRect(tempPictGWorldP)->bottom / frameHeight);
+            maxFrames = (tempPictGWorldP->bounds.right / frameWidth) *
+                        (tempPictGWorldP->bounds.bottom / frameHeight);
         }
 
+        // BUG: leaks the sheet's and mask's pixels when the sprite cannot be made (maxFrames <= 0)
         if ((int)err == noErr) {
             err = SWCreateSprite(&tempSpriteP, spriteStorageP, maxFrames);
         }
@@ -138,6 +147,11 @@ short SWCreateSpriteFromSinglePictXY(
                 SWCreateFrameFromGWorldAndRectPartial(&newFrameP, tempPictGWorldP,
                         tempMaskGWorldP, &frameRect, maskType);
 
+                /* the RLE build reads the mask at the sheet's row stride, to the end of this frame's last row */
+                frameReadEnd = (int64_t)(frameRect.bottom - 1) * tempPictGWorldP->rowBytes + frameRect.right * 2;
+                if (frameReadEnd > maskReadEnd)
+                    maskReadEnd = frameReadEnd;
+
                 newFrameP->rleDataH = 0;
 
                 err = SWAddFrame(tempSpriteP, newFrameP);
@@ -146,21 +160,21 @@ short SWCreateSpriteFromSinglePictXY(
                     frameRect.left += frameWidth + borderWidth;
                     frameRect.right = frameRect.left + frameWidth;
                     if (frameRect.right >
-                            GetCWindowPortRect(tempPictGWorldP)->right) {
+                            tempPictGWorldP->bounds.right) {
                         frameRect.top += frameHeight + borderHeight;
                         frameRect.left = 0;
                         frameRect.right = frameWidth;
                         frameRect.bottom = frameRect.top + frameHeight;
 
                         if (frameRect.bottom >
-                                GetCWindowPortRect(tempPictGWorldP)->bottom) {
+                                tempPictGWorldP->bounds.bottom) {
                             err = kOutOfRangeErr;
                         }
                     }
                 }
 
                 if ((int)err != noErr) {
-                    // BUG (all versions): leaks the temp GWorlds
+                    // BUG (all versions): leaks the sheet's and mask's pixels
                     if (!frameAdded)
                         SWDisposeFrame(&newFrameP);
                     SWDisposeSprite(&tempSpriteP);
@@ -169,17 +183,27 @@ short SWCreateSpriteFromSinglePictXY(
             }
         }
 
+        /* a mask too small for those reads is refused */
+        if ((int)err == noErr && tempMaskGWorldP != 0 &&
+                (int64_t)tempMaskGWorldP->rowBytes * (tempMaskGWorldP->height + 1) < maskReadEnd) {
+            SWDisposeSprite(&tempSpriteP);
+            DisposePixels16(tempPictGWorldP);
+            DisposePixels16(tempMaskGWorldP);
+            tempPictGWorldP = 0;
+            tempMaskGWorldP = 0;
+            err = kOutOfRangeErr;
+        }
+
         if ((int)err == noErr) {
             if ((maskType & kPixelMask) == 0) {
                 if (tempMaskGWorldP != 0) {
-                    DisposeGWorld(tempMaskGWorldP);
+                    DisposePixels16(tempMaskGWorldP);
                     tempMaskGWorldP = 0;
                 }
             }
 
+            /* the frames share the sheet and mask; ConvertSpriteToRLE frees them */
             SWSetCurrentFrameIndex(tempSpriteP, 0);
-            tempSpriteP->sharedPictGWorld = tempPictGWorldP;
-            tempSpriteP->sharedMaskGWorld = tempMaskGWorldP;
 
             *newSpriteP = tempSpriteP;
         }
@@ -329,7 +353,6 @@ void SWDisposeSprite(SpritePtr *deadSpritePP)
 void SWCloseSprite(SpritePtr deadSpriteP)
 {
     short frame;
-    Boolean framesDisposed;
 
     if (deadSpriteP != 0) {
         if (deadSpriteP->ownsRLEData && deadSpriteP->rleDataH != 0) {
@@ -337,21 +360,8 @@ void SWCloseSprite(SpritePtr deadSpriteP)
             deadSpriteP->rleDataH = 0;
         }
 
-        framesDisposed = 1;
         for (frame = 0; frame < deadSpriteP->numFrames; frame++) {
-            framesDisposed = SWDisposeFrame(&deadSpriteP->frameArray[frame]);
-        }
-
-        if (framesDisposed) {
-            if (deadSpriteP->sharedPictGWorld != 0) {
-                DisposeGWorld(deadSpriteP->sharedPictGWorld);
-                deadSpriteP->sharedPictGWorld = 0;
-            }
-
-            if (deadSpriteP->sharedMaskGWorld != 0) {
-                DisposeGWorld(deadSpriteP->sharedMaskGWorld);
-                deadSpriteP->sharedMaskGWorld = 0;
-            }
+            SWDisposeFrame(&deadSpriteP->frameArray[frame]);
         }
 
         if (deadSpriteP->frameArray != 0) {

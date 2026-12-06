@@ -1,20 +1,17 @@
 /* swcreategworldfromciconmask.cpp -- SWCreateGWorldFromCIconMask (win 0x00479070, donor SpriteWorldUtils.c line 444). Notes: Research/notes/swcreategworldfromciconmask.md */
 #include "spriteworld.h"
+#include "burger.h"
 
 #define kWhite555   0x7fff
 
 // FUNCTION: EVNOVA 0x00479070
 // MAC: _SWCreateGWorldFromCIconMask i386 0x000a7fbd ppc 0x000b2e0c
 void SWCreateGWorldFromCIconMask(SpriteWorldPtr destSpriteWorld,
-                                 CGrafPtr *maskGWorldP, Image_t *cIconH)
+                                 PixMapPtr *maskGWorldP, Image_t *cIconH)
 {
-    CGrafPtr saveGWorld;
     Rect bounds;
-    CGrafPtr tempGWorldP;
     int32_t srcSkip;
     PixMapPtr maskPix;
-    PixMapPtr pixBounds;
-    short depth;
     int32_t y;
     int32_t width;
     int32_t x;
@@ -22,25 +19,18 @@ void SWCreateGWorldFromCIconMask(SpriteWorldPtr destSpriteWorld,
     unsigned short *dst;
     int32_t dstSkip;
 
-    GetPort(&saveGWorld);
-
-    depth = destSpriteWorld->pixelDepth;
+    if (destSpriteWorld->pixelDepth != 16)
+        Fatal("sprite pixels are 16-bit, not %d", destSpriteWorld->pixelDepth);
 
     SetRect(&bounds, 0, 0, cIconH->Width, cIconH->Height);
 
-    NewGWorld(&tempGWorldP, depth, &bounds);
-
-    SetPort(tempGWorldP);
+    maskPix = NewPixels16(bounds);
 
     src = cIconH->ImagePtr;
     srcSkip = cIconH->RowBytes - cIconH->Width;
 
-    maskPix = GetCWindowPixMap(tempGWorldP);
     dst = (unsigned short *)GetPixBaseAddr(maskPix);
-
-    pixBounds = GetGWorldPixMap((CGrafPtr)maskPix);
-    dstSkip = GetPixRowBytes(maskPix)
-            - (pixBounds->bounds.right - pixBounds->bounds.left) * 2;
+    dstSkip = maskPix->rowBytes - (maskPix->bounds.right - maskPix->bounds.left) * 2;
 
     y = cIconH->Height;
     width = cIconH->Width;
@@ -58,9 +48,7 @@ void SWCreateGWorldFromCIconMask(SpriteWorldPtr destSpriteWorld,
         dst = (unsigned short *)((char *)dst + dstSkip);
     } while (--y != 0);
 
-    InvertRect(&bounds);
+    SWInvertGWorld(maskPix);
 
-    *maskGWorldP = tempGWorldP;
-
-    SetPort(saveGWorld);
+    *maskGWorldP = maskPix;
 }

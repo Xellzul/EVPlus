@@ -105,7 +105,7 @@ void StretchIcon(const uint32_t *pixels, int width, int height, uint32_t *out, i
 static const size_t kTokenBytes = sizeof(uint32_t);
 
 /* a sprite frame's RLE tokens as pixels and where they are drawn; a run's byte count is padded to 4 */
-bool DecodeTokens(const SWFrameRec *frame, int width, int height)
+void DecodeTokens(const SWFrameRec *frame, int width, int height)
 {
     const unsigned char *tokens = (const unsigned char *)frame->rleTokenStart;
     const unsigned char *end = tokens;
@@ -152,31 +152,6 @@ bool DecodeTokens(const SWFrameRec *frame, int width, int height)
         }
         x += count;
     }
-    return true;
-}
-
-/* a frame's 16-bit pixels, drawn where its mask (when it has one) is black */
-bool DecodePixels(const SWFrameRec *frame, int width, int height)
-{
-    const PixMap *pix = frame->framePort != NULL ? &frame->framePort->pix : NULL;
-    const PixMap *mask = frame->maskPort != NULL ? &frame->maskPort->pix : NULL;
-
-    if (pix == NULL || pix->pixelSize != 16 || pix->baseAddr == NULL)
-        return false;
-    for (int y = 0; y < height && frame->frameRect.top + y < pix->height; y++) {
-        int row = frame->frameRect.top + y;
-        const uint16_t *from = Pixel::Row(*pix, row);
-        const uint16_t *through = mask != NULL && mask->pixelSize == 16 && row < mask->height
-                                  ? Pixel::Row(*mask, row) : NULL;
-        for (int x = 0; x < width && frame->frameRect.left + x < pix->width; x++) {
-            int column = frame->frameRect.left + x;
-            if (through == NULL || column >= mask->width || through[column] == 0) {
-                framePixels[(size_t)y * width + x] = from[column];
-                frameAlpha[(size_t)y * width + x] = 1;
-            }
-        }
-    }
-    return true;
 }
 
 } // namespace
@@ -299,12 +274,11 @@ PlatImage *Sprite(const SWFrameRec *frame)
     int height = frame != NULL ? frame->frameRect.bottom - frame->frameRect.top : 0;
     PlatImage *image = Find(frame, Kind::Sprite, width, height);
 
-    if (image != NULL || width <= 0 || height <= 0)
+    if (image != NULL || width <= 0 || height <= 0 || frame->rleTokenStart == NULL)
         return image;
     framePixels.assign((size_t)width * height, 0);
     frameAlpha.assign((size_t)width * height, 0);
-    if (!(frame->rleTokenStart != NULL ? DecodeTokens(frame, width, height) : DecodePixels(frame, width, height)))
-        return NULL;
+    DecodeTokens(frame, width, height);
     return Keep(frame, Kind::Sprite, width, height,
                 PlatImageCreate(width, height, framePixels.data(), frameAlpha.data()));
 }

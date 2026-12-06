@@ -38,9 +38,6 @@ short SWCreateSprite(SpritePtr *newSpriteP, void *spriteStorageP, short maxFrame
 
     tempSpriteP->spriteCollideProc = 0;
 
-    tempSpriteP->sharedPictGWorld = 0;
-    tempSpriteP->sharedMaskGWorld = 0;
-
     tempSpriteP->scaledWidth = -1;
     tempSpriteP->scaledHeight = -1;
 

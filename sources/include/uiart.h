@@ -19,8 +19,7 @@ PlatImage *Icon(const Image_t *icon, int width, int height);
 /* a pattern (ppat) at its own size, for tiling */
 PlatImage *Pattern(const Image_t *pattern);
 
-/* a sprite frame at its own size: its RLE shape, else its pixels where its mask is black; the one image of a
-   frame, the space view's too */
+/* a sprite frame's RLE shape at its own size (NULL without one); the one image of a frame, the space view's too */
 PlatImage *Sprite(const SWFrameRec *frame);
 PlatImage *SpriteMade(const SWFrameRec *frame);     /* that image when it was made already, else NULL */
 

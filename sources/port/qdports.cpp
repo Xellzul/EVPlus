@@ -3,6 +3,7 @@
 #include "macport.h"
 #include "spriteworld.h"
 #include "platform.h"
+#include "pixel.h"
 
 // FUNCTION: EVNOVA 0x004b8a70
 BitMapPtr GetPortBitMapForCopyBits(CGrafPtr port)
@@ -83,6 +84,43 @@ void NewGWorld(CGrafPtr *out, int depth, const Rect *bounds)
     gw->pix.baseAddr = gw->pixels;
     gw->pix.rowBytes = (gw->pix.width * depth + 31) / 32 * 4;     /* rows padded to 4 bytes (NewPortPixels) */
     *out = gw;
+}
+
+int RowBytes16(int width)
+{
+    return (width * 16 + kRowAlignBits - 1) / kRowAlignBits * (kRowAlignBits / 8);
+}
+
+/* 16-bit pixels of their own, laid out as a port's: zeroed, rows padded to 4 bytes, one row more than bounds */
+PixMapPtr NewPixels16(const Rect &bounds)
+{
+    PixMapPtr pm = (PixMapPtr)AllocAPointer(sizeof(PixMap));
+
+    pm->bounds = bounds;
+    pm->pixelSize = 16;
+    pm->width = bounds.right - bounds.left;
+    pm->height = bounds.bottom - bounds.top;
+    pm->baseAddr = NewPortPixels(pm->width, pm->height + 1, 16);
+    pm->rowBytes = RowBytes16(pm->width);
+    return pm;
+}
+
+void DisposePixels16(PixMapPtr pm)
+{
+    if (pm == NULL)
+        return;
+    free(pm->baseAddr);
+    DeallocAPointer(pm);
+}
+
+/* every pixel of the width x height set to one value; the row padding and the spare row stay as they are */
+void FillPixels16(PixMapPtr pm, uint16_t pixel)
+{
+    for (int y = 0; y < pm->height; y++) {
+        uint16_t *row = Pixel::Row(*pm, y);
+        for (int x = 0; x < pm->width; x++)
+            row[x] = pixel;
+    }
 }
 
 /* an offscreen port without pixels, as big as its bounds, for drawing through a GPU target */

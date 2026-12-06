@@ -14,7 +14,7 @@ RGBColor gSWTransparentColor = {0xff, 0xff, 0xff};  /* white */
 
 // FUNCTION: EVNOVA 0x00479250
 // MAC: _SWCreatePixelMaskFromGWorld i386 0x000a875d ppc 0x000b36b8
-short SWCreatePixelMaskFromGWorld(CGrafPtr pictureGWorld, CGrafPtr maskGWorld,
+short SWCreatePixelMaskFromGWorld(PixMapPtr pictureGWorld, PixMapPtr maskGWorld,
                                   Rect *rectP)
 {
     PixMapPtr pictPix;
@@ -28,15 +28,15 @@ short SWCreatePixelMaskFromGWorld(CGrafPtr pictureGWorld, CGrafPtr maskGWorld,
     unsigned short *dst;
     unsigned short *mask;
 
-    pictPix = GetCWindowPixMap(pictureGWorld);
-    maskPix = GetCWindowPixMap(maskGWorld);
+    pictPix = pictureGWorld;
+    maskPix = maskGWorld;
     if (GetPixDepth(pictPix) != 16 || GetPixDepth(maskPix) != 16)
         return -1;
     if (GetPixRowBytes(pictPix) != GetPixRowBytes(maskPix))
         return -1;
 
     if (rectP == NULL)
-        rectP = GetCWindowPortRect(pictureGWorld);
+        rectP = &pictureGWorld->bounds;
     width = rectP->right - rectP->left;
     height = rectP->bottom - rectP->top;
 

@@ -107,7 +107,7 @@ static void LoadShipLayerSprite(SpritePtr *master, short shipType, short slot, s
         err = SWCreateSpriteFromSinglePictXY(gSpriteWorld, &master[shipType], NULL, spinID, maskID, xSize, ySize,
                                              0, 0, pictFrames, 1);
         if ((int32_t)err != 0)
-            SpriteLoadFailed(pictText, shipType + kFirstResourceID, 3, shipType + kFirstResourceID, err);
+            SpriteLoadFatal(pictText, shipType + kFirstResourceID, 3, shipType + kFirstResourceID, err);
         master[shipType]->numFrames = pictFrames;
         SWLockSprite(master[shipType]);
         err = ConvertSpriteToRLE(master[shipType]);
@@ -174,8 +174,8 @@ short LoadExtendedShipSprites(short shipType)
                                                      NULL, spinID, maskID, xSize, ySize, 0, 0,
                                                      shipClass[shipType].framesPer * setCount, 1);
                 if ((int32_t)err != 0)
-                    SpriteLoadFailed("error loading ship base sprite from PICT, " kShanTypeName " ID ",
-                                     shipType + kFirstResourceID, 3, shipType + kFirstResourceID, err);
+                    SpriteLoadFatal("error loading ship base sprite from PICT, " kShanTypeName " ID ",
+                                    shipType + kFirstResourceID, 3, shipType + kFirstResourceID, err);
                 SWLockSprite(masterShipSprite[shipType]);
                 err = ConvertSpriteToRLE(masterShipSprite[shipType]);
                 if ((int32_t)err != 0)
@@ -294,8 +294,8 @@ short LoadExtendedShipSprites(short shipType)
                                                          &masterShipShieldSprite[shipType], NULL,
                                                          spinID, maskID, xSize, ySize, 0, 0, 0, 1);
                     if ((int32_t)err != 0)
-                        SpriteLoadFailed("error loading ship shield sprite from PICT, " kShanTypeName " ID ",
-                                         shipType + kFirstResourceID, 3, shipType + kFirstResourceID, err);
+                        SpriteLoadFatal("error loading ship shield sprite from PICT, " kShanTypeName " ID ",
+                                        shipType + kFirstResourceID, 3, shipType + kFirstResourceID, err);
                     SWLockSprite(masterShipShieldSprite[shipType]);
                     err = ConvertSpriteToRLE(masterShipShieldSprite[shipType]);
                     if ((int32_t)err != 0)

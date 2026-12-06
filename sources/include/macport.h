@@ -73,6 +73,10 @@ extern BitMapPtr GetPortBitMapForCopyBits(CGrafPtr port);
 #define PtInRectPoint(pt, r) PtInRect((pt).h, (pt).v, r)
 extern void NewGWorld(CGrafPtr *out, int depth, const Rect *bounds);
 extern CGrafPtr NewPort(const Rect &bounds);    /* an offscreen port without pixels, as big as its bounds */
+extern int RowBytes16(int width);                /* a 16-bit row's bytes, padded to 4 */
+extern PixMapPtr NewPixels16(const Rect &bounds);
+extern void DisposePixels16(PixMapPtr pm);       /* takes NULL */
+extern void FillPixels16(PixMapPtr pm, uint16_t pixel);
 extern PixMapPtr GetGWorldPixMap(CGrafPtr world);
 extern void QDGetCIconBounds(Image_t *icon, Rect *r);
 extern void (*gArtGone)(const Image_t *art);     /* set: told of each picture, icon and pattern released */
@@ -113,7 +117,6 @@ typedef struct SWFrameRec {
     short hotSpotH;
     short hotSpotV;
     Rect collisionInset;
-    CGrafPtr maskPort;
     PixMapPtr maskPixHndl;
     char *maskBaseAddr;
     Boolean sharesGWorld;
@@ -200,8 +203,6 @@ struct SpriteRec {
     int32_t maxFrames;
     int32_t curFrameIndex;
     CollideProcPtr spriteCollideProc;
-    CGrafPtr sharedPictGWorld;
-    CGrafPtr sharedMaskGWorld;
     short translucency;
     short tintRed;
     short tintGreen;
@@ -326,6 +327,9 @@ extern void DisposeCIcon(Image_t *icon);
 extern void DrawPicHandle(PicHandle pic, Rect *dstRect);
 /* a part of a picture as 16-bit pixels, width x height from its corner; what lies outside the picture black */
 extern void PicturePart16(PicHandle pic, const Rect &part, uint16_t *pixels);
+/* a part of a decoded picture as 16-bit pixels at out, rows outRowBytes apart; part must lie inside the picture;
+   skipZero leaves the pixels of palette index 0 as they are */
+extern void Picture16(const Image_t *pic, const Rect &part, uint16_t *out, int outRowBytes, bool skipZero);
 extern void EraseRect(Rect *r);
 extern void ExitToShell(void);
 extern void DisposePixPat(Image_t *pat);
