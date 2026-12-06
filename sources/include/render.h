@@ -36,7 +36,6 @@ extern ShipClassID lastTargetedShipClass;
 extern unsigned char lastDebugTargInfoState;
 extern Boolean regNoticeShown;
 extern void DisposeMainScreenAnim(void);
-extern void CreateGWorldContainer(GWorldContainer *gwc, short depth, Rect *bounds);
 extern void CreateTargetContainer(GWorldContainer *gwc, const Rect &bounds);
 extern void DisposeGWorldContainer(GWorldContainer *gwc);
 extern void DoMainScreen(void);

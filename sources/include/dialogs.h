@@ -125,10 +125,6 @@ extern Boolean boughtMap;
 extern RGBColor buttonColor[3];
 extern short buttonFontID;
 extern short buttonFontSize;
-extern GWorldContainer buttonImagePort;
-extern GWorldContainer buttonMaskPort;
-#define kButtonPieceCount 9
-extern Rect buttonPieceRect[kButtonPieceCount];
 extern GWorldContainer buttonPort;
 extern Boolean canBuy;
 extern Boolean canRefuseMission;

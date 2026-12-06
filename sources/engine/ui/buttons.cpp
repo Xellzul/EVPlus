@@ -10,9 +10,13 @@
 #include "canvas.h"
 #include "painter.h"
 #include "text.h"
+#include "uiart.h"
+
+#include <vector>
 
 #define kButtonPictID         7500
 #define kButtonMaskPictID     7600
+#define kButtonPieceCount     9
 
 /* button slots */
 enum { kTradeDoneButton, kTradeBuyButton, kTradeSellButton };
@@ -22,12 +26,18 @@ enum { kHaggleYesButton, kHaggleNoButton };
 
 /* the button object's globals; this file ends that object (the .CRT hook) */
 GWorldContainer buttonPort;
-GWorldContainer buttonImagePort;
-GWorldContainer buttonMaskPort;
 RGBColor buttonColor[3];
-Rect buttonPieceRect[kButtonPieceCount];
 unsigned char buttonLabel[kButtonLabelCount][256];
 unsigned char missionButtonLabel[kMissionButtonLabelCount][256];
+
+/* one piece of the button art, PICT 7500 + n at its own size; rows of three are normal, pressed and dim, each a
+   left end, a middle and a right end */
+struct ButtonPiece {
+    int width;
+    int height;
+    PlatImage *image;       /* NULL: draws nothing */
+};
+static ButtonPiece buttonPieces[kButtonPieceCount];
 
 /* the up/down pair of a scrolling text: dim at an end, not drawn when nothing scrolls */
 ButtonLook ScrollLook(bool canScroll)
@@ -224,71 +234,43 @@ void RaceButtons::Update(short hilited)
 }
 
 
+/* piece n from its picture, 12 x 24 black when it is missing; the ends are clear where their mask is not black,
+   the mask stretched to the picture's size */
+static void LoadButtonPiece(short n)
+{
+    ButtonPiece &piece = buttonPieces[n];
+    PicHandle art = GetPicture(kButtonPictID + n);
+    std::vector<uint32_t> pixels;
+
+    piece.width = art != NULL ? (int)art->Width : 12;
+    piece.height = art != NULL ? (int)art->Height : 24;
+    if (art == NULL || !UI::Art::Pixels(art, false, pixels))
+        pixels.assign((size_t)piece.width * piece.height, 0xff000000);
+    if (art != NULL)
+        QDReleaseResource(art);
+    if (n % 3 != 1) {
+        PicHandle mask = GetPicture(kButtonMaskPictID + n);
+        std::vector<uint32_t> through;
+
+        if (mask != NULL) {
+            if (UI::Art::PicturePixels(mask, piece.width, piece.height, through))
+                for (size_t i = 0; i < pixels.size(); i++)
+                    if ((through[i] & 0x00f8f8f8) != 0)
+                        pixels[i] = 0;
+            QDReleaseResource(mask);
+        }
+    }
+    piece.image = PlatImageCreate32(piece.width, piece.height, pixels.data(), piece.width * 4);
+}
+
 // FUNCTION: EVNOVA 0x004a2f50
 // MAC: _InitButtons i386 0x00025aa1 ppc 0x0002a1e0
 void InitButtons(void)
 {
-    PicHandle buttonPic[kButtonPieceCount];
-    PicHandle buttonMaskPic[kButtonPieceCount];
-    Rect bounds;
-    Rect *mask;
     short n;
-    Rect *piece;
 
-    for (n = 0; n < kButtonPieceCount; n++) {
-        buttonPic[n] = GetPicture(n + kButtonPictID);
-        buttonMaskPic[n] = GetPicture(n + kButtonMaskPictID);
-        if (buttonPic[n] != 0) {
-            QDGetPictureBounds(buttonPic[n], &buttonPieceRect[n]);
-            OffsetRect(&buttonPieceRect[n], -buttonPieceRect[n].left, -buttonPieceRect[n].top);
-        } else {
-            SetRect(&buttonPieceRect[n], 0, 0, 0xc, 0x18);
-        }
-    }
-    OffsetRect(&buttonPieceRect[1], buttonPieceRect[0].right, 0);
-    OffsetRect(&buttonPieceRect[2], buttonPieceRect[1].right, 0);
-    OffsetRect(&buttonPieceRect[3], 0, buttonPieceRect[0].bottom);
-    OffsetRect(&buttonPieceRect[4], buttonPieceRect[3].right, buttonPieceRect[0].bottom);
-    OffsetRect(&buttonPieceRect[5], buttonPieceRect[4].right, buttonPieceRect[0].bottom);
-    OffsetRect(&buttonPieceRect[6], 0, buttonPieceRect[3].bottom);
-    OffsetRect(&buttonPieceRect[7], buttonPieceRect[6].right, buttonPieceRect[3].bottom);
-    OffsetRect(&buttonPieceRect[8], buttonPieceRect[7].right, buttonPieceRect[3].bottom);
-    bounds.left = bounds.top = 0;
-    bounds.right = (buttonPieceRect[2].right > buttonPieceRect[5].right) ?
-                    buttonPieceRect[2].right : buttonPieceRect[5].right;
-    bounds.right = (bounds.right > buttonPieceRect[8].right) ?
-                    bounds.right : buttonPieceRect[8].right;
-    bounds.bottom = (buttonPieceRect[6].bottom > buttonPieceRect[7].bottom) ?
-                     buttonPieceRect[6].bottom : buttonPieceRect[7].bottom;
-    bounds.bottom = (bounds.bottom > buttonPieceRect[8].bottom) ?
-                     bounds.bottom : buttonPieceRect[8].bottom;
-    CreateGWorldContainer(&buttonImagePort, gSpriteWorld->pixelDepth, &bounds);
-    CreateGWorldContainer(&buttonMaskPort, 1, &bounds);
-    mask = buttonPieceRect;
-    {
-        UI::Painter image{UI::Surface(buttonImagePort)};
-        for (n = 0, piece = buttonPieceRect; n < kButtonPieceCount; n++) {
-            image.Fill(*piece, UI::kBlack);
-            if (buttonPic[n] != 0)
-                image.Picture(buttonPic[n], *piece);
-            piece++;
-        }
-    }
-    {
-        UI::Painter maskPainter{UI::Surface(buttonMaskPort)};
-        for (n = 0; n < kButtonPieceCount; n++) {
-            maskPainter.Fill(*mask, UI::kBlack);
-            if (buttonMaskPic[n] != 0)
-                maskPainter.Picture(buttonMaskPic[n], *mask);
-            mask++;
-        }
-    }
-    for (n = 0; n < kButtonPieceCount; n++) {
-        if (buttonPic[n] != 0)
-            QDReleaseResource(buttonPic[n]);
-        if (buttonMaskPic[n] != 0)
-            QDReleaseResource(buttonMaskPic[n]);
-    }
+    for (n = 0; n < kButtonPieceCount; n++)
+        LoadButtonPiece(n);
     for (n = 0; (int32_t)n < kButtonLabelCount; n++)
         GetIndString(buttonLabel[n], kButtonStrList, n + 1);
     buttonColor[0] = RGBColor::Grey(0xff);
@@ -314,10 +296,11 @@ void DisposeButtons(void)
 {
     if (buttonPort.world != 0)
         DisposeGWorldContainer(&buttonPort);
-    if (buttonImagePort.world != 0)
-        DisposeGWorldContainer(&buttonImagePort);
-    if (buttonMaskPort.world != 0)
-        DisposeGWorldContainer(&buttonMaskPort);
+    UI::Canvas::FlushAll();             /* draws waiting may show the pieces */
+    for (ButtonPiece &piece : buttonPieces) {
+        PlatImageDestroy(piece.image);
+        piece.image = NULL;
+    }
 }
 
 /* --- DrawButton (0x004a3340) --- */
@@ -328,29 +311,19 @@ void DisposeButtons(void)
 #define kGlyphPlus  0x2b
 #define kGlyphMinus 0x2d
 
-/* A button's face over `box': its left and right ends masked, the middle stretched between them, put together
-   and stretched as one picture. */
+/* A button's face over `box': its left and right ends, and the middle stretched between them; each piece drawn
+   from its own size by ImageScaled */
 static void DrawButtonFace(UI::Painter &face, short mode, const Rect &box)
 {
-    UI::Painter::Composition art(face, box);
-    UI::Surface image(buttonImagePort);
-    UI::Surface mask(buttonMaskPort);
-    Rect piece;
-    Rect mid = box;
+    const ButtonPiece *piece = &buttonPieces[mode * 3];
+    Rect left, middle, right;
 
-    piece = buttonPieceRect[mode * 3];
-    OffsetRect(&piece, -piece.left, -piece.top);
-    OffsetRect(&piece, box.left, box.top);
-    piece.bottom = box.bottom;
-    face.CopyMasked(image, mask, buttonPieceRect[mode * 3], buttonPieceRect[mode * 3], piece);
-    mid.left = piece.right;
-    piece = buttonPieceRect[mode * 3 + 2];
-    OffsetRect(&piece, -piece.left, -piece.top);
-    OffsetRect(&piece, box.right - piece.right, box.top);
-    piece.bottom = box.bottom;
-    face.CopyMasked(image, mask, buttonPieceRect[mode * 3 + 2], buttonPieceRect[mode * 3 + 2], piece);
-    mid.right = piece.left;
-    face.Copy(image, buttonPieceRect[mode * 3 + 1], mid);
+    SetRect(&left, box.left, box.top, box.left + piece[0].width, box.bottom);
+    SetRect(&right, box.right - piece[2].width, box.top, box.right, box.bottom);
+    SetRect(&middle, left.right, box.top, right.left, box.bottom);
+    face.ImageScaled(piece[0].image, piece[0].width, piece[0].height, left, UI::Blit::Over);
+    face.ImageScaled(piece[2].image, piece[2].width, piece[2].height, right, UI::Blit::Over);
+    face.ImageScaled(piece[1].image, piece[1].width, piece[1].height, middle, UI::Blit::Over);
 }
 
 /* one picture button: built in buttonPort over the load page's backdrop; a label ^ & + - is drawn as its sign */

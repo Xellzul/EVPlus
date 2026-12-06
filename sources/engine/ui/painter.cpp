@@ -223,10 +223,10 @@ void Painter::PictureScaled(PicHandle pic, const Rect &dst)
         canvas->PictureScaled(pic, dst);
 }
 
-void Painter::ImageScaled(PlatImage *image, int width, int height, const Rect &dst)
+void Painter::ImageScaled(PlatImage *image, int width, int height, const Rect &dst, Blit mode)
 {
     if (Drawn())
-        canvas->ImageScaled(image, width, height, dst);
+        canvas->ImageScaled(image, width, height, dst, mode);
 }
 
 void Painter::Icon(CIconHandle icon, const Rect &dst, IconFit fit)

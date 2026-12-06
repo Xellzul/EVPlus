@@ -40,7 +40,7 @@ public:
     /* from its own size to dst's device rect by the pixel-art filter, pixel for pixel when the sizes match; none
        while a composition is open */
     void PictureScaled(const Image_t *pic, const Rect &dst);
-    void ImageScaled(PlatImage *image, int width, int height, const Rect &dst);
+    void ImageScaled(PlatImage *image, int width, int height, const Rect &dst, Blit mode);
     void Icon(const Image_t *icon, const Rect &dst, IconFit fit = IconFit::ExactSize);
     void FillDevice(const Rect &device, const RGBColor &colour);       /* in the target's device pixels */
     /* from a port with a target (also this one) or with 16-bit pixels */

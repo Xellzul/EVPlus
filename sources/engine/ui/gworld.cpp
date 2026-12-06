@@ -1,32 +1,7 @@
-/* gworld.cpp -- the GWorldContainer wrapper around an offscreen drawing world (win 0x0046f740, 0x0046f920). Notes: Research/notes/gworld.md */
+/* gworld.cpp -- the GWorldContainer wrapper around a port that draws through its GPU target (win 0x0046f920). Notes: Research/notes/gworld.md */
 #include "render.h"
 #include "canvas.h"
 
-
-// FUNCTION: EVNOVA 0x0046f740
-// MAC: _CreateGWorldContainer i386 0x000a4517 ppc 0x000b001c
-void CreateGWorldContainer(GWorldContainer *gwc, short depth, Rect *bounds)
-{
-    if (gwc != 0) {
-        short useDepth;
-
-        // BUG: depth 0 and below already match `depth < 8', so the next two branches never run and 1-bit masks
-        // are made 16-bit
-        if (depth < 8)
-            useDepth = 16;
-        else if (depth == 0)
-            useDepth = 16;
-        else if (depth <= 0)
-            useDepth = 8;
-        else
-            useDepth = depth;
-        NewGWorld(&gwc->world, useDepth, bounds);
-        gwc->bounds.top = bounds->top;
-        gwc->bounds.left = bounds->left;
-        gwc->bounds.bottom = bounds->bottom;
-        gwc->bounds.right = bounds->right;
-    }
-}
 
 /* a container of `bounds' whose port has no pixels and draws through its GPU target */
 void CreateTargetContainer(GWorldContainer *gwc, const Rect &bounds)

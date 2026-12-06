@@ -1105,17 +1105,17 @@ void Canvas::Picture(const Image_t *pic, const Rect &dst)
 void Canvas::PictureScaled(const Image_t *pic, const Rect &dst)
 {
     if (pic != NULL && !composing)
-        ImageScaled(Art::Picture(pic, pic->Width, pic->Height), pic->Width, pic->Height, dst);
+        ImageScaled(Art::Picture(pic, pic->Width, pic->Height), pic->Width, pic->Height, dst, Blit::Copy);
 }
 
-void Canvas::ImageScaled(PlatImage *image, int width, int height, const Rect &dst)
+void Canvas::ImageScaled(PlatImage *image, int width, int height, const Rect &dst, Blit mode)
 {
     Rect d = Mapping(port->pix).DeviceRect(dst);
 
     if (image == NULL || composing)
         return;
     used.push_back(image);
-    AddImage(image, NULL, NULL, d, kPlatBlendCopy,
+    AddImage(image, NULL, NULL, d, BlendOf(mode),
              Width(d) != width || Height(d) != height ? kPlatFilterPixelArt : kPlatFilterNearest);
 }
 
