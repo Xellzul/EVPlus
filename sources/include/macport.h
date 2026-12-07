@@ -225,7 +225,6 @@ typedef struct DialogRecord {
     int32_t itemCount;
     int32_t editItem;
     int32_t defaultItem;
-    int32_t cancelItem;
     DialogItems *items;             /* owned; deleted by DisposeDialog */
     void *updateProc;
     void *eventProc;
@@ -383,7 +382,7 @@ extern void QDReleaseResource(PicHandle pic);
 #define TickCount() ReadTick()
 #define QDFlushPortBuffer(port, region) ScreenEndScene()
 extern void RedrawDialog(DialogPtr dlg);
-extern void RedrawDialogs(int a);
+extern void RedrawDialogs(void);
 extern void ResetScreenRect(void);
 extern void ScreenEndScene(void);
 extern int SectRect(const Rect *a, const Rect *b, Rect *dst);

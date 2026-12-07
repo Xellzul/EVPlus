@@ -12,7 +12,6 @@ namespace UI { class Painter; }
    pop-up */
 constexpr int32_t kButtonItem = static_cast<int32_t>(ItemKind::Button);
 constexpr int32_t kCheckBoxItem = static_cast<int32_t>(ItemKind::CheckBox);
-constexpr int32_t kRadioButtonItem = static_cast<int32_t>(ItemKind::Radio);
 constexpr int32_t kEditTextItem = static_cast<int32_t>(ItemKind::EditText);
 constexpr int32_t kIconItem = static_cast<int32_t>(ItemKind::Icon);
 constexpr int32_t kPictureItem = static_cast<int32_t>(ItemKind::Picture);
@@ -29,7 +28,7 @@ struct ControlRecord {
     int32_t kind = 0;           /* as built */
     int32_t itemNo = 0;
     int32_t value = 0;          /* button: held; check box: on; pop-up: entry from 1; icon, picture, control: its id */
-    int32_t minValue = 0;       /* edit text: the selection's start; pop-up: 0 shows one row; others: range minimum */
+    int32_t minValue = 0;       /* edit text: the selection's start; others: range minimum */
     int32_t maxValue = 0;       /* edit text: the selection's end; others: range maximum */
     Rect box = {};
     DialogPtr owner = nullptr;
@@ -98,7 +97,6 @@ class PopUp final : public ControlRecord {
 public:
     std::vector<std::string> entries;
 
-    bool ShowsAllRows() const { return minValue != 0; }
     Rect MenuPart() const;                      /* the box right of the title */
 
     void Draw(UI::Painter &p) const override;
@@ -109,7 +107,6 @@ public:
 private:
     const char *ShownText() const;
     void DrawClosed(UI::Painter &p) const;
-    void DrawAllRows(UI::Painter &p) const;
 };
 
 /* picture (0x40); the PICT is released with the item */

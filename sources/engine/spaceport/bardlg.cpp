@@ -126,7 +126,7 @@ void BarDialog::Hit(short item)
             DoShipyardDialog();
             ShipStatsToSystemInfo();
             DrawStatusCargo();
-            RedrawDialogs(1);
+            RedrawDialogs();
         }
     }
     if (item == kBarOfferItem)

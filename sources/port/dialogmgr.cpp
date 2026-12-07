@@ -71,7 +71,6 @@ DialogPtr NewDialogFromLayout(const DialogLayout &layout, DialogUpdateProc updat
     dlg->itemCount = 0;
     dlg->editItem = 0;
     dlg->defaultItem = 0;
-    dlg->cancelItem = 0;
     dlg->updateProc = (void *)updateProc;
     dlg->eventProc = (void *)eventProc;
     dlg->needsUpdate = 1;
@@ -197,7 +196,7 @@ void DisposeDialog(DialogPtr dlg)
     if (FocusedEditField() == NULL)
         PlatSetTextInput(0, NULL);
     MouseFlushWheel();
-    RedrawDialogs(1);
+    RedrawDialogs();
     ScreenEndScene();
 }
 
@@ -344,7 +343,6 @@ void InvalDialogItem(DialogPtr dlg, int32_t item)
     dlg->needsUpdate = 1;
 }
 
-// FUNCTION: EVNOVA 0x004cfc70
 void SetControlTitle(ControlPtr ctl, const unsigned char *text)
 {
     if (ctl == NULL)
@@ -352,7 +350,6 @@ void SetControlTitle(ControlPtr ctl, const unsigned char *text)
     switch (ctl->kind) {
     case kButtonItem:
     case kCheckBoxItem:
-    case kRadioButtonItem:
         SetDialogItemText((Handle)ctl, text);
     }
 }
@@ -694,7 +691,7 @@ void ModalDialog(void *filterProc, short *itemHitPtr)
                 } else if (press.IsReturn()) {
                     HitItem(dlg, dlg->defaultItem, &itemHit);
                 } else if (press.Is(Key::Escape)) {
-                    HitItem(dlg, dlg->cancelItem, &itemHit);
+                    /* Escape is taken and does nothing */
                 } else {
                     FocusKey(dlg, press, &itemHit);
                 }
@@ -836,22 +833,21 @@ void GetMouse(Point *pt)
     *pt = DialogMouse(gCurDialog);
 }
 
-// FUNCTION: EVNOVA 0x004d1810
-void RedrawDialogs(int all)
+void RedrawDialogs(void)
 {
     if (gPause != 0)
         MainScreenUpdate(1);
     else if (gSpriteWorld != NULL)
         RefreshSAT();
     if (!gDialogStack.empty())
-        DrawStack(all != 0 ? gDialogStack.size() : gDialogStack.size() - 1);
+        DrawStack(gDialogStack.size());
 }
 
 // FUNCTION: EVNOVA 0x004d1890
 void SetDialogVisible(DialogPtr dlg, unsigned char value)
 {
     dlg->visible = value;
-    RedrawDialogs(1);
+    RedrawDialogs();
     ScreenEndScene();
 }
 

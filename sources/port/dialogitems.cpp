@@ -647,7 +647,7 @@ int32_t PopUp::SelectFromMenu()
     } while (MouseReadButtons() != 0);
     DisposeTargetContainer(&menuPort);
     dlg->needsUpdate = 1;
-    RedrawDialogs(1);
+    RedrawDialogs();
     ScreenEndScene();
     return result;
 }
@@ -797,10 +797,7 @@ void PopUp::Draw(UI::Painter &p) const
     titleBox.right = MenuPart().left;
     p.Fill(titleBox, colours.paper);
     p.Text(titleBox.left, titleBox.top + PopUpRowBaseline(p.FontSize(spec)), text, spec);
-    if (!ShowsAllRows())
-        DrawClosed(p);
-    else
-        DrawAllRows(p);
+    DrawClosed(p);
 }
 
 /* the menu part as a bevel with the chosen entry and the focus frame */
@@ -816,32 +813,6 @@ void PopUp::DrawClosed(UI::Painter &p) const
     p.Text(menuPart.right - width, menuPart.top + PopUpRowBaseline(p.FontSize(spec)), shown, spec);
     if (owner->editItem == itemNo)
         DrawFocusInside(p, menuPart, colours.ink);
-}
-
-/* every entry in rows below the title, the chosen one highlighted */
-void PopUp::DrawAllRows(UI::Painter &p) const
-{
-    const DialogColours &colours = Colours(*this);
-    UI::TextSpec spec = ItemText(colours.ink);
-    Rect menuPart = MenuPart();
-    int32_t count = (int32_t)entries.size();
-    short baseline = PopUpRowBaseline(p.FontSize(spec));
-
-    menuPart.bottom = menuPart.top + (count * kPopUpRowHeight);
-    p.Fill(menuPart, colours.paper);
-    DrawBevel(p, menuPart, &colours.face, colours.light, colours.dark);
-    for (int32_t row = 0; row < count; row++) {
-        short rowTop = menuPart.top + row * kPopUpRowHeight;
-        short width = p.Measure(entries[row], spec) + kPopUpEntryMargin;
-        p.Text(menuPart.right - width, rowTop + baseline, entries[row], spec);
-        if (row == value - 1) {
-            Rect hilite = PopUpRowHilite(menuPart, rowTop);
-            Rect deviceHilite = UI::Mapping(CurrentGrafPort->pix).DeviceRect(hilite);
-            p.Fill(hilite, colours.hilite);
-            p.Text(menuPart.right - width, rowTop + baseline, entries[row], ItemText(colours.pressedInk), menuPart,
-                   &deviceHilite);
-        }
-    }
 }
 
 void PictureItem::Draw(UI::Painter &p) const

@@ -238,7 +238,7 @@ void PlayQTMovie(unsigned char *name, unsigned char doubled, unsigned char fade)
     }
     MovieClose(movie);
     DisposeFrame(frame);
-    RedrawDialogs(1);
+    RedrawDialogs();
 }
 
 // FUNCTION: EVNOVA 0x0049e3c0

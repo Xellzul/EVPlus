@@ -154,7 +154,7 @@ void MapDialog::Run()
     status.left = status.right - kStatusBarWidth;
     if (SectRect(&r, &status, &status))
         RedrawStatus(1);
-    RedrawDialogs(1);
+    RedrawDialogs();
     OSCursorReset();
     cursorHidden = 0;
     ShowTheCursor();

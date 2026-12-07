@@ -124,7 +124,7 @@ void MissionInfoDialog::Run()
     dialog.Close();
     MissionList(missionInfoList).Dispose();
     backdrop.Release();
-    RedrawDialogs(1);
+    RedrawDialogs();
     PlaySound(beepSnd[2], 1, gSoundVolume, gSoundVolume);
 }
 
