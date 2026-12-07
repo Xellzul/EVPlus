@@ -21,7 +21,6 @@ namespace {
 std::vector<Canvas *> open;             /* the canvases a Painter draws on */
 std::vector<Canvas *> spare;            /* closed ones, kept for their vectors */
 std::vector<uint32_t> work;
-std::vector<uint32_t> whole;
 std::vector<PlatDraw> clipped;          /* draws sent on their own, kept to a clip */
 
 /* an image or a target made for one draw, kept for a later one that fits into it */
@@ -103,12 +102,6 @@ bool ClipPart(Rect &s, Rect &d, int width, int height)
         s.bottom = (short)height;
     }
     return s.left < s.right && s.top < s.bottom && d.left < d.right && d.top < d.bottom;
-}
-
-/* a copy that goes into an open composition; an added or maxed one is drawn onto the target as it comes */
-bool Composed(unsigned char blend)
-{
-    return blend != kPlatBlendAdd && blend != kPlatBlendMax;
 }
 
 /* a premultiplied pixel over another */
@@ -333,7 +326,6 @@ void Canvas::Flush()
     used.clear();
     TrimScratch(Waiting);
     SpareScratch(work);
-    SpareScratch(whole);
 }
 
 void Canvas::FlushAll()
@@ -1001,10 +993,6 @@ void Canvas::CopyTarget(CGrafPtr from, const Rect &src, const Rect &dst, unsigne
     Rect s;
     Rect d;
 
-    if (composing && Composed(blend)) {
-        ComposeTarget(from, src, dst);
-        return;
-    }
     Scaled::DeviceRects(from->pix, port->pix, src, dst, s, d);
     if (!ClipPart(s, d, from->pix.width, from->pix.height))
         return;
@@ -1022,30 +1010,6 @@ void Canvas::CopyTarget(CGrafPtr from, const Rect &src, const Rect &dst, unsigne
     }
     used.push_back(source);
     AddImage(NULL, source, &s, d, blend, stretched ? kPlatFilterLinear : kPlatFilterNearest);
-}
-
-/* a target's part read back, brought to the logical size and laid into the composition */
-void Canvas::ComposeTarget(CGrafPtr from, const Rect &src, const Rect &dst)
-{
-    Rect s = Mapping(from->pix).DeviceRect(src);
-    Rect d = dst;
-    Rect all;
-
-    if (!ClipPart(s, d, from->pix.width, from->pix.height))
-        return;
-    PlatRect rows = { s.left, s.top, Width(s), Height(s) };
-    FlushAll();
-    whole.resize((size_t)rows.w * rows.h);
-    if (PlatTargetRead(from->target, &rows, whole.data()) == 0)
-        return;
-    if (rows.w == Width(d) && rows.h == Height(d)) {
-        Compose(whole.data(), rows.w, d);
-        return;
-    }
-    SetRect(&all, 0, 0, rows.w, rows.h);
-    work.resize((size_t)Width(d) * Height(d));
-    Art::Stretch(whole.data(), rows.w, rows.h, all, work.data(), Width(d), Height(d));
-    Compose(work.data(), Width(d), d);
 }
 
 /* a sprite frame blended as its draw proc blends it: the part src and dst both hold, at dst's corner */

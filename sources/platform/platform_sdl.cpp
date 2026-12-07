@@ -2946,7 +2946,13 @@ void PlatWaitEvent(int ms)
     SDL_WaitEventTimeout(NULL, ms);
 }
 
-/* Backslash also covers NONUSHASH: one key, an ISO keyboard's key left of Enter, under two codes. */
+/* an ISO keyboard's key left of Enter comes as NONUSHASH or BACKSLASH: Backslash names it */
+int PlatKeyScan(int scan)
+{
+    return scan == SDL_SCANCODE_NONUSHASH ? SDL_SCANCODE_BACKSLASH : scan;
+}
+
+/* held; a key with two codes also under the one PlatKeyScan gives it */
 int PlatKeyIsDown(int scan)
 {
     int count;
@@ -2955,7 +2961,7 @@ int PlatKeyIsDown(int scan)
     if (scan <= 0 || scan == gSwallowedKey)
         return 0;
     state = SDL_GetKeyboardState(&count);
-    if (scan == SDL_SCANCODE_BACKSLASH && state[SDL_SCANCODE_NONUSHASH])
+    if (scan == PlatKeyScan(SDL_SCANCODE_NONUSHASH) && state[SDL_SCANCODE_NONUSHASH])
         return 1;
     return scan < count && state[scan];
 }

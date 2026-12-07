@@ -320,13 +320,13 @@ extern Rect *GetDialogPortRect(DialogPtr dlg);
 #define kMinFontSize 10                     /* GetFont makes a smaller font this size */
 struct FontSpec;
 extern int GetFont(short fontID, short size, short style, struct FontSpec *spec);
-/* what ModalDialog hands the filter on each pass: one key, one click, or nothing (Idle) */
+/* what ModalDialog hands the filter on each pass: one key queue entry, one click, or nothing (Idle) */
 enum class DialogInput : unsigned char { Idle, Key, Click };
 struct DialogEvent {
     DialogInput what;
     KeyPress press;                     /* Key: the key queue entry: a key press or a typed character */
     Point where;                        /* the mouse now, dialog-local */
-    int32_t mods;                       /* shiftKey, controlKey, optionKey held now */
+    int32_t mods;                       /* Click: shiftKey, controlKey, optionKey held now */
     uint32_t when;                      /* TickCount() at this pass */
 };
 /* the procs a dialog record carries: its update (draw) proc and its event filter */
@@ -420,7 +420,7 @@ extern char gParamText2[];
 extern char gParamText3[];
 extern void FadeGammaTo(void);
 extern bool SplitTwoLineString(const std::string &src, std::string &line1, std::string &line2);
-extern unsigned AnsiToUnicode(unsigned char c);             /* code page 1252, the typed text's */
+extern unsigned AnsiToUnicode(unsigned char c);             /* code page 1252, game text's: laid out, file names */
 extern unsigned MacRomanToUnicode(unsigned char c);         /* Mac OS Roman, the data's */
 /* port/utf8text.cpp: the game's text (a typed name, an alert) as UTF-8 for a path or the system, and a
    file's name as game text */

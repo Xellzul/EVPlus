@@ -1,4 +1,4 @@
-/* setup.cpp -- SpriteWorld, window and offscreen setup and teardown, sounds, display mode, menu art */
+/* setup.cpp -- SpriteWorld, window and offscreen setup and teardown, sounds, display mode */
 
 #include <math.h>
 #include "burgerplat.h"

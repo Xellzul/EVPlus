@@ -678,7 +678,6 @@ void ModalDialog(void *filterProc, short *itemHitPtr)
                 event.where = DialogMouse(dlg);
                 event.what = DialogInput::Key;
                 event.press = press;
-                event.mods = mods;
                 event.when = TickCount();
                 handled = RunFilter(dlg, event, &itemHit);
                 if (handled != 0) {
@@ -704,7 +703,6 @@ void ModalDialog(void *filterProc, short *itemHitPtr)
             if (dlg->eventProc != NULL) {
                 event.what = DialogInput::Idle;
                 event.where = DialogMouse(dlg);
-                event.mods = mods;
                 event.when = TickCount();
                 res = RunFilter(dlg, event, &itemHit);
                 if (res != 0)

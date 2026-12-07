@@ -45,7 +45,7 @@ public:
     void Copy(CGrafPtr from, const Rect &src, const Rect &dst, Blit mode);
     void Sprite(DrawProcPtr draw, const SWFrameRec *sprite, const Rect &src, const Rect &dst);
 
-    /* between the two, on a scaled port: pictures and copies into area put together, stretched as one */
+    /* between the two, on a scaled port: pictures into area put together, stretched as one */
     bool BeginComposition(const Rect &area);    /* false = nothing to end: one is open, or the port is not scaled */
     void EndComposition();
 
@@ -96,7 +96,6 @@ private:
                   unsigned char filter);
     void AddPixels(const uint32_t *pixels, const Rect &place, unsigned char blend);
     void Compose(const uint32_t *pixels, int stride, const Rect &place);
-    void ComposeTarget(CGrafPtr from, const Rect &src, const Rect &dst);
     void CopyTarget(CGrafPtr from, const Rect &src, const Rect &dst, unsigned char blend);
 
     CGrafPtr port = nullptr;

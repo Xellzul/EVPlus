@@ -72,11 +72,9 @@ struct TestPort {
         Rect bounds;
 
         SetRect(&bounds, 0, 0, width, height);
-        SWCreateFrame(&frame, &bounds, 16, 0);
+        SWCreateFrame(&frame, &bounds, 0, 0);
         frame->framePort = NewPort(bounds);
         UI::ScalePort(frame->framePort, scale);
-        SWInitializeFrame(frame);
-        SWLockFrame(frame);
         return UI::Canvas::MakeTarget(frame->framePort);
     }
 

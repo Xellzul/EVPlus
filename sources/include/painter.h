@@ -83,10 +83,11 @@ public:
 
     /* -- pictures and copies -- */
     void Picture(PicHandle pic, const Rect &dst);              /* stretched to dst */
-    /* from its own size to dst by the pixel-art filter; pixel for pixel when the sizes match */
+    /* from its own size to dst by the pixel-art filter; pixel for pixel when the sizes match; none inside a
+       Composition */
     void PictureScaled(PicHandle pic, const Rect &dst);
     /* an image of width x height the caller keeps and frees after Canvas::FlushAll, scaled as PictureScaled and
-       blended by `mode' */
+       blended by `mode'; none inside a Composition */
     void ImageScaled(PlatImage *image, int width, int height, const Rect &dst, Blit mode = Blit::Copy);
     /* colour 0 is transparent */
     void Icon(CIconHandle icon, const Rect &dst, IconFit fit = IconFit::ExactSize);
@@ -94,7 +95,7 @@ public:
     /* a sprite frame, blended as its draw proc blends it */
     void Sprite(DrawProcPtr draw, SWFrameRec *sprite, const Rect &src, const Rect &dst);
 
-    /* while it lives, pieces drawn into area are put together and stretched onto a scaled surface as one */
+    /* while it lives, pictures drawn into area are put together and stretched onto a scaled surface as one */
     class Composition {
     public:
         Composition(Painter &painter, const Rect &area);

@@ -181,8 +181,6 @@ static uint8_t KeyModsOf(SDL_Keymod mod)
         mods |= kModShift;
     if ((mod & SDL_KMOD_CTRL) != 0)
         mods |= kModCtrl;
-    if ((mod & SDL_KMOD_ALT) != 0)
-        mods |= kModAlt;
     if ((mod & SDL_KMOD_GUI) != 0)
         mods |= kModGui;
     return mods;
@@ -308,8 +306,7 @@ static void Win95ProcessEvent(const SDL_Event *e)
     switch (e->type) {
     case SDL_EVENT_KEY_DOWN:
         press.key = KeyFromEvent(e->key.scancode, e->key.key, e->key.mod);
-        /* an ISO keyboard's key left of Enter is Backslash, as KeyIsDown has it */
-        press.scan = ScanCode(e->key.scancode == SDL_SCANCODE_NONUSHASH ? SDL_SCANCODE_BACKSLASH : e->key.scancode);
+        press.scan = ScanCode(PlatKeyScan(e->key.scancode));
         press.mods = KeyModsOf(e->key.mod);
         press.repeat = e->key.repeat;
         press.typed = !PlatTextInputOn();

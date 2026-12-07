@@ -25,7 +25,7 @@ enum class Key : int32_t {
     Mode = 0x40000101,          /* AltGr on Linux */
 };
 
-enum KeyMod : uint8_t { kModShift = 1, kModCtrl = 2, kModAlt = 4, kModGui = 8 };
+enum KeyMod : uint8_t { kModShift = 1, kModCtrl = 2, kModGui = 8 };
 
 enum class PressKind : uint8_t { Key, Text };
 
