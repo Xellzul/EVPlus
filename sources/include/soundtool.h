@@ -25,7 +25,7 @@ extern int32_t ST_Open(void);
 extern void ST_Close(void);
 
 extern Sound *ST_LoadSndResource(short id);
-extern Sound *ST_LoadSndResourceIndirect(void **handle, int32_t flags);
+extern Sound *ST_LoadSndResourceIndirect(void **handle);
 extern void ST_DisposeSound(Sound *sound);
 
 /* a loaded sound's length in samples, its rate (16.16) and its samples */

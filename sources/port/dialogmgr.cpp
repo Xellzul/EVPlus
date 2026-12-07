@@ -1061,7 +1061,6 @@ char LClick(Point where, short modifiers, ScrollRec **h)
         if ((*h)->scroll < 0)
             (*h)->scroll = 0;
     }
-    (*h)->clikTime = ReadTick();
     return 0;
 }
 

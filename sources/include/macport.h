@@ -216,8 +216,6 @@ typedef struct ScrollRec {
     int32_t *cellArray;
     int32_t maxIndex;
     Point lastClick;
-    int32_t clikTime;
-    char unk3c[4];
     Boolean drawIt;
 } ScrollRec;
 
@@ -247,8 +245,6 @@ typedef struct Particle {
     short lifeRemaining;
     int32_t horizLoc;
     int32_t vertLoc;
-    int32_t oldHorizLoc;
-    int32_t oldVertLoc;
     int32_t horizSpeed;
     int32_t vertSpeed;
     int32_t shade;
@@ -406,7 +402,6 @@ extern void SysBeep(short duration);
 extern void NumToString(int32_t value, unsigned char *str);
 extern void QDGetPictureBounds(PicHandle pic, Rect *r);
 extern void DisposePort(CGrafPtr port);
-extern void DebugStr(const char *message);
 extern void GetMenuItemText(ControlPtr ctl, int index, unsigned char *text);
 extern void GetMenuItemCText(ControlPtr ctl, int index, char *text);
 extern int32_t CountMenuItems(ControlPtr ctl);
@@ -414,10 +409,6 @@ extern void GetListCellRect(Rect *box, Point cell, ScrollRec **h);
 extern Boolean LClick(Point where, short modifiers, ScrollRec **h);
 extern void ParamText(const unsigned char *p0, const unsigned char *p1,
                       const unsigned char *p2, const unsigned char *p3);
-extern char gParamText0[];
-extern char gParamText1[];
-extern char gParamText2[];
-extern char gParamText3[];
 extern void FadeGammaTo(void);
 extern bool SplitTwoLineString(const std::string &src, std::string &line1, std::string &line2);
 extern unsigned AnsiToUnicode(unsigned char c);             /* code page 1252, game text's: laid out, file names */

@@ -1,5 +1,5 @@
 /* toolbox.cpp -- small Mac Toolbox calls the game makes: the clocks, QuickDraw's Random, StringToNum and NumToString,
-   DebugStr, GetIndString, ParamText and Alert, Delay, ExitToShell */
+   GetIndString, ParamText and Alert, Delay, ExitToShell */
 
 #include <time.h>
 
@@ -55,16 +55,6 @@ short Random(void)
 void SetQDGlobalsRandomSeed(int32_t seed)
 {
     gRandSeed = (uint32_t)seed;
-}
-
-void DebugStr(const char *message)
-{
-    char buf[260];
-    int n = (unsigned char)message[0];
-
-    memcpy(buf, message + 1, (size_t)n);
-    buf[n] = '\0';
-    PlatDebugLog(buf);
 }
 
 /* the STR# resource's string number `index' (from 1); "" for a missing list or an index outside it */
@@ -144,10 +134,9 @@ void ExitToShell(void)
     exit(0);
 }
 
-char gParamText0[256];
-char gParamText1[256];
-char gParamText2[256];
-char gParamText3[256];
+static char gParamText0[256];
+static char gParamText1[256];
+static char gParamText2[256];
 
 #define kResourceErrorCode 0x83
 
@@ -158,7 +147,6 @@ void ParamText(const unsigned char *p0, const unsigned char *p1,
     gParamText0[0] = 0;
     gParamText1[0] = 0;
     gParamText2[0] = 0;
-    gParamText3[0] = 0;
     if (p0 != NULL && p0[0] != 0) {
         memcpy(gParamText0, p0 + 1, p0[0]);
         gParamText0[p0[0]] = 0;
@@ -170,10 +158,6 @@ void ParamText(const unsigned char *p0, const unsigned char *p1,
     if (p2 != NULL && p2[0] != 0) {
         memcpy(gParamText2, p2 + 1, p2[0]);
         gParamText2[p2[0]] = 0;
-    }
-    if (p3 != NULL && p3[0] != 0) {
-        memcpy(gParamText3, p3 + 1, p3[0]);
-        gParamText3[p3[0]] = 0;
     }
 }
 

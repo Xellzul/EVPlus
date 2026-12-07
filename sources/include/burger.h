@@ -40,9 +40,7 @@ extern Word PaletteFindColorIndex(const Word8 *pal, Word red, Word green,
                                   Word blue, Word count);
 extern int32_t ParseSoundFileImage(struct AudioDesc *info, Word8 *data,
                                 ULong size);
-extern Word ResourceGetRezNum(struct RezFile *rez, const char *name);
 extern Handle ResourceLoadHandle(struct RezFile *rez, int32_t index);
-extern Handle ResourceLoadHandleByName(struct RezFile *rez, const char *name);
 extern void *LoadWholeFile(const char *path, uint32_t *length);
 extern int32_t SaveWholeFile(const char *path, const void *data, uint32_t length);
 extern char *GetFileExtension(const char *name);

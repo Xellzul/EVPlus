@@ -347,9 +347,7 @@ typedef struct Settings {
 #define kMaxDialogDelay         1000
 #define kDefaultDialogDelay     0
 
-#define kScaleFilterNearest     0
 #define kScaleFilterLinear      1
-#define kScaleFilterPixelArt    2
 #define kScaleFilterCount       3
 
 typedef struct PrefsRecord {
@@ -645,8 +643,6 @@ extern std::string govtTargStrings[256];
 #define kUseAsMyShipButtonLabel     46
 #define kInfoButtonLabel            47
 #define kClearRouteButtonLabel      48
-#define kYesButtonLabel             49
-#define kNoButtonLabel              50
 #define kUpgradeEscortButtonLabel   51
 #define kCancelUpgradeButtonLabel   52
 #define kSellEscortButtonLabel      53

@@ -18,7 +18,7 @@ typedef struct FontSpec {
     int flags;                              /* kRaster* */
 } FontSpec;
 
-/* one glyph, kept by the font until it is closed */
+/* one glyph, kept by the font */
 typedef struct RasterGlyph {
     int advance;                            /* pixels to the next glyph's origin */
     int left;                               /* the bitmap's left edge, from the origin */
@@ -28,11 +28,10 @@ typedef struct RasterGlyph {
     const unsigned char *coverage;          /* width * height bytes, 0 = clear .. 255 = full */
 } RasterGlyph;
 
-/* The bytes of a font file; the font takes them over and frees them when it is closed, or at once when
-   they are no font (NULL). A file of several fonts (.ttc) opens as the one of that family name, as its
-   first when there is none or `family' is NULL. */
+/* The bytes of a font file; the font keeps them, or they are freed at once when they are no font (NULL).
+   A file of several fonts (.ttc) opens as the one of that family name, as its first when there is none or
+   `family' is NULL. */
 extern RasterFont *RasterOpen(void *data, int size, const char *family);
-extern void RasterClose(RasterFont *font);
 extern const char *RasterFamily(const RasterFont *font);    /* "Geneva" */
 extern int RasterIsBold(const RasterFont *font);            /* the file itself is a bold */
 extern int RasterIsItalic(const RasterFont *font);

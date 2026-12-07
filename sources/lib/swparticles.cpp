@@ -83,8 +83,6 @@ void ShiftParticles(int32_t h, int32_t v)
         if (gParticleArray[i].lifeRemaining > 0) {
             gParticleArray[i].horizLoc += h;
             gParticleArray[i].vertLoc += v;
-            gParticleArray[i].oldHorizLoc += h;
-            gParticleArray[i].oldVertLoc += v;
         }
     }
 }
@@ -110,8 +108,6 @@ void NewParticle(int32_t color, int32_t horizLoc, int32_t vertLoc, int32_t horiz
         gParticleArray[gLowestUnusedElement].vertSpeed = vertSpeed;
         gParticleArray[gLowestUnusedElement].horizLoc = horizLoc;
         gParticleArray[gLowestUnusedElement].vertLoc = vertLoc;
-        gParticleArray[gLowestUnusedElement].oldHorizLoc = horizLoc;
-        gParticleArray[gLowestUnusedElement].oldVertLoc = vertLoc;
         gParticleArray[gLowestUnusedElement].shade = shade;
 
         if (gLowestUnusedElement > gLastElementInUse)
@@ -174,8 +170,6 @@ void MoveParticles(void)
                 if (i < gLowestUnusedElement)
                     gLowestUnusedElement = i;
             } else {
-                p->oldHorizLoc = p->horizLoc;
-                p->oldVertLoc = p->vertLoc;
                 p->horizLoc += p->horizSpeed;
                 p->vertLoc += p->vertSpeed;
                 p->vertSpeed += gGravity;

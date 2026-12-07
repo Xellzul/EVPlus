@@ -110,26 +110,6 @@ RasterFont *RasterOpen(void *data, int size, const char *family)
     return font;
 }
 
-void RasterClose(RasterFont *font)
-{
-    CachedGlyph *g;
-    CachedGlyph *next;
-    int i;
-
-    if (font == NULL)
-        return;
-    for (i = 0; i < kBuckets; i++) {
-        for (g = font->buckets[i]; g != NULL; g = next) {
-            next = g->next;
-            free(g);
-        }
-    }
-    FT_Done_Face(font->face);
-    free(font->vdmx);
-    free(font->data);
-    free(font);
-}
-
 const char *RasterFamily(const RasterFont *font)
 {
     return font->face->family_name != NULL ? font->face->family_name : "";

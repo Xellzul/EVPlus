@@ -25,7 +25,6 @@ void ImageDestroy(struct Image_t *ImagePtr)
 }
 
 /* ImageRemapIndexed (BurgerLib ImImageManager). */
-// FUNCTION: EVNOVA 0x004fdbf0
 void ImageRemapIndexed(struct Image_t *ImagePtr, const Word8 *RemapPtr)
 {
     Word8 *DestPtr;
@@ -38,8 +37,6 @@ void ImageRemapIndexed(struct Image_t *ImagePtr, const Word8 *RemapPtr)
     Height = ImagePtr->Height;
     if (DestPtr != 0 && Width != 0 && Height != 0) {
         switch (ImagePtr->DataType) {
-        case IMAGE8_PAL_ALPHA_PAL:
-        case IMAGE8_PAL_ALPHA:
         case IMAGE8_PAL:
             do {
                 WorkPtr = DestPtr;

@@ -402,6 +402,9 @@ static RezEntry *ResourceScan(RezFile *rez, ULong rezNum)
 }
 #define kNoRezNum 0xffffffffU
 
+static Word ResourceGetRezNum(RezFile *Input, const char *name);
+static Handle ResourceLoadHandleByName(RezFile *rez, const char *name);
+
 /* ResourceDestroy (BurgerLib ResourceDestroy). */
 // FUNCTION: EVNOVA 0x00500f80
 void ResourceDestroy(RezFile *rez)
@@ -775,7 +778,7 @@ Handle ResourceLoadHandle(RezFile *Input, int32_t RezNum)
 }
 
 // FUNCTION: EVNOVA 0x00501ce0
-Handle ResourceLoadHandleByName(struct RezFile *rez, const char *name)
+static Handle ResourceLoadHandleByName(RezFile *rez, const char *name)
 {
     unsigned int num;
 
@@ -826,7 +829,7 @@ void ResourceDetach(RezFile *rez, int32_t index)
 
 /* ResourceGetRezNum (BurgerLib RzResourceManager): the number of a named resource, or -1. */
 // FUNCTION: EVNOVA 0x00501eb0
-Word ResourceGetRezNum(RezFile *Input, const char *name)
+static Word ResourceGetRezNum(RezFile *Input, const char *name)
 {
     RezName *NamePtr;
 

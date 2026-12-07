@@ -66,7 +66,6 @@ typedef struct SoundDesc {
     short channels;                                   /* +0x0a */
     ULong compression;                                /* +0x0c */
     ULong size;                                       /* +0x10 */
-    unsigned char flags;                              /* +0x14 */
 } SoundDesc;
 
 
@@ -80,7 +79,6 @@ typedef struct SoundDesc {
 
 /* A parsed sound as 16-bit PCM: `ima4' decoded, 8-bit samples widened by repeating the byte,
    16-bit ones as they are. Lengths are rounded up to 8 samples of silence. */
-// FUNCTION: EVNOVA 0x004d6900
 static Sound *_ST_SoundRefCreate(SoundDesc *desc)
 {
     Sound *block;
@@ -96,12 +94,8 @@ static Sound *_ST_SoundRefCreate(SoundDesc *desc)
     packets = 0;
     ima = desc->compression == kCompressionIma4 && desc->bits == kSixteenBit;
     if (ima) {
-        if (desc->flags != 0) {
-            count = desc->size * 2;                   /* bare nibbles, no packet headers */
-        } else {
-            packets = desc->size / kImaPacketBytes;
-            count = packets * kImaPacketSamples;
-        }
+        packets = desc->size / kImaPacketBytes;
+        count = packets * kImaPacketSamples;
     } else if (desc->bits == 8) {
         count = desc->size;
     } else {
@@ -114,16 +108,11 @@ static Sound *_ST_SoundRefCreate(SoundDesc *desc)
         return 0;
     pcm = block->Pcm();
     if (ima) {
-        if (desc->flags != 0)
-            ImaDecodeStream((const unsigned char *)desc->data, count, pcm);
-        else
-            ImaDecodePackets((const unsigned char *)desc->data, packets, pcm);
+        ImaDecodePackets((const unsigned char *)desc->data, packets, pcm);
     } else if (desc->bits == 8) {
         raw = (unsigned char *)desc->data;
         for (i = 0; i < count; i++) {
-            v = raw[i];
-            if (desc->flags == 0)
-                v ^= 0x80;
+            v = raw[i] ^ 0x80;
             v |= v << 8;
             pcm[i] = (short)v;
         }
@@ -233,9 +222,8 @@ typedef struct CmpSoundHeader {
     unsigned short sampleSize;                        /* +0x3e */
 } CmpSoundHeader;
 
-/* flags != 0: the handle holds a bare sound header; its 8-bit samples are signed, its ima4 headerless */
-// FUNCTION: EVNOVA 0x004d6e60
-Sound *ST_LoadSndResourceIndirect(void **handle, int32_t flags)
+/* A `snd ' resource in a handle as a loaded sound; 16-bit samples are byte-swapped in place. */
+Sound *ST_LoadSndResourceIndirect(void **handle)
 {
     Sound *result = 0;
     SoundDesc desc;
@@ -247,11 +235,7 @@ Sound *ST_LoadSndResourceIndirect(void **handle, int32_t flags)
     int32_t handleSize;
     int32_t size;
 
-    if ((unsigned char)flags != 0)
-        offset = 0;
-    else
-        offset = _ST_SndDataOffset(handle);
-
+    offset = _ST_SndDataOffset(handle);
     if (offset >= 0) {
         /* the header sits at any even offset: read its fields by position */
         header = (const unsigned char *)*handle + offset;
@@ -291,7 +275,6 @@ Sound *ST_LoadSndResourceIndirect(void **handle, int32_t flags)
         size = handleSize - offset;
         desc.data = (unsigned char *)*handle + offset;
         desc.size = size;
-        desc.flags = flags;
 
         if (desc.bits == kSixteenBit && desc.compression == kCompressionNone) {
             count = desc.size / (desc.bits / 8);
@@ -324,7 +307,7 @@ Sound *ST_LoadSndResource(short id)
             memcpy(*copy, *h, size);
         ReleaseResource(h);
         if (size != 0) {
-            sound = ST_LoadSndResourceIndirect(copy, 0);
+            sound = ST_LoadSndResourceIndirect(copy);
             DeallocAHandle(copy);
         }
     }

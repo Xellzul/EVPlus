@@ -57,6 +57,5 @@ extern void _ST_RenderVoices(float *out, float *unclamped, int frames);
 
 /* IMA ADPCM to 16-bit PCM (atadpcm.cpp) */
 extern void ImaDecodePackets(const unsigned char *src, ULong packets, short *out);
-extern void ImaDecodeStream(const unsigned char *src, ULong samples, short *out);
 
 #endif

@@ -9,7 +9,6 @@ typedef struct ListNode {
     struct ListNode *next;                       /* +0x00 */
     struct ListNode *prev;                       /* +0x04 */
     void *data;                                  /* +0x08 */
-    void (*KillProc)(struct ListNode *);         /* +0x0c */
 } ListNode;
 
 typedef struct ListRec {
@@ -20,20 +19,15 @@ typedef struct ListRec {
 
 /* BurgerLib's parsed-audio descriptor */
 typedef struct AudioDesc {
-    Word8                  *SoundPtr;                /* +0x00 */
-    ULong                  SoundLength;              /* +0x04 */
-    ULong                  LoopStart;                /* +0x08 */
-    ULong                  LoopEnd;                  /* +0x0c */
-    void                   (*Proc)(void *);          /* +0x10 */
-    void                   *Data;                    /* +0x14 */
-    ULong                  DataType;                 /* +0x18 */
-    ULong                  SampleRate;               /* +0x1c */
-    Word8                  *CompPtr;                 /* +0x20 */
-    ULong                  Extra1;                   /* +0x24 */
-    ULong                  Extra2;                   /* +0x28 */
-    ULong                  Extra3;                   /* +0x2c */
-    ULong                  SampleCount;              /* +0x30 */
-    float                  TimeInSeconds;            /* +0x34 */
+    Word8                  *SoundPtr;
+    ULong                  SoundLength;
+    ULong                  DataType;
+    ULong                  SampleRate;
+    ULong                  Extra1;
+    ULong                  Extra2;
+    ULong                  Extra3;
+    ULong                  SampleCount;
+    float                  TimeInSeconds;
 } AudioDesc;
 
 #endif

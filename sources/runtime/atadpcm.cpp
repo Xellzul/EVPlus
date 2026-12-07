@@ -91,16 +91,3 @@ void ImaDecodePackets(const unsigned char *src, ULong packets, short *out)
         src += kImaPacketSamples / 2;
     }
 }
-
-/* Headerless IMA ADPCM, one stream from silence, the nibbles high one first. */
-void ImaDecodeStream(const unsigned char *src, ULong samples, short *out)
-{
-    ULong i;
-    int predictor;
-    int index;
-
-    predictor = 0;
-    index = 0;
-    for (i = 0; i < samples; i++)
-        out[i] = ImaNibble((i & 1) ? (src[i / 2] & 0xf) : (src[i / 2] >> 4), &predictor, &index);
-}

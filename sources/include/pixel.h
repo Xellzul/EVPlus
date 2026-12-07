@@ -65,21 +65,6 @@ constexpr uint32_t ScaleRedPair(uint32_t c, uint32_t k) { return ((c & kRedPair)
 constexpr uint32_t ScaleGreenPair(uint32_t c, uint32_t k) { return (c & kGreenPair) * k >> 5 & kGreenPair; }
 constexpr uint32_t ScaleBluePair(uint32_t c, uint32_t k) { return (c & kBluePair) * k >> 5 & kBluePair; }
 
-/* Two packed pixels added per channel, each channel clamped at 31: how a sprite's part and the screen's
-   combine, as a GPU's additive blend does (the original ORed them). */
-inline uint32_t AddPair(uint32_t a, uint32_t b)
-{
-    constexpr uint32_t kHigh = 0x42104210;      /* each channel's top bit */
-    constexpr uint32_t kLow = 0x3def3def;       /* each channel's other bits */
-
-    a &= 0x7fff7fff;
-    b &= 0x7fff7fff;
-    uint32_t low = (a & kLow) + (b & kLow);
-    uint32_t sum = low ^ ((a ^ b) & kHigh);
-    uint32_t carry = ((a & b) | ((a | b) & low)) & kHigh;
-    return sum | (carry >> 4) * 31;
-}
-
 /* row y of 16-bit pixels */
 inline unsigned short *Row(const PixMap &pix, int y)
 {

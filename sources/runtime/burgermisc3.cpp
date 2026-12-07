@@ -33,7 +33,7 @@ void *LinkedListGetEntryData(ListRec *list, ULong index)
     return p;
 }
 
-#define kListNodeSize   sizeof(ListNode)   /* 0x10 on 32-bit */
+#define kListNodeSize   sizeof(ListNode)
 
 // FUNCTION: EVNOVA 0x004ff8a0
 void LinkedListAddNewEntryEnd(ListRec *list, void *data)
@@ -43,7 +43,6 @@ void LinkedListAddNewEntryEnd(ListRec *list, void *data)
 
     node = (ListNode *)AllocAPointer(kListNodeSize);
     node->data = data;
-    node->KillProc = 0;
     tail = list->tail;
     node->next = 0;
     node->prev = tail;
@@ -63,7 +62,6 @@ void LinkedListAddNewEntryBegin(ListRec *list, void *data)
 
     node = (ListNode *)AllocAPointer(kListNodeSize);
     node->data = data;
-    node->KillProc = 0;
     head = list->head;
     node->next = head;
     node->prev = 0;
