@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.5.0](https://github.com/Xellzul/EVPlus/compare/v0.4.0...v0.5.0) (2026-12-07)
+
+
+### Features
+
+* sharper radar at high UI scales ([edeef74](https://github.com/Xellzul/EVPlus/commit/edeef74d37af0cfd15452f2652659e69496e906b))
+* shot, beam, explosion and smoke limits can be raised in GameBaseSettings.json ([ed36c01](https://github.com/Xellzul/EVPlus/commit/ed36c018f21f5618cd114e53cc9b226fd0a1427a))
+
+
+### Bug Fixes
+
+* a mission ship destroyed or disabled after its mission aborted crashes the game ([1e56f39](https://github.com/Xellzul/EVPlus/commit/1e56f396f29ea509bfc88abf2e04ae19c53c6070))
+* dialog shortcuts no longer clash with Ctrl keys and typed symbols ([61dcfc5](https://github.com/Xellzul/EVPlus/commit/61dcfc597726dbaeffbf23ff0295d445da5422d0))
+* dragging the galaxy map no longer slows the game to a crawl ([d3aa56c](https://github.com/Xellzul/EVPlus/commit/d3aa56cbddbe586da3ef7611fe79140f713f7f1f))
+* letter keys work with an input method on Linux ([ffd579d](https://github.com/Xellzul/EVPlus/commit/ffd579dd660809d723ce52c930dc20ad7d90fde9))
+* store sprite token pointers after the final RLE buffer resize ([7f13525](https://github.com/Xellzul/EVPlus/commit/7f1352558329ae0428276984d93db99b3a1353cd))
+* Windows download is now a zip ([8cf30a6](https://github.com/Xellzul/EVPlus/commit/8cf30a6d22dab3c1f6bc98ebc10c624581422d40))
+
 ## [0.4.0](https://github.com/Xellzul/EVPlus/compare/v0.3.0...v0.4.0) (2026-12-04)
 
 
