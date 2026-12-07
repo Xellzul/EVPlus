@@ -12,47 +12,24 @@
 
 RGBColor gSWTransparentColor = {0xff, 0xff, 0xff};  /* white */
 
-// FUNCTION: EVNOVA 0x00479250
-// MAC: _SWCreatePixelMaskFromGWorld i386 0x000a875d ppc 0x000b36b8
-short SWCreatePixelMaskFromPixels(PixMapPtr pictureP, PixMapPtr maskP,
-                                  Rect *rectP)
+/* pixels of the transparent colour become 0 in the picture and clear in the mask, the rest solid; -1 when the
+   two maps differ in row bytes */
+short SWCreatePixelMaskFromPixels(PixMapPtr pictureP, PixMapPtr maskP)
 {
-    PixMapPtr pictPix;
-    PixMapPtr maskPix;
-    char *baseAddr;
-    char *maskAddr;
-    int32_t rowBytes;
-    int32_t width, height;
-    int32_t x, y;
-    unsigned short transparent;
-    unsigned short *dst;
-    unsigned short *mask;
-
-    pictPix = pictureP;
-    maskPix = maskP;
-    if (GetPixDepth(pictPix) != 16 || GetPixDepth(maskPix) != 16)
-        return -1;
-    if (GetPixRowBytes(pictPix) != GetPixRowBytes(maskPix))
+    if (GetPixRowBytes(pictureP) != GetPixRowBytes(maskP))
         return -1;
 
-    if (rectP == NULL)
-        rectP = &pictureP->bounds;
-    width = rectP->right - rectP->left;
-    height = rectP->bottom - rectP->top;
+    int32_t width = pictureP->bounds.right - pictureP->bounds.left;
+    int32_t height = pictureP->bounds.bottom - pictureP->bounds.top;
+    int32_t rowBytes = GetPixRowBytes(pictureP);
+    int32_t skip = rowBytes - width * (int32_t)sizeof(uint16_t);
+    int32_t start = pictureP->bounds.top * rowBytes + pictureP->bounds.left * (int32_t)sizeof(uint16_t);
+    uint16_t transparent = Pixel::FromColor(gSWTransparentColor) & kAlphaMask16;
+    uint16_t *dst = (uint16_t *)(GetPixBaseAddr(pictureP) + start);
+    uint16_t *mask = (uint16_t *)(GetPixBaseAddr(maskP) + start);
 
-    transparent = Pixel::FromColor(gSWTransparentColor) & kAlphaMask16;
-
-    baseAddr = GetPixBaseAddr(pictPix);
-    maskAddr = GetPixBaseAddr(maskPix);
-    rowBytes = GetPixRowBytes(pictPix);
-    baseAddr += rectP->top * rowBytes + rectP->left * 2;
-    maskAddr += rectP->top * rowBytes + rectP->left * 2;
-    rowBytes -= width * 2;
-
-    dst = (unsigned short *)baseAddr;
-    mask = (unsigned short *)maskAddr;
-    for (y = 0; y < height; y++) {
-        for (x = 0; x < width; x++) {
+    for (int32_t y = 0; y < height; y++) {
+        for (int32_t x = 0; x < width; x++) {
             if ((*dst & kAlphaMask16) == transparent) {
                 *dst++ = 0;
                 *mask++ = kClear;
@@ -61,8 +38,8 @@ short SWCreatePixelMaskFromPixels(PixMapPtr pictureP, PixMapPtr maskP,
                 *mask++ = kSolid;
             }
         }
-        dst = (unsigned short *)((char *)dst + rowBytes);
-        mask = (unsigned short *)((char *)mask + rowBytes);
+        dst = (uint16_t *)((char *)dst + skip);
+        mask = (uint16_t *)((char *)mask + skip);
     }
     return noErr;
 }

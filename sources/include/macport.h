@@ -75,7 +75,6 @@ extern void BlitScaleArgb(PixMapPtr src, PixMapPtr dst, const Rect *srcRect, con
 
 extern CGrafPtr GetCWindowGrafPort(CWindowPtr window);
 extern Rect *GetCWindowPortRect(CWindowPtr window);
-extern PixMapPtr GetCWindowPixMap(CWindowPtr window);
 
 typedef struct SWFrameRec {
     CGrafPtr framePort;
@@ -111,8 +110,6 @@ typedef struct SpriteWorldRec {
     struct SpriteLayerRec *headSpriteLayerP;
     struct SpriteLayerRec *tailSpriteLayerP;
     Rect windRect;                  /* the space view, at 0,0 */
-    struct CGrafPort *windowPort;   /* the game window's port */
-    short pixelDepth;
     Boolean frameHasOccurred;
     Boolean fastBlit;
 } SpriteWorldRec, *SpriteWorldPtr;

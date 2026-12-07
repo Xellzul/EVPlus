@@ -9,16 +9,16 @@
 typedef unsigned char MaskType;
 #define kPixelMask              1
 #define kCreatePixels           1
-#define kWrongDepthErr          105
 #define kWrongMaskErr           106
 #define kOutOfRangeErr          107
 #define kMaxFrameRowBytes       32767   /* a frame's row stride, as the short GetPixRowBytes returns */
 
+#define kSpritePixelDepth       16      /* sprite pixels are 16-bit */
+
 
 /* --- sprite world --- */
-/* a world for the space view `viewRect' (at 0,0), its UI drawn in `windowPort' */
-extern void SWCreateSpriteWorld(SpriteWorldRec **spriteWorldP, CGrafPtr windowPort,
-                                const Rect &viewRect);   /* 0x00477640 */
+/* a world for the space view `viewRect' (at 0,0) */
+extern void SWCreateSpriteWorld(SpriteWorldRec **spriteWorldP, const Rect &viewRect);   /* 0x00477640 */
 extern void SWResizeSpriteWorld(SpriteWorldPtr spriteWorldP, const Rect &viewRect);
 extern void SWDisposeSpriteWorld(SpriteWorldPtr *spriteWorldP);
 extern void SWAnimateSpriteWorld(SpriteWorldRec *spriteWorldP);  /* 0x00478480 */
@@ -64,7 +64,7 @@ extern short SWAddSprite(SpriteLayerRec *spriteLayerP, SpriteRec *newSpriteP); /
 extern short SWCreateFrameFromCicnResource(SpriteWorldRec *destSpriteWorld,
         SWFrameRec **newFrameP, short iconResID,
         MaskType maskType);                         /* 0x00476800 */
-extern short SWCreateRLEData(SpritePtr srcSpriteP, short depth);   /* 0x004760c0 */
+extern short SWCreateRLEData(SpritePtr srcSpriteP);   /* 0x004760c0 */
 extern void SWSetSpriteCollideProc(SpritePtr srcSpriteP,
                           CollideProcPtr collideProc);             /* 0x00475940 */
 extern short SWCreateSpriteFromRLEResource(SpritePtr *srcSpriteP, void *spriteStorageP,
@@ -156,22 +156,16 @@ extern void AsteroidCollisionHandler(SpriteRec *roidSpr, SpriteRec *otherSpr,
 
 extern short SWCreatePixelsFromPictResource(SpriteWorldPtr destSpriteWorld,
                                     PixMapPtr *pictPixP, short pictResID); /* 0x00478f30 */
-extern void SWCreatePixelsFromPict(SpriteWorldPtr destSpriteWorld,
-                                    PixMapPtr *pictPixP,
-                                    void *pictH);        /* 0x00478fa0 */
+extern void SWCreatePixelsFromPict(PixMapPtr *pictPixP, void *pictH);  /* 0x00478fa0 */
 struct Image_t;
-extern void SWCreatePixelsFromCIconMask(SpriteWorldPtr destSpriteWorld,
-                                    PixMapPtr *maskPixP,
-                                    struct Image_t *cIconH); /* 0x00479070 */
-extern short SWCreatePixelMaskFromPixels(PixMapPtr pictureP,
-                                    PixMapPtr maskP, Rect *rectP); /* 0x00479250 */
+extern void SWCreatePixelsFromCIconMask(PixMapPtr *maskPixP, struct Image_t *cIconH); /* 0x00479070 */
+extern short SWCreatePixelMaskFromPixels(PixMapPtr pictureP, PixMapPtr maskP); /* 0x00479250 */
 extern void SWCreateFrameFromPixelsAndRectPartial(SWFrameRec **newFrameP,
                                     PixMapPtr pictPix, PixMapPtr maskPix,
                                     Rect *frameRect, MaskType maskType);   /* 0x004769f0 */
 
 extern void SWCloseSprite(SpritePtr deadSpriteP);        /* 0x004754a0 */
-extern short SWFixImagePixels(PixMapPtr pictureP, PixMapPtr maskP,
-                              Rect *rectP);              /* 0x00479260 */
+extern void SWFixImagePixels(PixMapPtr pictureP, PixMapPtr maskP);  /* 0x00479260 */
 
 
 /* the mac SpriteWorld's transparent colour (white) and 16-bit alpha-free colour mask,

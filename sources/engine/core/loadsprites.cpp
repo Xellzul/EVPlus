@@ -37,7 +37,7 @@ static void LoadSpinSprite(SpritePtr *dst, short spinID, short spriteID, short m
 /* builds a cicn sprite's RLE; then its frames draw from the RLE alone and their pixels are freed */
 static short CicnSpriteToRLE(SpriteRec *sprite)
 {
-    short err = SWCreateRLEData(sprite, 0);
+    short err = SWCreateRLEData(sprite);
 
     if ((int32_t)err != 0)
         return err;
@@ -685,7 +685,7 @@ short ConvertSpriteToRLE(SpriteRec *set)
 
     sheet = set->frameArray[0]->framePixels;
     mask = set->frameArray[0]->maskPixels;
-    result = SWCreateRLEData(set, 0);
+    result = SWCreateRLEData(set);
     DisposePixels16(sheet);
     DisposePixels16(mask);
     for (i = 0; i < set->maxFrames; i++) {

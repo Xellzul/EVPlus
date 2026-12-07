@@ -64,7 +64,7 @@ void SetupSpriteWorld(void)
 
     mBarHidden = 1;
     windRect = ViewFrames();
-    SWCreateSpriteWorld(&gSpriteWorld, gWind, windRect);
+    SWCreateSpriteWorld(&gSpriteWorld, windRect);
 
     SWCreateSpriteLayer(&starLayer);
     SWCreateSpriteLayer(&stellarLayer);

@@ -36,7 +36,7 @@ void SWCreateFrame(SWFrameRec **newFrameP, Rect *frameRect,
 
     /* createPixels: the frame gets 16-bit pixels of its own (no port) */
     if (createPixels) {
-        if (depth != 16)
+        if (depth != kSpritePixelDepth)
             Fatal("sprite pixels are 16-bit, not %d", depth);
         tempFrameP->framePort = 0;
         tempFrameP->framePixels = NewPixels16(*frameRect);
@@ -88,18 +88,16 @@ short SWCreateFrameFromCicnResource(SpriteWorldRec *destSpriteWorld,
         }
 
         SWCreateFrame(&tempFrameP, &frameRect,
-                destSpriteWorld->pixelDepth, kCreatePixels);
+                kSpritePixelDepth, kCreatePixels);
 
         FillPixels16(tempFrameP->framePixels, kWhite555);
         Picture16(cIconH, frameRect, (uint16_t *)tempFrameP->framePixels->baseAddr,
                   tempFrameP->framePixels->rowBytes, true);
 
         if ((maskType & kPixelMask) != 0) {
-            SWCreatePixelsFromCIconMask(destSpriteWorld,
-                    &tempFrameP->maskPixels, cIconH);
+            SWCreatePixelsFromCIconMask(&tempFrameP->maskPixels, cIconH);
 
-            SWFixImagePixels(tempFrameP->framePixels, tempFrameP->maskPixels,
-                    0);
+            SWFixImagePixels(tempFrameP->framePixels, tempFrameP->maskPixels);
         }
 
         DisposeCIcon(cIconH);
@@ -189,8 +187,7 @@ Boolean SWDisposeFrame(SWFrameRec **oldFramePP)
             if (gSWFrameGone != 0)
                 (*gSWFrameGone)(oldFrameP);
 
-            /* a frame frees its port (framePixels is the port's) or else its own pixels, and its mask,
-               unless it shares them */
+            /* a frame frees its port or else its own pixels, and its mask, unless it shares them */
             if (oldFrameP->framePort != 0) {
                 if (!oldFrameP->sharesPixels)
                     DisposePort(oldFrameP->framePort);
@@ -212,8 +209,6 @@ Boolean SWDisposeFrame(SWFrameRec **oldFramePP)
     return frameDisposed;
 }
 
-// FUNCTION: EVNOVA 0x00476d10
-// MAC: _SWInitializeFrame i386 0x000ad25d ppc 0x000b8678
 void SWInitializeFrame(SWFrameRec *tempFrameP)
 {
     int32_t curScanLine;
@@ -223,10 +218,6 @@ void SWInitializeFrame(SWFrameRec *tempFrameP)
 
     if (tempFrameP == NULL)
         SW_ASSERT_FAIL("SpriteFrame.c", 920, 891);
-    if (tempFrameP->framePixels == NULL) {
-        if (tempFrameP->framePort != NULL)
-            tempFrameP->framePixels = GetCWindowPixMap(tempFrameP->framePort);
-    }
     if (tempFrameP->framePixels == NULL)
         SW_ASSERT_FAIL("SpriteFrame.c", 928, 899);
     if (tempFrameP->frameDepth == 0)

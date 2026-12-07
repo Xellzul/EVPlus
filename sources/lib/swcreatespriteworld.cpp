@@ -3,15 +3,11 @@
 #include "spriteworld.h"
 
 
-// FUNCTION: EVNOVA 0x00477640
-// MAC: _SWCreateSpriteWorld i386 0x000b6b92 ppc 0x000c26d8
-void SWCreateSpriteWorld(SpriteWorldRec **spriteWorldP, CGrafPtr windowPort, const Rect &viewRect)
+void SWCreateSpriteWorld(SpriteWorldRec **spriteWorldP, const Rect &viewRect)
 {
     SpriteWorldRec *tempSpriteWorldP;
 
     tempSpriteWorldP = (SpriteWorldRec *)AllocAPointer(sizeof(SpriteWorldRec));
-    tempSpriteWorldP->pixelDepth = 16;
-    tempSpriteWorldP->windowPort = windowPort;
     tempSpriteWorldP->windRect = viewRect;
     tempSpriteWorldP->fastBlit = 1;
     *spriteWorldP = tempSpriteWorldP;

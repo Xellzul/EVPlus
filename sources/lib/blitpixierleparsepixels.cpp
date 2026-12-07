@@ -10,8 +10,7 @@
 #define RLE_FILL        0x4000000
 
 
-// FUNCTION: EVNOVA 0x00472510
-// MAC: _BlitPixieRLEParsePixels i386 0x000c2875 ppc 0x000cec48
+/* a frame's 16-bit pixels and mask as RLE tokens, row by row */
 short BlitPixieRLEParsePixels(unsigned char *srcPixels, unsigned char *maskPixels,
         uint32_t rowBytes, unsigned short byteWidth, unsigned short numRows,
         unsigned short depth, void ***frameData)
@@ -39,9 +38,6 @@ short BlitPixieRLEParsePixels(unsigned char *srcPixels, unsigned char *maskPixel
     int32_t size;
 
     *frameData = 0;
-
-    if (depth != 16 && depth != 32)
-        return kParamErr;
 
     if (byteWidth == 0 || numRows == 0)
         return kParamErr;
@@ -73,14 +69,7 @@ short BlitPixieRLEParsePixels(unsigned char *srcPixels, unsigned char *maskPixel
             maskPixel = maskRow;
 
             for (x = 0; x < width; x += bytesPerPixel) {
-                switch (depthL) {
-                case 16:
-                    maskValue = *(unsigned short *)maskPixel;
-                    break;
-                case 32:
-                    maskValue = *(uint32_t *)maskPixel;
-                    break;
-                }
+                maskValue = *(unsigned short *)maskPixel;
 
                 if (maskValue != 0) {
                     sameCount = 0;
@@ -118,14 +107,7 @@ short BlitPixieRLEParsePixels(unsigned char *srcPixels, unsigned char *maskPixel
                         break;
                     }
                 } else {
-                    switch (depthL) {
-                    case 16:
-                        pixelValue = *(unsigned short *)srcPixel;
-                        break;
-                    case 32:
-                        pixelValue = *(uint32_t *)srcPixel;
-                        break;
-                    }
+                    pixelValue = *(unsigned short *)srcPixel;
 
                     if (sameCount != 0 && pixelValue == lastPixel)
                         sameCount += bytesPerPixel;
@@ -164,16 +146,8 @@ short BlitPixieRLEParsePixels(unsigned char *srcPixels, unsigned char *maskPixel
                         break;
                     }
 
-                    switch (depthL) {
-                    case 16:
-                        *(unsigned short *)tokens = pixelValue;
-                        tokens += 2;
-                        break;
-                    case 32:
-                        *(uint32_t *)tokens = pixelValue;
-                        tokens += 4;
-                        break;
-                    }
+                    *(unsigned short *)tokens = pixelValue;
+                    tokens += 2;
 
                     lastPixel = pixelValue;
                 }

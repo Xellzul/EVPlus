@@ -8,9 +8,7 @@
 /* 0x00472510 -- the donor's seven-argument BlitPixieRLEParsePixels. */
 
 
-// FUNCTION: EVNOVA 0x004760c0
-// MAC: _SWCreateRLEData i386 0x000aec89 ppc 0x000ba1fc
-short SWCreateRLEData(SpritePtr srcSpriteP, short requestedDepth)
+short SWCreateRLEData(SpritePtr srcSpriteP)
 {
     short err = noErr;
     short frame;
@@ -26,20 +24,13 @@ short SWCreateRLEData(SpritePtr srcSpriteP, short requestedDepth)
     uint32_t frameDataSize;
     uint32_t *tokenOffsets;
 
-    if (requestedDepth > 0) {
-        depth = requestedDepth;
-    } else {
-        depth = srcSpriteP->frameArray[0]->frameDepth;
-        if (depth != 16 && depth != 32)
-            err = kWrongDepthErr;
-    }
-
+    depth = srcSpriteP->frameArray[0]->frameDepth;
     oldData = (RLEPixelDataHdl)srcSpriteP->frameArray[0]->rleDataH;
 
     maxWidth = 0;
     maxHeight = 0;
 
-    for (frame = 0; ((int)err == noErr) && (frame < srcSpriteP->numFrames); frame++) {
+    for (frame = 0; frame < srcSpriteP->numFrames; frame++) {
         srcFrameP = srcSpriteP->frameArray[frame];
 
         rectP = &srcFrameP->frameRect;
@@ -53,80 +44,78 @@ short SWCreateRLEData(SpritePtr srcSpriteP, short requestedDepth)
     }
 
     spriteData = (RLEPixelDataHdl)AllocAHandle2(kRLEResourceHeaderSize, 0);
-    if ((int)err == noErr) {
-        /* each frame's token offset in the handle; the pointers are set once the handle stops moving */
-        tokenOffsets = (uint32_t *)AllocAPointer(srcSpriteP->numFrames * sizeof(uint32_t));
-        (**spriteData).width = maxWidth;
-        (**spriteData).height = maxHeight;
-        (**spriteData).depth = depth;
-        (**spriteData).palette = 0;
-        (**spriteData).frames = srcSpriteP->numFrames;
-        (**spriteData).reserved1 = 0;
-        (**spriteData).reserved2 = 0;
-        (**spriteData).reserved3 = 0;
+    /* each frame's token offset in the handle; the pointers are set once the handle stops moving */
+    tokenOffsets = (uint32_t *)AllocAPointer(srcSpriteP->numFrames * sizeof(uint32_t));
+    (**spriteData).width = maxWidth;
+    (**spriteData).height = maxHeight;
+    (**spriteData).depth = depth;
+    (**spriteData).palette = 0;
+    (**spriteData).frames = srcSpriteP->numFrames;
+    (**spriteData).reserved1 = 0;
+    (**spriteData).reserved2 = 0;
+    (**spriteData).reserved3 = 0;
 
-        for (frame = 0; ((int)err == noErr) && (frame < srcSpriteP->numFrames); frame++) {
-            srcFrameP = srcSpriteP->frameArray[frame];
-            rectP = &srcFrameP->frameRect;
+    for (frame = 0; ((int)err == noErr) && (frame < srcSpriteP->numFrames); frame++) {
+        srcFrameP = srcSpriteP->frameArray[frame];
+        rectP = &srcFrameP->frameRect;
 
-            if (srcFrameP->maskPixels == NULL) {
-                err = kWrongMaskErr;
-                break;
-            }
-
-            lockedState = srcFrameP->isFrameLocked;
-            if (lockedState == false)
-                SWLockFrame(srcFrameP);
-
-            srcBaseOffset =
-                    SW_ROWBYTES(srcFrameP, rectP->top) +
-                    SW_PIXELBYTES(srcFrameP, rectP->left);
-
-            if (srcFrameP->frameBaseAddr == NULL)
-                SW_ASSERT_FAIL("SpriteCompiler.c", 241, 239);
-            if (srcFrameP->maskBaseAddr == NULL)
-                SW_ASSERT_FAIL("SpriteCompiler.c", 242, 240);
-
-            err = BlitPixieRLEParsePixels(
-                    (unsigned char *)(srcFrameP->frameBaseAddr + srcBaseOffset),
-                    (unsigned char *)(srcFrameP->maskBaseAddr + srcBaseOffset),
-                    srcFrameP->frameRowBytes,
-                    SW_PIXELBYTES(srcFrameP, rectP->right - rectP->left),
-                    (rectP->bottom - rectP->top),
-                    depth,
-                    &frameData);
-
-            if ((int)err == noErr) {
-                srcFrameP->rleDataH = spriteData;
-                tokenOffsets[frame] = GetAHandleSize((Handle)spriteData);
-
-                LockAHandle((Handle)frameData);
-                frameDataSize = GetAHandleSize((Handle)frameData);
-                spriteDataSize = GetAHandleSize((Handle)spriteData);
-                ResizeAHandle((Handle)spriteData, frameDataSize + spriteDataSize);
-                memmove((char *)*spriteData + spriteDataSize, *frameData,
-                        frameDataSize);
-
-                DeallocAHandle(frameData);
-            }
-
-            if (lockedState == false)
-                SWUnlockFrame(srcFrameP);
+        if (srcFrameP->maskPixels == NULL) {
+            err = kWrongMaskErr;
+            break;
         }
 
-        if ((int)err != noErr)
-            DeallocAHandle(spriteData);
-        else {
-            if (oldData != NULL)
-                DeallocAHandle(oldData);
+        lockedState = srcFrameP->isFrameLocked;
+        if (lockedState == false)
+            SWLockFrame(srcFrameP);
 
-            srcSpriteP->rleDataH = (char **)spriteData;
-            srcSpriteP->ownsRLEData = true;
-            for (frame = 0; frame < srcSpriteP->numFrames; frame++)
-                srcSpriteP->frameArray[frame]->rleTokenStart = (char *)*spriteData + tokenOffsets[frame];
+        srcBaseOffset =
+                SW_ROWBYTES(srcFrameP, rectP->top) +
+                SW_PIXELBYTES(srcFrameP, rectP->left);
+
+        if (srcFrameP->frameBaseAddr == NULL)
+            SW_ASSERT_FAIL("SpriteCompiler.c", 241, 239);
+        if (srcFrameP->maskBaseAddr == NULL)
+            SW_ASSERT_FAIL("SpriteCompiler.c", 242, 240);
+
+        err = BlitPixieRLEParsePixels(
+                (unsigned char *)(srcFrameP->frameBaseAddr + srcBaseOffset),
+                (unsigned char *)(srcFrameP->maskBaseAddr + srcBaseOffset),
+                srcFrameP->frameRowBytes,
+                SW_PIXELBYTES(srcFrameP, rectP->right - rectP->left),
+                (rectP->bottom - rectP->top),
+                depth,
+                &frameData);
+
+        if ((int)err == noErr) {
+            srcFrameP->rleDataH = spriteData;
+            tokenOffsets[frame] = GetAHandleSize((Handle)spriteData);
+
+            LockAHandle((Handle)frameData);
+            frameDataSize = GetAHandleSize((Handle)frameData);
+            spriteDataSize = GetAHandleSize((Handle)spriteData);
+            ResizeAHandle((Handle)spriteData, frameDataSize + spriteDataSize);
+            memmove((char *)*spriteData + spriteDataSize, *frameData,
+                    frameDataSize);
+
+            DeallocAHandle(frameData);
         }
-        DeallocAPointer(tokenOffsets);
+
+        if (lockedState == false)
+            SWUnlockFrame(srcFrameP);
     }
+
+    if ((int)err != noErr)
+        DeallocAHandle(spriteData);
+    else {
+        if (oldData != NULL)
+            DeallocAHandle(oldData);
+
+        srcSpriteP->rleDataH = (char **)spriteData;
+        srcSpriteP->ownsRLEData = true;
+        for (frame = 0; frame < srcSpriteP->numFrames; frame++)
+            srcSpriteP->frameArray[frame]->rleTokenStart = (char *)*spriteData + tokenOffsets[frame];
+    }
+    DeallocAPointer(tokenOffsets);
 
     return err;
 }

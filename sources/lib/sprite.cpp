@@ -123,7 +123,7 @@ short SWCreateSpriteFromSinglePictXY(
 
         if ((int)err == noErr) {
             if (pictResID == maskResID && mask != 0) {
-                err = SWCreatePixelMaskFromPixels(sheet, mask, 0);
+                err = SWCreatePixelMaskFromPixels(sheet, mask);
             }
         }
 

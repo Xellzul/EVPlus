@@ -4,10 +4,7 @@
 
 #define kWhite555   0x7fff
 
-// FUNCTION: EVNOVA 0x00479070
-// MAC: _SWCreateGWorldFromCIconMask i386 0x000a7fbd ppc 0x000b2e0c
-void SWCreatePixelsFromCIconMask(SpriteWorldPtr destSpriteWorld,
-                                 PixMapPtr *maskPixP, Image_t *cIconH)
+void SWCreatePixelsFromCIconMask(PixMapPtr *maskPixP, Image_t *cIconH)
 {
     Rect bounds;
     int32_t srcSkip;
@@ -18,9 +15,6 @@ void SWCreatePixelsFromCIconMask(SpriteWorldPtr destSpriteWorld,
     unsigned char *src;
     unsigned short *dst;
     int32_t dstSkip;
-
-    if (destSpriteWorld->pixelDepth != 16)
-        Fatal("sprite pixels are 16-bit, not %d", destSpriteWorld->pixelDepth);
 
     SetRect(&bounds, 0, 0, cIconH->Width, cIconH->Height);
 

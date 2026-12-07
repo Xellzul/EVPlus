@@ -16,7 +16,7 @@ short SWCreatePixelsFromPictResource(SpriteWorldPtr destSpriteWorld,
     newPictH = GetPicture(pictResID);
 
     if (newPictH != 0) {
-        SWCreatePixelsFromPict(destSpriteWorld, pictPixP, newPictH);
+        SWCreatePixelsFromPict(pictPixP, newPictH);
 
         QDReleaseResource(newPictH);
     } else {

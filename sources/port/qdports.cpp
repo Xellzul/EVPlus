@@ -134,9 +134,3 @@ CGrafPtr GetCWindowGrafPort(CWindowPtr window)
 {
     return window;
 }
-
-// FUNCTION: EVNOVA 0x004bbae0
-PixMapPtr GetCWindowPixMap(CWindowPtr window)
-{
-    return &window->pix;
-}

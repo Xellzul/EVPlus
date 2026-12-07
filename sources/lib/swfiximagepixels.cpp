@@ -1,99 +1,33 @@
-/* swfiximagepixels.cpp -- SWFixImagePixels (win 0x00479260, SpriteWorldUtils.c line 1212, donor SpriteWorldUtils.c line 1099). Notes: Research/notes/swfiximagepixels.md */
-/* kClear is all-ones (-1) and kSolid zero, one constant each: the exe stores 0xffff and
-   0xffffffff and the truncation does the rest. */
+/* swfiximagepixels.cpp -- SWFixImagePixels (win 0x00479260, donor SpriteWorldUtils.c line 1099). Notes: Research/notes/swfiximagepixels.md */
 #include "spriteworld.h"
 
-#define paramErr    (-50)
 #undef kClear
 #undef kSolid
-#define kClear     (-1)
-#define kSolid      0
+#define kClear  0xFFFF
+#define kSolid  0x0000
 
-// FUNCTION: EVNOVA 0x00479260
-// MAC: _SWFixImageGWorld i386 0x000a820c ppc 0x000b3028
-short SWFixImagePixels(PixMapPtr pictureP, PixMapPtr maskP, Rect *rectP)
+/* where the mask is set the picture's pixel becomes 0 and the mask clear, elsewhere the mask solid */
+void SWFixImagePixels(PixMapPtr pictureP, PixMapPtr maskP)
 {
-    char *baseAddr;
-    char *maskAddr;
-    int32_t rowBytes;
-    int32_t width, height;
-    int32_t depth;
-    int32_t x, y;
-    PixMapPtr pictPix;
-    PixMapPtr maskPix;
-    short err = noErr;
+    int32_t width = pictureP->bounds.right - pictureP->bounds.left;
+    int32_t height = pictureP->bounds.bottom - pictureP->bounds.top;
+    int32_t rowBytes = GetPixRowBytes(pictureP);
+    int32_t skip = rowBytes - width * (int32_t)sizeof(uint16_t);
+    int32_t start = pictureP->bounds.top * rowBytes + pictureP->bounds.left * (int32_t)sizeof(uint16_t);
+    uint16_t *dst = (uint16_t *)(GetPixBaseAddr(pictureP) + start);
+    uint16_t *mask = (uint16_t *)(GetPixBaseAddr(maskP) + start);
 
-    pictPix = pictureP;
-    maskPix = maskP;
-
-    if (GetPixDepth(pictPix) != GetPixDepth(maskPix))
-        SWAssertFail("SpriteWorldUtils.c", 1212);
-
-    if (rectP == 0)
-        rectP = &pictureP->bounds;
-
-    width = rectP->right - rectP->left;
-    height = rectP->bottom - rectP->top;
-
-    depth = GetPixDepth(pictPix);
-
-    baseAddr = GetPixBaseAddr(pictPix);
-    maskAddr = GetPixBaseAddr(maskPix);
-    rowBytes = GetPixRowBytes(pictPix);
-
-    baseAddr += rectP->top * rowBytes;
-    baseAddr += (rectP->left * depth) >> 3;
-    maskAddr += rectP->top * rowBytes;
-    maskAddr += (rectP->left * depth) >> 3;
-    rowBytes -= (width * depth) >> 3;
-
-    switch (depth) {
-        case 16:
-            {
-                unsigned short *dst = (unsigned short *)baseAddr;
-                unsigned short *mask = (unsigned short *)maskAddr;
-
-                for (y = 0; y < height; y++) {
-                    for (x = 0; x < width; x++) {
-                        if (*mask) {
-                            *dst++ = 0;
-                            *mask++ = kClear;
-                        } else {
-                            dst++;
-                            *mask++ = kSolid;
-                        }
-                    }
-                    dst = (unsigned short *)((char *)dst + rowBytes);
-                    mask = (unsigned short *)((char *)mask + rowBytes);
-                }
+    for (int32_t y = 0; y < height; y++) {
+        for (int32_t x = 0; x < width; x++) {
+            if (*mask) {
+                *dst++ = 0;
+                *mask++ = kClear;
+            } else {
+                dst++;
+                *mask++ = kSolid;
             }
-            break;
-
-        case 32:
-            {
-                uint32_t *dst = (uint32_t *)baseAddr;
-                uint32_t *mask = (uint32_t *)maskAddr;
-
-                for (y = 0; y < height; y++) {
-                    for (x = 0; x < width; x++) {
-                        if (*mask) {
-                            *dst++ = 0;
-                            *mask++ = kClear;
-                        } else {
-                            dst++;
-                            *mask++ = kSolid;
-                        }
-                    }
-                    dst = (uint32_t *)((char *)dst + rowBytes);
-                    mask = (uint32_t *)((char *)mask + rowBytes);
-                }
-            }
-            break;
-
-        default:
-            err = paramErr;
+        }
+        dst = (uint16_t *)((char *)dst + skip);
+        mask = (uint16_t *)((char *)mask + skip);
     }
-
-    return err;
 }
-
