@@ -57,13 +57,13 @@ void FlushEvents(unsigned short whichMask, unsigned short stopMask)
 // FUNCTION: EVNOVA 0x004b68e0
 Boolean Button(void)
 {
-    KeyboardKbhit();
+    KeyboardPump();
     return MouseReadButtons();
 }
 
 // FUNCTION: EVNOVA 0x004b68f0
 Boolean StillDown(void)
 {
-    KeyboardKbhit();
+    KeyboardPump();
     return MouseReadButtons();
 }

@@ -75,8 +75,9 @@ extern void InitParticles(int numElements, int gravity);
 extern void DisposeParticles(void);
 extern void DoAboutBox(void);
 extern void InitMainScreen(void);
-/* the first bindable key held; Caps Lock only when capsLock */
-extern ScanCode FirstKeyDown(bool capsLock);
+/* the key a press binds in Key Settings, kScanNone for none; Caps Lock only when capsLock */
+struct KeyPress;
+extern ScanCode BindableKey(const KeyPress &press, bool capsLock);
 extern Boolean SpeedUpKeyOn(void);           /* the speed-up key asks for double time */
 extern Boolean GovtSharedClass(short a, short b);
 extern void HandleAlertSprite(void);

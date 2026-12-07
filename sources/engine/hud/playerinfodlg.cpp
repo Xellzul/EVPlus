@@ -258,12 +258,10 @@ constexpr short kPlayerInfoSlotItems[] = { 1, 2, 3, 4, 5, 7 };
 Boolean PlayerInfoDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemHit)
 {
     Point where;
-    int c;
 
     if (ev.what == DialogInput::Key) {
-        c = ev.ch;
-        if (c == kTabChar) {
-            if ((ev.mods & shiftKey) != 0)
+        if (ev.press.Is(Key::Tab)) {
+            if ((ev.press.mods & kModShift) != 0)
                 selPlayerInfoMode -= 1;
             else
                 selPlayerInfoMode += 1;
@@ -275,7 +273,7 @@ Boolean PlayerInfoDialog::Filter(DialogPtr unused, const DialogEvent &ev, short 
             *itemHit = selPlayerInfoMode + 1;
             return 1;
         }
-        if (IsReturnChar(c) || c == kEscapeChar || KeyCheck(keyPrefs.playerInfo)) {
+        if (ev.press.IsReturn() || ev.press.Is(Key::Escape) || ev.press.IsBinding(keyPrefs.playerInfo)) {
             *itemHit = 1;
             return 1;
         }

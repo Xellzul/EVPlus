@@ -67,37 +67,37 @@ void ScrollingText::Scroll(short dv) const
     ScrollDialogText(dlg, layout.textItem, te, dv, 1);
 }
 
-bool ScrollingText::Key(EventChar c, short *itemHit) const
+bool ScrollingText::Key(const KeyPress &press, short *itemHit) const
 {
     if (canScrollTextUp != 0) {
-        if (c == kUpArrowChar) {
+        if (press.Is(Key::Up)) {
             *itemHit = layout.upItem;
             return true;
         }
-        if (c == kHomeChar) {
+        if (press.Is(Key::Home)) {
             Scroll(kScrollToEnd);
             *itemHit = -1;
             canScrollTextUp = 0;
             return true;
         }
-        if (c == kPageUpChar) {
+        if (press.Is(Key::PageUp)) {
             Scroll(layout.pageStep);
             *itemHit = -1;
             return true;
         }
     }
     if (canScrollTextDown != 0) {
-        if (c == kDownArrowChar) {
+        if (press.Is(Key::Down)) {
             *itemHit = layout.downItem;
             return true;
         }
-        if (c == kEndChar) {
+        if (press.Is(Key::End)) {
             Scroll(-kScrollToEnd);
             *itemHit = -1;
             canScrollTextDown = 0;
             return true;
         }
-        if (c == kPageDownChar) {
+        if (press.Is(Key::PageDown)) {
             Scroll(-layout.pageStep);
             *itemHit = -1;
             return true;

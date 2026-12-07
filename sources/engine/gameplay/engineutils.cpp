@@ -33,40 +33,24 @@ void CenterPict(void *pict, Rect *bounds)
 }
 
 
-// FUNCTION: EVNOVA 0x00466810
-ScanCode FirstKeyDown(bool capsLock)
+ScanCode BindableKey(const KeyPress &press, bool capsLock)
 {
-    ScanCode code;
     char name[16];
-    int32_t i;
-    bool capsPressed;
 
-    KeyboardKbhit();
-    capsPressed = PlatCapsLockPressed() != 0;
-    i = 0;
-    do {
-        code = ScanCode(i);
-        switch (code) {
-        case kScan1: case kScan2: case kScan3: case kScan4:
-        case kScanF1: case kScanF2: case kScanF3: case kScanF4: case kScanF5:
-        case kScanLGui: case kScanRGui:
-            break;
-        case kScanCapsLock:
-            if (capsLock && (capsPressed || KeyIsDown(code) != 0))
-                return code;
-            break;
-        default:
-            if (KeyIsDown(code) != 0) {
-                /* refused: a key without a name should not be shown in Key Settings */
-                KeyboardScanCodeToString(name, sizeof(name), code);
-                if (name[0] != 0)
-                    return code;
-            }
-            break;
-        }
-        i = i + 1;
-    } while (i < kScanCount);
-    return kScanNone;
+    if (press.kind != PressKind::Key || press.repeat || (unsigned)press.scan >= kScanCount)
+        return kScanNone;
+    switch (press.scan) {
+    case kScan1: case kScan2: case kScan3: case kScan4:
+    case kScanF1: case kScanF2: case kScanF3: case kScanF4: case kScanF5:
+    case kScanLGui: case kScanRGui:
+        return kScanNone;
+    case kScanCapsLock:
+        return capsLock ? press.scan : kScanNone;
+    default:
+        /* refused: a key without a name should not be shown in Key Settings */
+        KeyboardScanCodeToString(name, sizeof(name), press.scan);
+        return name[0] != 0 ? press.scan : kScanNone;
+    }
 }
 
 // FUNCTION: EVNOVA 0x00466850
@@ -345,20 +329,28 @@ void QuickKeyCheckHandler(void)
 }
 
 
-// FUNCTION: EVNOVA 0x00469ca0
-// MAC: _QuickKeyCheck i386 0x0000a0f5 ppc 0x0000c6e4
-unsigned char QuickKeyCheck(ScanCode scanCode)
+/* false while keys are ignored or the escort menu uses scanCode as a quick key */
+bool QuickKeyAllowed(ScanCode scanCode)
 {
     short i;
 
     if (ignoreKeys)
-        return 0;
+        return false;
     if (escortMenuOnscreen > 0) {
         for (i = 0; i < 5; i++) {
             if (scanCode == keyPrefs.quickKey[i])
-                return 0;
+                return false;
         }
     }
+    return true;
+}
+
+// FUNCTION: EVNOVA 0x00469ca0
+// MAC: _QuickKeyCheck i386 0x0000a0f5 ppc 0x0000c6e4
+unsigned char QuickKeyCheck(ScanCode scanCode)
+{
+    if (!QuickKeyAllowed(scanCode))
+        return 0;
     return KeyIsDown(scanCode);
 }
 
@@ -374,7 +366,7 @@ unsigned char RawKeyCheck(ScanCode scanCode)
 // MAC: _KeyCheck i386 0x0000a19b ppc 0x0000c7c8
 unsigned char KeyCheck(ScanCode scanCode)
 {
-    KeyboardKbhit();
+    KeyboardPump();
     return KeyIsDown(scanCode);
 }
 

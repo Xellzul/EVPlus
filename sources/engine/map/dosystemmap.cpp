@@ -492,45 +492,45 @@ Boolean MapDialog::Filter(DialogPtr dlg, const DialogEvent &event, short *itemHi
 /* a key: true with the item it presses; Tab, space and the arrows also go on to the dialog manager */
 bool MapDialog::Key(const DialogEvent &event, short *itemHit)
 {
-    EventChar key = tolower(event.ch);
+    const KeyPress &key = event.press;
 
-    if (IsReturnChar(key) || key == kEscapeChar) {
+    if (key.IsReturn() || key.Is(Key::Escape)) {
         *itemHit = kItemAccept;
         return true;
-    } else if ((key == kTabChar || key == '\\') && onPlanet == 0) {
+    } else if ((key.Is(Key::Tab) || key.Shortcut('\\')) && onPlanet == 0) {
         if (hypergateMapMode != 0)
             TabGate(event);
         else
             TabLink(event);
-    } else if (key == 'c') {
+    } else if (key.Shortcut('c')) {
         /* as the button: nothing while it is unlit (no jumps, or hypergate mode) */
         if (showClearRouteButton == 0)
             return true;
         *itemHit = kMapClearRouteItem;
         return true;
-    } else if (key == 'b') {
+    } else if (key.Shortcut('b')) {
         *itemHit = kMapBordersItem;
         return true;
-    } else if (key == ' ') {
+    } else if (key.Shortcut(' ')) {
         CenterOnCurrent();
-    } else if (key == '-') {
+    } else if (key.Shortcut('-')) {
         *itemHit = kMapZoomOutItem;
         return true;
-    } else if (key == '+' || key == '=') {
+    } else if (key.Shortcut('+') || key.Shortcut('=')) {
         *itemHit = kMapZoomInItem;
         return true;
-    } else if (key == kLeftArrowChar) {
+    } else if (key.Is(Key::Left)) {
         Scroll(-kArrowScroll, 0);
-    } else if (key == kRightArrowChar) {
+    } else if (key.Is(Key::Right)) {
         Scroll(kArrowScroll, 0);
-    } else if (key == kUpArrowChar) {
+    } else if (key.Is(Key::Up)) {
         Scroll(0, -kArrowScroll);
-    } else if (key == kDownArrowChar) {
+    } else if (key.Is(Key::Down)) {
         Scroll(0, kArrowScroll);
-    } else if (key == 'f' || key == 's') {
+    } else if (key.Shortcut('f') || key.Shortcut('s')) {
         *itemHit = kMapSearchItem;
         return true;
-    } else if (KeyCheck(keyPrefs.map) != 0) {
+    } else if (key.IsBinding(keyPrefs.map)) {
         /* the map key ends the map only when no key above matched */
         *itemHit = kItemAccept;
         return true;
@@ -550,7 +550,7 @@ void MapDialog::TabGate(const DialogEvent &event)
     short cur = (short)(std::find(list, list + n, selSystem) - list);
     if (cur == n)
         cur = 0;
-    else if ((event.mods & shiftKey) != 0)
+    else if ((event.press.mods & kModShift) != 0)
         cur = (cur + n - 1) % n;
     else
         cur = (cur + 1) % n;
@@ -567,7 +567,7 @@ void MapDialog::TabGate(const DialogEvent &event)
 void MapDialog::TabLink(const DialogEvent &event)
 {
     short from = shipData->navTargetKind == kNavTargetLink ? shipData->targetStellar : -1;
-    short next = NextShownLink(shipData->curSystem, from, (event.mods & shiftKey) != 0);
+    short next = NextShownLink(shipData->curSystem, from, (event.press.mods & kModShift) != 0);
 
     shipData->navTargetKind = kNavTargetLink;
     shipData->targetStellar = next;

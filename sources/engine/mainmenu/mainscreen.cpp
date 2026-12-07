@@ -55,8 +55,8 @@ void DoMainScreen(void)
     Str255 confirm;
     Point where;
     short delay;
-    int key;
-    int upper;
+    KeyPress press;
+    bool gotKey;
     int i;
     int buttons;
     Boolean animCut;
@@ -130,8 +130,7 @@ void DoMainScreen(void)
             WaitTicks(delay);
         }
 
-        key = KeyboardGet();
-        upper = toupper(key);
+        gotKey = KeyboardTake(&press);
         buttons = MouseReadButtons();
         MainScreenIdle();
         if (buttons != 0) {
@@ -159,8 +158,8 @@ void DoMainScreen(void)
                 ScreenEndScene();
             }
             MainScreenChoice(TrackMainScreenButtons(where));
-        } else if (key != 0) {
-            MainScreenKey(upper);
+        } else if (gotKey) {
+            MainScreenKey(press);
         }
 
         if (gNeedUpdateFlag != 0) {
@@ -302,38 +301,37 @@ void MainScreenChoice(short which)
 
 // FUNCTION: EVNOVA 0x004872a0
 // MAC: _MainScreenKey i386 0x0001aba0 ppc 0x0001eabc
-void MainScreenKey(char key)
+void MainScreenKey(const KeyPress &press)
 {
-    key = tolower(key);
-    if (key == 'n') {
+    if (press.Shortcut('n')) {
         PlayMainScreenClickSound();
         MainScreenChoice(kMainScreenNew);
     }
-    if (key == 'o') {
+    if (press.Shortcut('o')) {
         if (KeyCheck(kScanS) == 0 && KeyCheck(kScanL) == 0) {
             PlayMainScreenClickSound();
             MainScreenChoice(kMainScreenOpen);
         }
     }
-    if (key == 'q') {
+    if (press.Shortcut('q')) {
         PlayMainScreenClickSound();
         MainScreenChoice(kMainScreenQuit);
     }
-    if (key == 'e') {
+    if (press.Shortcut('e')) {
         while (KeyCheck(kScanE))
             ;
         PlayMainScreenClickSound();
         MainScreenChoice(kMainScreenEnter);
     }
-    if (key == 'p') {
+    if (press.Shortcut('p')) {
         PlayMainScreenClickSound();
         MainScreenChoice(kMainScreenPrefs);
     }
-    if (key == 'a') {
+    if (press.Shortcut('a')) {
         PlayMainScreenClickSound();
         MainScreenChoice(kMainScreenAbout);
     }
-    if (key == 'x') {
+    if (press.Shortcut('x')) {
         PlayMainScreenClickSound();
         mainScreenBackgroundDirty = 1;
         LoadDescription(briefingTextPtr, kCreditsTextID);

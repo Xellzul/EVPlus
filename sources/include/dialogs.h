@@ -19,13 +19,13 @@ class Painter;
 /* the trade center's and outfitter's quantity limit */
 #define kMaxTradeQty   0x7d00
 
-/* the grid filters' arrow keys: virtual key codes in 1.1.1, characters on win */
-#define kGridLeftKey        kLeftArrowChar
-#define kGridRightKey       kRightArrowChar
-#define kGridUpKey          kUpArrowChar
-#define kGridDownKey        kDownArrowChar
-#define kGridPageUpKey      kPageUpChar
-#define kGridPageDownKey    kPageDownChar
+/* the grid filters' arrow keys */
+constexpr Key kGridLeftKey = Key::Left;
+constexpr Key kGridRightKey = Key::Right;
+constexpr Key kGridUpKey = Key::Up;
+constexpr Key kGridDownKey = Key::Down;
+constexpr Key kGridPageUpKey = Key::PageUp;
+constexpr Key kGridPageDownKey = Key::PageDown;
 
 void CommDialogUpdate(void);
 extern void MissionListDefinition(short lMessage, Boolean lSelect, Rect *lRect, Point *lCell,
@@ -112,7 +112,8 @@ Boolean LeaveRequested(short leaveItem, short *itemHit);
 /* missionOfferTime has passed: offerItem, and missionOfferTime is set 30-59 ticks ahead */
 Boolean OfferDue(short offerItem, short *itemHit);
 /* QuickKeyCheckHandler, then the map, player info or missions key while that dialog is closed; -1 skips a key */
-Boolean QuickKeyHit(short mapItem, short infoItem, short missionsItem, short *itemHit);
+/* press: the dialog's key event's press, nullptr to read the held keys */
+Boolean QuickKeyHit(const KeyPress *press, short mapItem, short infoItem, short missionsItem, short *itemHit);
 extern void TextDialogUpdate(void);
 void TradeDialogUpdate(void);
 extern unsigned char adviceString[];

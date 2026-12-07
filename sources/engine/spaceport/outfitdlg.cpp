@@ -1103,7 +1103,7 @@ Boolean OutfitDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *ite
     short itemType;
     Handle item;
     Point where;
-    EventChar c;
+    Key c;
     short i;
     short count;
     short old;
@@ -1131,16 +1131,15 @@ Boolean OutfitDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *ite
         canBuy = 0;
     }
     if (ev.what == DialogInput::Key) {
-        if (QuickKeyHit(2, -1, 13, itemHit))
+        if (QuickKeyHit(&ev.press, 2, -1, 13, itemHit))
             return 1;
-        c = ev.ch;
-        if (IsReturnChar(c) || c == kEscapeChar) {
+        if (ev.press.IsReturn() || ev.press.Is(Key::Escape)) {
             *itemHit = 1;
             return 1;
         }
-        c = tolower(c);
-        if (KeyItemHit(c, kOutfitKeys, itemHit))
+        if (KeyItemHit(ev.press, kOutfitKeys, itemHit))
             return 1;
+        c = ev.press.kind == PressKind::Key ? ev.press.key : Key::None;
         if (c == kGridLeftKey || c == kGridRightKey || c == kGridUpKey ||
             c == kGridDownKey || c == kGridPageUpKey || c == kGridPageDownKey) {
             old = selOutfitItem;

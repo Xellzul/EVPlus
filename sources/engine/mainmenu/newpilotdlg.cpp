@@ -22,8 +22,15 @@
 /* The pilot's name names its file: the name field takes no ':', '/' or '\'. */
 static Boolean NameFieldFilter(DialogPtr dlg, const DialogEvent &ev, short *itemHit)
 {
-    return ev.what == DialogInput::Key && dlg->editItem == kItemFirstNameField
-           && (ev.ch == ':' || ev.ch == '/' || ev.ch == '\\');
+    uint32_t c;
+
+    if (ev.what != DialogInput::Key || dlg->editItem != kItemFirstNameField)
+        return 0;
+    if (ev.press.kind == PressKind::Text)
+        c = ev.press.text;
+    else
+        c = ev.press.typed ? ev.press.ch : 0;
+    return c == ':' || c == '/' || c == '\\';
 }
 
 

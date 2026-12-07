@@ -187,6 +187,7 @@ void KeyDialog::Run()
     dialog.Open(kWidth, kHeight, items.data(), items.size(), KeyDialogUpdate, Filter, &keyDialog);
     if (!dialog.IsOpen())
         return;
+    KeyboardFlush();                    /* a key pressed before the dialog opened is not bound */
 
     KeyPrefsToSlotTable();
     FrontWindow(keyDialog);
@@ -247,8 +248,6 @@ void KeyDialog::Hit(short item)
     }
 }
 
-// FUNCTION: EVNOVA 0x0048b6d0
-// MAC: _KeyFilter i386 0x00017482 ppc 0x0001b030
 Boolean KeyDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemHit)
 {
     Rect box;
@@ -276,7 +275,9 @@ Boolean KeyDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemHi
         } while ((short)i < kBindingCount);
         return 0;
     }
-    code = FirstKeyDown(keyDialogSel == kSpeedUpRow);
+    if (ev.what != DialogInput::Key)
+        return 0;
+    code = BindableKey(ev.press, keyDialogSel == kSpeedUpRow);
     if (code != kScanNone && keyDialogSel != -1) {
         newKeyPrefs[keyDialogSel] = code;
         sel = keyDialogSel;

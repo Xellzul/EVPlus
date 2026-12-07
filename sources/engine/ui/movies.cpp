@@ -209,7 +209,7 @@ void PlayQTMovie(unsigned char *name, unsigned char doubled, unsigned char fade)
     MovieStart(movie);
     /* only a new press skips: an input still down from before (the Return that confirmed a jump,
        the click on OK) counts once it has been let go */
-    KeyboardKbhit();
+    KeyboardPump();
     held = MovieSkipInputs();
     while (MovieDone(movie) == 0) {
         if (MovieDraw(movie)) {
@@ -221,7 +221,7 @@ void PlayQTMovie(unsigned char *name, unsigned char doubled, unsigned char fade)
             Screen::Changed();
             Screen::EndFrame();
         }
-        KeyboardKbhit();
+        KeyboardPump();
         down = MovieSkipInputs();
         held &= down;
         if ((down & ~held) != 0) {

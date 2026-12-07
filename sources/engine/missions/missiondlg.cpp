@@ -230,7 +230,6 @@ void MissionDialog::StepDown()
 Boolean MissionDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemHit)
 {
     MissionList list(missionList);
-    EventChar key;
     Rect box;
     short itemType;
     Point where;
@@ -240,29 +239,27 @@ Boolean MissionDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *it
     if (LeaveRequested(kItemDone, itemHit))
         return 1;
     if (ev.what == DialogInput::Key) {
-        if (QuickKeyHit(kItemMap, kItemPlayerInfo, kItemMissionInfo, itemHit))
+        if (QuickKeyHit(&ev.press, kItemMap, kItemPlayerInfo, kItemMissionInfo, itemHit))
             return 1;
-        key = ev.ch;
-        key = tolower(key);
-        if (IsReturnChar(key) || key == kEscapeChar) {
+        if (ev.press.IsReturn() || ev.press.Is(Key::Escape)) {
             *itemHit = kItemDone;
             return 1;
         }
-        if (key == 'l') {
+        if (ev.press.Shortcut('l')) {
             *itemHit = kItemDone;
             return 1;
         }
-        if (key == 'a' && selMissionListItem != -1) {
+        if (ev.press.Shortcut('a') && selMissionListItem != -1) {
             *itemHit = kItemAccept;
             return 1;
         }
-        if (key == kTabChar) {
+        if (ev.press.Is(Key::Tab)) {
             StepDown();
             list.Pick(selMissionListItem);
         }
-        if (key == kDownArrowChar && selMissionListItem + 1 < kMaxMissions)
+        if (ev.press.Is(Key::Down) && selMissionListItem + 1 < kMaxMissions)
             StepDown();
-        if (key == kUpArrowChar) {
+        if (ev.press.Is(Key::Up)) {
             if (selMissionListItem == -1) {
                 /* BUG: with every slot filled this stops one short, so Up selects the second-to-last mission */
                 selMissionListItem = kMaxMissions - 1;

@@ -50,7 +50,7 @@ struct ControlRecord {
     virtual bool Focusable() const { return true; }                     /* click, Tab and first focus */
     virtual bool HoldsText() const { return true; }                     /* the text accessors read it */
     virtual bool Track(bool) { return true; }                           /* a click on the item; false: no hit */
-    virtual KeyResult Key(int32_t ch, int32_t) { return ch == ' ' ? KeyResult::Redraw : KeyResult::Ignored; }
+    virtual KeyResult Key(const KeyPress &k) { return k.Is(::Key::Space) ? KeyResult::Redraw : KeyResult::Ignored; }
 };
 
 namespace DialogItem {
@@ -60,7 +60,7 @@ class PushButton final : public ControlRecord {
 public:
     void Draw(UI::Painter &p) const override;
     bool Track(bool) override;
-    KeyResult Key(int32_t ch, int32_t) override;
+    KeyResult Key(const KeyPress &k) override;
 };
 
 /* check box (5); a DITL radio (6) is built as one too */
@@ -68,7 +68,7 @@ class CheckBox final : public ControlRecord {
 public:
     void Draw(UI::Painter &p) const override;
     bool Track(bool) override;
-    KeyResult Key(int32_t ch, int32_t) override;
+    KeyResult Key(const KeyPress &k) override;
 };
 
 /* static text (8) */
@@ -85,10 +85,10 @@ public:
 
     void Draw(UI::Painter &p) const override;
     bool Track(bool doubleClick) override;
-    KeyResult Key(int32_t ch, int32_t mods) override;
+    KeyResult Key(const KeyPress &k) override;
 
 private:
-    void HandleKey(int32_t key, int32_t mods);
+    void HandleKey(::Key key, uint32_t typed, bool extend);
     void DrawSelection(UI::Painter &p) const;
     void DrawCaret(UI::Painter &p) const;
 };
@@ -103,7 +103,7 @@ public:
 
     void Draw(UI::Painter &p) const override;
     bool Track(bool) override;
-    KeyResult Key(int32_t ch, int32_t) override;
+    KeyResult Key(const KeyPress &k) override;
     int32_t SelectFromMenu();                   /* the entry released on, from 1, or 0 */
 
 private:

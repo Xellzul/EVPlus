@@ -266,20 +266,18 @@ Boolean MissionInfoDialog::Filter(DialogPtr unused, const DialogEvent &ev, short
     short itemType;
     Point where;
     void *item;
-    EventChar c;
     short old;
 
     if (ev.what == DialogInput::Key) {
-        if (QuickKeyHit(6, -1, -1, itemHit))
+        if (QuickKeyHit(&ev.press, 6, -1, -1, itemHit))
             return 1;
-        c = ev.ch;
-        if (IsReturnChar(c) || c == kEscapeChar || KeyCheck(keyPrefs.missions)) {
+        if (ev.press.IsReturn() || ev.press.Is(Key::Escape) || ev.press.IsBinding(keyPrefs.missions)) {
             *itemHit = 1;
             return 1;
         }
-        if (c == kTabChar || c == kDownArrowChar)
+        if (ev.press.Is(Key::Tab) || ev.press.Is(Key::Down))
             Step(1);
-        if (c == kUpArrowChar)
+        if (ev.press.Is(Key::Up))
             Step(-1);
     }
     if (ev.what == DialogInput::Click) {

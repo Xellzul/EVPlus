@@ -1,5 +1,4 @@
 /* dialogitems.cpp -- the dialog items: built from their resources, drawn through the Painter, their clicks and keys */
-#include <ctype.h>
 #include <string.h>
 #include <algorithm>
 #include "game.h"
@@ -165,7 +164,7 @@ bool TrackPress(ControlRecord &item, int32_t pressed)
             last = mouse;
         }
         Screen::Idle();
-        KeyboardKbhit();
+        KeyboardPump();
     } while (MouseReadButtons() != 0);
     return item.value != before;
 }
@@ -375,9 +374,9 @@ bool PushButton::Track(bool)
     return true;
 }
 
-KeyResult PushButton::Key(int32_t ch, int32_t)
+KeyResult PushButton::Key(const KeyPress &k)
 {
-    return ch == ' ' ? KeyResult::Hit : KeyResult::Ignored;
+    return k.Is(::Key::Space) ? KeyResult::Hit : KeyResult::Ignored;
 }
 
 /* released inside: a hit, and the box stays toggled */
@@ -386,9 +385,9 @@ bool CheckBox::Track(bool)
     return TrackPress(*this, value == 0);
 }
 
-KeyResult CheckBox::Key(int32_t ch, int32_t)
+KeyResult CheckBox::Key(const KeyPress &k)
 {
-    if (ch != ' ')
+    if (!k.Is(::Key::Space))
         return KeyResult::Ignored;
     value = (value == 0);
     return KeyResult::Redraw;
@@ -427,17 +426,22 @@ bool EditText::Track(bool doubleClick)
     return true;
 }
 
-/* every key is a hit */
-KeyResult EditText::Key(int32_t ch, int32_t mods)
+/* every key is a hit but a key press whose text follows as a Text entry: the text is typed */
+KeyResult EditText::Key(const KeyPress &k)
 {
-    HandleKey(ch, mods);
+    if (k.kind == PressKind::Text)
+        HandleKey(::Key::None, k.text, false);
+    else if (k.typed || k.ch == 0)
+        HandleKey(k.key, k.typed ? k.ch : 0, (k.mods & kModShift) != 0);
+    else
+        return KeyResult::Ignored;
     return KeyResult::Hit;
 }
 
-/* handles a key in the field: arrows, Shift to extend the selection, Backspace and Delete, typing over the
-   selection; typing stops at kMaxLength bytes, even over a selection */
+/* handles a key in the field: arrows, Shift to extend the selection, Backspace and Delete, typing the character
+   typed (ASCII only) over the selection; typing stops at kMaxLength bytes, even over a selection */
 // FUNCTION: EVNOVA 0x004d0640
-void EditText::HandleKey(int32_t key, int32_t mods)
+void EditText::HandleKey(::Key key, uint32_t typed, bool extend)
 {
     int32_t &selStart = minValue;
     int32_t &selEnd = maxValue;
@@ -445,36 +449,35 @@ void EditText::HandleKey(int32_t key, int32_t mods)
     int32_t length = (int32_t)edited.size();
     int32_t from = std::clamp(selStart, 0, length);
     int32_t to = std::clamp(selEnd, from, length);
-    bool extend = (mods & shiftKey) != 0;
     auto eraseSelection = [&]() {
         edited.erase(from, to - from);
         selEnd = selStart;
     };
 
     switch (key) {
-    case kUpArrowChar:
+    case ::Key::Up:
         selStart = 0;
         if (!extend)
             selEnd = selStart;
         break;
-    case kLeftArrowChar:
+    case ::Key::Left:
         if (selStart > 0)
             selStart -= 1;
         if (!extend)
             selEnd = selStart;
         break;
-    case kDownArrowChar:
+    case ::Key::Down:
         selEnd = length;
         if (!extend)
             selStart = selEnd;
         break;
-    case kRightArrowChar:
+    case ::Key::Right:
         if (selEnd < length)
             selEnd += 1;
         if (!extend)
             selStart = selEnd;
         break;
-    case kBackspaceChar:
+    case ::Key::Backspace:
         if (selEnd != selStart) {
             eraseSelection();
             SetControlTextKeepSelection(this, edited.c_str());
@@ -489,7 +492,7 @@ void EditText::HandleKey(int32_t key, int32_t mods)
             selEnd = selStart;
         }
         break;
-    case kDeleteChar:
+    case ::Key::Delete:
         if (selEnd != selStart) {
             eraseSelection();
             SetControlTextKeepSelection(this, edited.c_str());
@@ -502,13 +505,13 @@ void EditText::HandleKey(int32_t key, int32_t mods)
         }
         break;
     default:
-        if (!isprint(key))
+        if (typed < 0x20 || typed > 0x7e)
             break;
         if ((size_t)length >= kMaxLength)
             break;
         if (selEnd != selStart)
             eraseSelection();
-        edited.insert(edited.begin() + std::clamp<int32_t>(selStart, 0, (int32_t)edited.size()), (char)key);
+        edited.insert(edited.begin() + std::clamp<int32_t>(selStart, 0, (int32_t)edited.size()), (char)typed);
         SetControlTextKeepSelection(this, edited.c_str());
         selStart += 1;
         selEnd = selStart;
@@ -535,15 +538,15 @@ bool PopUp::Track(bool)
     return hit;
 }
 
-KeyResult PopUp::Key(int32_t ch, int32_t)
+KeyResult PopUp::Key(const KeyPress &k)
 {
-    if (ch == ' ')
+    if (k.Is(::Key::Space))
         return KeyResult::Redraw;
-    if (ch == kUpArrowChar && value > 1) {
+    if (k.Is(::Key::Up) && value > 1) {
         value -= 1;
         return KeyResult::Redraw;
     }
-    if (ch == kDownArrowChar && value < (int32_t)entries.size()) {
+    if (k.Is(::Key::Down) && value < (int32_t)entries.size()) {
         value += 1;
         return KeyResult::Redraw;
     }
@@ -640,7 +643,7 @@ int32_t PopUp::SelectFromMenu()
         }
         HandleIntroMusic(0);
         Screen::Idle();
-        KeyboardKbhit();
+        KeyboardPump();
     } while (MouseReadButtons() != 0);
     DisposeTargetContainer(&menuPort);
     dlg->needsUpdate = 1;

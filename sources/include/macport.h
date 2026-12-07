@@ -281,9 +281,6 @@ constexpr uint32_t kMENUType = 0x4d454e55;     /* 'MENU' */
 /* a byte pointer stepped through a cast lvalue: gcc then keeps the pointer in its stack slot, which 1.1.1's bytes witness */
 #define PtrAddBytes(p, n) (*(char **)&(p) += (n))
 
-/* a key character from the key queue, 0..255 */
-typedef int EventChar;
-
 /* a character held in a local across tolower's calls in the win port and 1.0.10; 1.1.1 reads its source again */
 #define HeldChar(held, src) (held)
 
@@ -327,8 +324,7 @@ extern int GetFont(short fontID, short size, short style, struct FontSpec *spec)
 enum class DialogInput : unsigned char { Idle, Key, Click };
 struct DialogEvent {
     DialogInput what;
-    EventChar ch;                       /* Key: the key character; 0 for Shift, Ctrl or Alt */
-    KeyPress press;                     /* Key: the key queue entry that gave ch */
+    KeyPress press;                     /* Key: the key queue entry: a key press or a typed character */
     Point where;                        /* the mouse now, dialog-local */
     int32_t mods;                       /* shiftKey, controlKey, optionKey held now */
     uint32_t when;                      /* TickCount() at this pass */
@@ -383,7 +379,6 @@ extern int32_t GetKeyModifiers(void);
 extern void KeyboardScanCodeToString(char *buf, uint32_t size, ScanCode code);
 extern unsigned int KeyIsDown(ScanCode scanCode);
 extern bool AnyKeyIsDown(void);
-extern bool KeyboardGet2(int *ch);
 extern void OffsetRect(Rect *r, int dh, int dv);
 extern void OpenDataFiles(void);
 extern void PStr2CStr(char *dst, const unsigned char *src);
@@ -426,6 +421,7 @@ extern char gParamText3[];
 extern void FadeGammaTo(void);
 extern bool SplitTwoLineString(const std::string &src, std::string &line1, std::string &line2);
 extern unsigned AnsiToUnicode(unsigned char c);             /* code page 1252, the typed text's */
+extern unsigned MacRomanToUnicode(unsigned char c);         /* Mac OS Roman, the data's */
 /* port/utf8text.cpp: the game's text (a typed name, an alert) as UTF-8 for a path or the system, and a
    file's name as game text */
 extern void TextToUtf8(char *out, const char *text, int outSize);

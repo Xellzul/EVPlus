@@ -255,17 +255,15 @@ static constexpr short kTextSlotItems[] = { 1, 5, 6 };
 Boolean TextDialogFilter(DialogPtr unused, const DialogEvent &ev, short *itemHit)
 {
     Point where;
-    EventChar c;
 
     if (ev.what == DialogInput::Key) {
-        if (QuickKeyHit(4, -1, -1, itemHit))
+        if (QuickKeyHit(&ev.press, 4, -1, -1, itemHit))
             return 1;
-        c = ev.ch;
-        if (IsReturnChar(c) || c == kEscapeChar) {
+        if (ev.press.IsReturn() || ev.press.Is(Key::Escape)) {
             *itemHit = 1;
             return 1;
         }
-        if (DialogText().Key(c, itemHit))
+        if (DialogText().Key(ev.press, itemHit))
             return 1;
     }
     if (ev.what == DialogInput::Click) {

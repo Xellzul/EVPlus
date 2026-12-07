@@ -280,7 +280,6 @@ Boolean PortDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemH
     void *item;
     Point where;
     short button;
-    EventChar c;
 
     *itemHit = -1;
     if (LeaveRequested(12, itemHit))
@@ -300,25 +299,23 @@ Boolean PortDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemH
     }
     *itemHit = -1;
     if (ev.what == DialogInput::Key) {
-        if (KeyCheck(keyPrefs.map) && mapDialog == NULL) {
+        if (ev.press.IsBinding(keyPrefs.map) && mapDialog == NULL) {
             *itemHit = 3;
             return 1;
         }
-        if (KeyCheck(keyPrefs.playerInfo) && infoDialog == NULL) {
+        if (ev.press.IsBinding(keyPrefs.playerInfo) && infoDialog == NULL) {
             *itemHit = 2;
             return 1;
         }
-        if (KeyCheck(keyPrefs.missions) && missionInfoDialog == NULL) {
+        if (ev.press.IsBinding(keyPrefs.missions) && missionInfoDialog == NULL) {
             *itemHit = 14;
             return 1;
         }
-        c = ev.ch;
-        c = tolower(c);
-        if (IsReturnChar(c) || c == kEscapeChar) {
+        if (ev.press.IsReturn() || ev.press.Is(Key::Escape)) {
             *itemHit = 12;
             return 1;
         }
-        if (KeyItemHit(c, kPortKeys, itemHit))
+        if (KeyItemHit(ev.press, kPortKeys, itemHit))
             return 1;
     }
     if (ev.what == DialogInput::Click) {
@@ -461,18 +458,26 @@ Boolean OfferDue(short offerItem, short *itemHit)
     return 1;
 }
 
-Boolean QuickKeyHit(short mapItem, short infoItem, short missionsItem, short *itemHit)
+/* the map, info and missions bindings: pressed (press) or held (no press), as QuickKeyCheck allows them */
+static bool QuickKeyOn(const KeyPress *press, ScanCode bound)
+{
+    if (press == nullptr)
+        return QuickKeyCheck(bound) != 0;
+    return press->IsBinding(bound) && QuickKeyAllowed(bound);
+}
+
+Boolean QuickKeyHit(const KeyPress *press, short mapItem, short infoItem, short missionsItem, short *itemHit)
 {
     QuickKeyCheckHandler();
-    if (mapItem != -1 && QuickKeyCheck(keyPrefs.map) && mapDialog == NULL) {
+    if (mapItem != -1 && QuickKeyOn(press, keyPrefs.map) && mapDialog == NULL) {
         *itemHit = mapItem;
         return 1;
     }
-    if (infoItem != -1 && QuickKeyCheck(keyPrefs.playerInfo) && infoDialog == NULL) {
+    if (infoItem != -1 && QuickKeyOn(press, keyPrefs.playerInfo) && infoDialog == NULL) {
         *itemHit = infoItem;
         return 1;
     }
-    if (missionsItem != -1 && QuickKeyCheck(keyPrefs.missions) && missionInfoDialog == NULL) {
+    if (missionsItem != -1 && QuickKeyOn(press, keyPrefs.missions) && missionInfoDialog == NULL) {
         *itemHit = missionsItem;
         return 1;
     }

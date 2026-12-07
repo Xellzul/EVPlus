@@ -560,12 +560,12 @@ static void HitItem(DialogPtr dlg, int32_t itemNo, short *itemHit)
 }
 
 /* a key for the focused item: a hit sets itemHit; a hit or a change marks the dialog for a redraw */
-static void FocusKey(DialogPtr dlg, int32_t ch, int32_t mods, short *itemHit)
+static void FocusKey(DialogPtr dlg, const KeyPress &press, short *itemHit)
 {
     ControlRecord *focus = dlg->items->At(dlg->editItem);
     if (focus == nullptr)
         return;
-    KeyResult result = focus->Key(ch, mods);
+    KeyResult result = focus->Key(press);
     if (result == KeyResult::Hit)
         *itemHit = focus->itemNo;
     if (result != KeyResult::Ignored)
@@ -581,7 +581,6 @@ void ModalDialog(void *filterProc, short *itemHitPtr)
     int32_t doubleClick;
     int32_t clicked;
     int32_t localH;
-    int32_t keyChar;
     short itemHit;
     int32_t tick;
     char res;
@@ -598,8 +597,9 @@ void ModalDialog(void *filterProc, short *itemHitPtr)
     HandleIntroMusic(0);
     gotKey = false;
     while (!gotKey && KeyboardTake(&press)) {
-        keyChar = press.byte;
-        gotKey = keyChar >= 0;          /* entries without a key character pass no key */
+        /* a held Return or Escape does not repeat */
+        gotKey = !(press.repeat && (press.key == Key::Return || press.key == Key::KpEnter
+                                    || press.key == Key::Escape));
     }
     MouseReadButtons();
     if (MouseClicked != 0) {
@@ -677,7 +677,6 @@ void ModalDialog(void *filterProc, short *itemHitPtr)
             if (dlg->eventProc != NULL) {
                 event.where = DialogMouse(dlg);
                 event.what = DialogInput::Key;
-                event.ch = keyChar;
                 event.press = press;
                 event.mods = mods;
                 event.when = TickCount();
@@ -685,22 +684,20 @@ void ModalDialog(void *filterProc, short *itemHitPtr)
                 if (handled != 0) {
                     dlg->needsUpdate = 1;
                     if (press.kind == PressKind::Key)
-                        KeyboardDropKeyText();
+                        KeyboardDropKeyText(press);
                 } else {
                     itemHit = 0;
                 }
             }
-            if (handled == 0 && keyChar != 0) {
-                if (press.Is(Key::Tab) || keyChar == kTabChar) {
+            if (handled == 0 && !press.IsModifier()) {
+                if (press.Is(Key::Tab)) {
                     NextTabItem(dlg, (press.mods & kModShift) != 0 ? TabDirection::Backward : TabDirection::Forward);
-                } else if (press.Is(Key::Return) || press.Is(Key::KpEnter) || keyChar == kReturnChar) {
-                    if (!press.repeat)
-                        HitItem(dlg, dlg->defaultItem, &itemHit);
-                } else if (press.Is(Key::Escape) || keyChar == kEscapeChar) {
-                    if (!press.repeat)
-                        HitItem(dlg, dlg->cancelItem, &itemHit);
+                } else if (press.IsReturn()) {
+                    HitItem(dlg, dlg->defaultItem, &itemHit);
+                } else if (press.Is(Key::Escape)) {
+                    HitItem(dlg, dlg->cancelItem, &itemHit);
                 } else {
-                    FocusKey(dlg, keyChar, mods, &itemHit);
+                    FocusKey(dlg, press, &itemHit);
                 }
             }
         } else {

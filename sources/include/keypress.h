@@ -38,26 +38,38 @@ struct KeyPress {
     bool repeat = false;        /* Key: auto-repeat */
     bool typed = false;         /* Key: text input was off, so ch is the typed character and no Text follows */
     bool followsKey = false;    /* Text: came right after a Key entry of the same poll batch */
-    int16_t byte = -1;          /* both: the key character the byte readers give for it, -1 = none */
     uint32_t ch = 0;            /* Key: the character the key types by the layout, 0 = none */
     uint32_t text = 0;          /* Text: the typed character (Unicode) */
 
-    /* a Key entry for k with no Ctrl or GUI; false for Text */
+    /* a Key entry for k; a key that types a character (Space, a letter, a sign) only with no Ctrl or GUI; false
+       for Text */
     bool Is(Key k) const
     {
-        return kind == PressKind::Key && key == k && (mods & (kModCtrl | kModGui)) == 0;
+        if (kind != PressKind::Key || key != k)
+            return false;
+        return (int32_t)k < 0x20 || (int32_t)k >= 0x7f || (mods & (kModCtrl | kModGui)) == 0;
     }
 
-    /* a Key entry for letter or sign c with no Ctrl or GUI: letters by key, signs by ch or key; false for Text */
-    bool Shortcut(char c) const
+    /* Return or the keypad's Enter */
+    bool IsReturn() const { return Is(Key::Return) || Is(Key::KpEnter); }
+
+    /* a Key entry for letter or sign c: a letter by key with no Ctrl or GUI; a sign by the character typed, or by
+       key with no Ctrl or GUI; false for Text */
+    bool Shortcut(uint32_t c) const
     {
-        if (kind != PressKind::Key || (mods & (kModCtrl | kModGui)) != 0)
+        if (kind != PressKind::Key || c == 0)
             return false;
         if (c >= 'A' && c <= 'Z')
-            c = (char)(c - 'A' + 'a');
-        if (c >= 'a' && c <= 'z')
-            return key == (Key)c;
-        return ch == (uint32_t)(unsigned char)c || key == (Key)(unsigned char)c;
+            c = c - 'A' + 'a';
+        if ((mods & (kModCtrl | kModGui)) == 0 && key == (Key)c)
+            return true;
+        return (c < 'a' || c > 'z') && ch == c;
+    }
+
+    /* a press, not a repeat, of the bound key */
+    bool IsBinding(ScanCode bound) const
+    {
+        return kind == PressKind::Key && !repeat && bound != kScanNone && scan == bound;
     }
 
     /* a Key entry for Shift, Ctrl, Alt, AltGr, GUI or Caps Lock */

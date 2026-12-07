@@ -249,30 +249,27 @@ Boolean TradeDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *item
     short j;
     short last;
     short i;
-    EventChar c;
 
     if (LeaveRequested(1, itemHit))
         return 1;
     if (ev.what == DialogInput::Key) {
-        if (QuickKeyHit(2, 16, 17, itemHit))
+        if (QuickKeyHit(&ev.press, 2, 16, 17, itemHit))
             return 1;
-        c = ev.ch;
-        if (IsReturnChar(c) || c == kEscapeChar) {
+        if (ev.press.IsReturn() || ev.press.Is(Key::Escape)) {
             *itemHit = 1;
             return 1;
         }
-        if (c == kTabChar) {
-            if ((ev.mods & shiftKey) != 0)
+        if (ev.press.Is(Key::Tab)) {
+            if ((ev.press.mods & kModShift) != 0)
                 TradeDialogTabKey(1);
             else
                 TradeDialogTabKey(0);
         }
-        if (c == kDownArrowChar)
+        if (ev.press.Is(Key::Down))
             TradeDialogTabKey(0);
-        if (c == kUpArrowChar)
+        if (ev.press.Is(Key::Up))
             TradeDialogTabKey(1);
-        c = tolower(c);
-        if (KeyItemHit(c, kTradeKeys, itemHit))
+        if (KeyItemHit(ev.press, kTradeKeys, itemHit))
             return 1;
     }
     if (ev.what == DialogInput::Click) {

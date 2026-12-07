@@ -120,7 +120,6 @@ static void FreeTarget(PlatTarget *target);
 
 static int gButtons;                    /* mouse buttons held, a bit each */
 static SDL_Scancode gSwallowedKey;      /* the Enter of Alt+Enter: the game sees neither its press nor its release */
-static bool gCapsLockPressed;           /* a Caps Lock key-down not yet asked for */
 static bool gActive;                    /* the game was last told the window has the keyboard */
 
 #define kPullFrames     1024            /* asked of a pull function at a time */
@@ -2862,8 +2861,6 @@ static bool OwnPart(SDL_Event *e)
     case SDL_EVENT_KEY_DOWN:
         code = e->key.scancode;
         mod = e->key.mod;
-        if (code == SDL_SCANCODE_CAPSLOCK && !e->key.repeat)
-            gCapsLockPressed = true;
         if ((code == SDL_SCANCODE_RETURN || code == SDL_SCANCODE_KP_ENTER) && (mod & SDL_KMOD_ALT) != 0
             && (mod & (SDL_KMOD_CTRL | SDL_KMOD_GUI)) == 0) {
             if (!e->key.repeat)
@@ -2978,14 +2975,6 @@ int PlatAnyKeyDown(void)
         return 1;
     }
     return 0;
-}
-
-int PlatCapsLockPressed(void)
-{
-    bool pressed = gCapsLockPressed;
-
-    gCapsLockPressed = false;
-    return pressed;
 }
 
 /* The edit field's box in frame pixels as the window's text input area, sent when its window rect differs from the

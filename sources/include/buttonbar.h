@@ -72,18 +72,18 @@ Boolean ButtonItemHit(short button, const short (&slotItems)[N], short *itemHit)
     return 1;
 }
 
-/* a key that stands for a dialog item */
+/* a key that stands for a dialog item: a letter or a sign, as KeyPress::Shortcut takes it */
 struct KeyItem {
-    EventChar key;
+    char key;
     short item;
 };
 
-/* *itemHit = the item of the first entry whose key is c; false if none is */
+/* *itemHit = the item of the first entry whose key was pressed; false if none was */
 template <short N>
-bool KeyItemHit(EventChar c, const KeyItem (&keys)[N], short *itemHit)
+bool KeyItemHit(const KeyPress &press, const KeyItem (&keys)[N], short *itemHit)
 {
     for (const KeyItem &k : keys) {
-        if (c == k.key) {
+        if (press.Shortcut((unsigned char)k.key)) {
             *itemHit = k.item;
             return true;
         }

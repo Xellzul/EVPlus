@@ -155,21 +155,17 @@ constexpr short kBarSlotItems[] = { kBarLeaveItem, kBarRaceItem, kBarNewsItem, -
 Boolean BarDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemHit)
 {
     Point where;
-    EventChar c;
-    EventChar key;
 
     if (LeaveRequested(kBarLeaveItem, itemHit))
         return 1;
     if (ev.what == DialogInput::Key) {
-        if (QuickKeyHit(kBarMapItem, kBarPlayerInfoItem, kBarMissionInfoItem, itemHit))
+        if (QuickKeyHit(&ev.press, kBarMapItem, kBarPlayerInfoItem, kBarMissionInfoItem, itemHit))
             return 1;
-        c = ev.ch;
-        if (IsReturnChar(c) || c == kEscapeChar) {
+        if (ev.press.IsReturn() || ev.press.Is(Key::Escape)) {
             *itemHit = kBarLeaveItem;
             return 1;
         }
-        key = tolower(c);
-        if (KeyItemHit(key, kBarKeys, itemHit))
+        if (KeyItemHit(ev.press, kBarKeys, itemHit))
             return 1;
     }
     if (ev.what == DialogInput::Click) {
@@ -299,9 +295,7 @@ Boolean NewsDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemH
     Point where;
 
     *itemHit = -1;
-    if (ev.what == DialogInput::Key &&
-        (IsReturnChar(ev.ch) ||
-         ev.ch == kEscapeChar)) {
+    if (ev.what == DialogInput::Key && (ev.press.IsReturn() || ev.press.Is(Key::Escape))) {
         *itemHit = kNewsDoneItem;
         return 1;
     }
@@ -570,9 +564,7 @@ Boolean RaceDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemH
 {
     Point where;
 
-    if (ev.what == DialogInput::Key &&
-        (IsReturnChar(ev.ch) ||
-         ev.ch == kEscapeChar)) {
+    if (ev.what == DialogInput::Key && (ev.press.IsReturn() || ev.press.Is(Key::Escape))) {
         *itemHit = kRaceDoneItem;
         return 1;
     }

@@ -145,25 +145,4 @@ enum class ScanCode : int16_t {};
 KEYCODES(KEYCODE_CONSTANT)
 #undef KEYCODE_CONSTANT
 
-/* The key characters the key queue gives: ASCII control characters, and codes of their own for the keys
-   that type nothing (they share 0x80..0x97 with code page 1252's typed characters). */
-#define kBackspaceChar      0x08
-#define kTabChar            0x09
-#define kDownArrowChar      0x0a
-#define kUpArrowChar        0x0b
-#define kReturnChar         0x0d
-#define kRightArrowChar     0x15
-#define kEscapeChar         0x1b
-#define kPauseChar          0x80
-#define kF1Char             0x81        /* F1..F12 are 0x81..0x8c */
-#define kScrollLockChar     0x8d
-#define kHomeChar           0x91
-#define kPageUpChar         0x92
-#define kEndChar            0x93
-#define kPageDownChar       0x94
-#define kInsertChar         0x95
-#define kLeftArrowChar      0x96
-#define kDeleteChar         0x97
-#define IsReturnChar(c) ((c) == kReturnChar)
-
 #endif

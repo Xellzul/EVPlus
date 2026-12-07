@@ -399,39 +399,57 @@ void SingleMissionDialog::Hit(short item)
 
 static constexpr short kSingleMissionSlotItems[] = { kItemAccept, kItemRefuse, -1, -1 };
 
+/* the key a button's label (Pascal, Mac Roman) stands for: its first character in lower case; 0 for none */
+static uint32_t LabelKey(const unsigned char *label)
+{
+    uint32_t c;
+
+    if (label[0] == 0)
+        return 0;
+    c = MacRomanToUnicode(label[1]);
+    /* upper case: A-Z and Latin-1's capitals U+00C0..U+00DE (not U+00D7, the times sign) are 0x20 below their
+       lower case; U+0152 OE and U+0178 Y with diaeresis are Mac Roman's other capitals */
+    if ((c >= 'A' && c <= 'Z') || (c >= 0xc0 && c <= 0xde && c != 0xd7))
+        c += 0x20;
+    else if (c == 0x152)
+        c = 0x153;
+    else if (c == 0x178)
+        c = 0xff;
+    return c;
+}
+
 // FUNCTION: EVNOVA 0x00447170
 // MAC: _SingleMissionFilter i386 0x00098d9a ppc 0x000a4984
 Boolean SingleMissionDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemHit)
 {
     Point where;
-    int acceptKey;
-    int refuseKey;
-    EventChar c;
+    uint32_t acceptKey;
+    uint32_t refuseKey;
     DialogInput what;
 
-    if (QuickKeyHit(kBriefItemMap, kBriefItemPlayerInfo, kBriefItemMissionInfo, itemHit))
+    /* a key event's press; the other events read the held keys */
+    if (QuickKeyHit(ev.what == DialogInput::Key ? &ev.press : nullptr, kBriefItemMap, kBriefItemPlayerInfo,
+                    kBriefItemMissionInfo, itemHit))
         return 1;
     what = ev.what;
     if (ev.what == DialogInput::Key) {
-        c = ev.ch;
-        c = tolower(c);
-        if (IsReturnChar(c)) {
+        if (ev.press.IsReturn()) {
             *itemHit = kItemAccept;
             return 1;
         }
-        refuseKey = missionButtonLabel[1][1];
-        acceptKey = missionButtonLabel[0][1];
-        if (tolower(acceptKey) != tolower(refuseKey)) {
-            if (c == tolower(acceptKey)) {
+        refuseKey = LabelKey(missionButtonLabel[1]);
+        acceptKey = LabelKey(missionButtonLabel[0]);
+        if (acceptKey != refuseKey) {
+            if (ev.press.Shortcut(acceptKey)) {
                 *itemHit = kItemAccept;
                 return 1;
             }
-            if (canRefuseMission != 0 && c == tolower(refuseKey)) {
+            if (canRefuseMission != 0 && ev.press.Shortcut(refuseKey)) {
                 *itemHit = kItemRefuse;
                 return 1;
             }
         }
-        if (OfferText().Key(c, itemHit))
+        if (OfferText().Key(ev.press, itemHit))
             return 1;
     }
     if (what == DialogInput::Click) {

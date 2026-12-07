@@ -49,6 +49,12 @@ static unsigned char ToMacRoman(unsigned unicode)
     return 0;
 }
 
+/* a byte of Mac OS Roman as a Unicode character */
+unsigned MacRomanToUnicode(unsigned char c)
+{
+    return c < 0x80 ? c : kMacRoman[c - 0x80];
+}
+
 /* a byte of code page 1252 as a Unicode character */
 unsigned AnsiToUnicode(unsigned char c)
 {
@@ -64,7 +70,7 @@ int FromMacRoman(const char *text, int count, Unit *out)
 
     for (i = 0; i < count; i++) {
         c = (unsigned char)text[i];
-        out[i].unicode = c < 0x80 ? c : kMacRoman[c - 0x80];
+        out[i].unicode = MacRomanToUnicode(c);
         out[i].macRoman = c;
     }
     return count;

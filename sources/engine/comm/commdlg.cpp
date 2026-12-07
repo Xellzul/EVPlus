@@ -443,15 +443,12 @@ Boolean CommDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemH
 {
     Point where;
     DialogInput what;
-    EventChar key;
     short govt;
     Boolean noRefuel;
 
     what = ev.what;
     if (what == DialogInput::Key) {
-        key = ev.ch;
-        key = tolower(key);
-        if (IsReturnChar(key) || key == 'e' || key == kEscapeChar) {
+        if (ev.press.IsReturn() || ev.press.Shortcut('e') || ev.press.Is(Key::Escape)) {
             *itemHit = 1;
             return 1;
         }
@@ -464,12 +461,12 @@ Boolean CommDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemH
             }
         }
         if (!noRefuel) {
-            if (key == 'r') {
+            if (ev.press.Shortcut('r')) {
                 *itemHit = 2;
                 return 1;
             }
         }
-        if (key == 'g') {
+        if (ev.press.Shortcut('g')) {
             *itemHit = 3;
             return 1;
         }
@@ -868,33 +865,29 @@ Boolean PlanetCommDialog::Filter(DialogPtr unused, const DialogEvent &ev, short 
 
     what = ev.what;
     if (what == DialogInput::Key) {
-        EventChar key;
-
-        key = ev.ch;
-        key = tolower(key);
-        if (IsReturnChar(key) || key == 'e' || key == kEscapeChar) {
+        if (ev.press.IsReturn() || ev.press.Shortcut('e') || ev.press.Is(Key::Escape)) {
             *itemHit = 1;
             return 1;
         }
-        if (key == 'o' || key == 'b') {
+        if (ev.press.Shortcut('o') || ev.press.Shortcut('b')) {
             if (hatesPlayer != 0) {
                 *itemHit = 2;
                 return 1;
             }
         }
-        if (key == 'g') {
+        if (ev.press.Shortcut('g')) {
             if (hatesPlayer == 0) {
                 *itemHit = 2;
                 return 1;
             }
         }
-        if (key == 'd' || key == 't') {
+        if (ev.press.Shortcut('d') || ev.press.Shortcut('t')) {
             if (stellarData[shipData->targetStellar].dominated == 0) {
                 *itemHit = 3;
                 return 1;
             }
         }
-        if (key == 'r') {
+        if (ev.press.Shortcut('r')) {
             if (stellarData[shipData->targetStellar].dominated != 0 &&
                 (stellarData[shipData->targetStellar].flags2 & kSpobAlwaysDominated) == 0) {
                 *itemHit = 3;
@@ -1305,15 +1298,13 @@ constexpr KeyItem kHaggleKeys[] = { { 'a', 1 }, { 'l', 2 } };
 Boolean HaggleDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemHit)
 {
     Point where;
-    EventChar key;
 
     if (ev.what == DialogInput::Key) {
-        key = tolower(ev.ch);
-        if (IsReturnChar(key)) {
+        if (ev.press.IsReturn()) {
             *itemHit = 1;
             return 1;
         }
-        if (KeyItemHit(key, kHaggleKeys, itemHit))
+        if (KeyItemHit(ev.press, kHaggleKeys, itemHit))
             return 1;
     }
     if (ev.what == DialogInput::Click) {
@@ -1769,8 +1760,7 @@ Boolean PlunderDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *it
     Point where;
 
     if (ev.what == DialogInput::Key) {
-        if (IsReturnChar(ev.ch) ||
-            ev.ch == kEscapeChar) {
+        if (ev.press.IsReturn() || ev.press.Is(Key::Escape)) {
             *itemHit = 1;
             return 1;
         }
@@ -2135,16 +2125,11 @@ Boolean EscortDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *ite
 
     what = ev.what;
     if (what == DialogInput::Key) {
-        EventChar c;
-        EventChar key;
-
-        c = ev.ch;
-        if (IsReturnChar(c) || c == kEscapeChar) {
+        if (ev.press.IsReturn() || ev.press.Is(Key::Escape)) {
             *itemHit = 1;
             return 1;
         }
-        key = tolower(c);
-        if (KeyItemHit(key, kEscortKeys, itemHit))
+        if (KeyItemHit(ev.press, kEscortKeys, itemHit))
             return 1;
     }
     if (what == DialogInput::Click) {

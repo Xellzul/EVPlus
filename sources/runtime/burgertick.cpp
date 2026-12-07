@@ -34,12 +34,12 @@ void WaitTicks(Word tickCount)
 {
     Word32 now;
 
-    KeyboardKbhit();
+    KeyboardPump();
     now = ReadTick();
     while (now - LastTick < tickCount) {
         Screen::EndFrame();
         PlatWaitEvent(kWaitStepMs);
-        KeyboardKbhit();
+        KeyboardPump();
         now = ReadTick();
     }
     LastTick = now;

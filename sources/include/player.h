@@ -90,6 +90,7 @@ extern int32_t DoEncryption(void *buf, uint32_t len, uint32_t key);
 extern short LoadPilotData(const char *path);
 extern void OpenLastPilotFile(void);
 extern Boolean OpenPilotFile(char *missingResource);
+extern bool QuickKeyAllowed(ScanCode scanCode);
 extern unsigned char QuickKeyCheck(ScanCode scanCode);
 extern void QuickKeyCheckHandler(void);
 extern unsigned char RawKeyCheck(ScanCode scanCode);

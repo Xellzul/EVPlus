@@ -138,11 +138,9 @@ extern short OpenEVPlugins(const char *path, const char *ext,
                            FILE *log);
 extern void ImageDestroy(struct Image_t *ImagePtr);
 extern void ImageDelete(struct Image_t *ImagePtr);
-extern unsigned int KeyboardKbhit(void);
-extern unsigned int KeyboardGetch(void);
 struct KeyPress;
 extern bool KeyboardTake(KeyPress *out);         /* pop the next key queue entry; false when empty */
-extern void KeyboardDropKeyText(void);           /* drop the next entry when it is the last key press's text */
+extern void KeyboardDropKeyText(const KeyPress &key);  /* drop the next entry when it is key's own text */
 extern void KeyboardPump(void);                  /* take the waiting events into the key queue */
 extern void ProcessSystemEvents(void);
 extern unsigned int OSCursorIsVisible(void);

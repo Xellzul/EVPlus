@@ -68,14 +68,11 @@ constexpr KeyItem kCapAssignKeys[] = { { 'm', 1 }, { 'e', 2 } };
 Boolean CapturedAssignmentDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemHit)
 {
     Point where;
-    EventChar key;
     DialogInput what;
 
     what = ev.what;
     if (what == DialogInput::Key) {
-        key = ev.ch;
-        key = tolower(key);
-        if (KeyItemHit(key, kCapAssignKeys, itemHit))
+        if (KeyItemHit(ev.press, kCapAssignKeys, itemHit))
             return 1;
     }
     if (what == DialogInput::Click) {

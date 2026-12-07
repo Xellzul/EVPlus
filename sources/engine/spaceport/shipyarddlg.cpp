@@ -330,7 +330,7 @@ Boolean ShipyardDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *i
     short itemType;
     Handle item;
     Point where;
-    EventChar c;
+    Key c;
     short i;
     short count;
     short old;
@@ -344,20 +344,19 @@ Boolean ShipyardDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *i
     *itemHit = -1;
     CalcShipCanBuy();
     if (ev.what == DialogInput::Key) {
-        c = ev.ch;
-        if (IsReturnChar(c) || c == kEscapeChar) {
+        if (ev.press.IsReturn() || ev.press.Is(Key::Escape)) {
             *itemHit = 7;
             return 1;
         }
-        c = tolower(c);
-        if ((c == 'b' && shipBuyMode == 0) || (c == 'h' && shipBuyMode == 1)) {
+        if ((ev.press.Shortcut('b') && shipBuyMode == 0) || (ev.press.Shortcut('h') && shipBuyMode == 1)) {
             *itemHit = 1;
             return 1;
         }
-        if (c == ' ') {
+        if (ev.press.Shortcut(' ')) {
             *itemHit = 10;
             return 1;
         }
+        c = ev.press.kind == PressKind::Key ? ev.press.key : Key::None;
         if (c == kGridLeftKey || c == kGridRightKey || c == kGridUpKey ||
             c == kGridDownKey || c == kGridPageUpKey || c == kGridPageDownKey) {
             old = selShipyardItem;
@@ -438,9 +437,8 @@ Boolean ShipyardDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *i
         }
     }
     if (ev.what == DialogInput::Key) {
-        if (QuickKeyHit(3, 4, 11, itemHit))
+        if (QuickKeyHit(&ev.press, 3, 4, 11, itemHit))
             return 1;
-        c = tolower(ev.ch);
         return 0;
     }
     if (ev.what == DialogInput::Click) {
@@ -761,14 +759,11 @@ Boolean ShipDescDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *i
     Point where;
     short lastHit;
     short hit;
-    EventChar c;
 
     if (ev.what == DialogInput::Key) {
-        if (QuickKeyHit(4, 2, 6, itemHit))
+        if (QuickKeyHit(&ev.press, 4, 2, 6, itemHit))
             return 1;
-        c = ev.ch;
-        c = tolower(c);
-        if (IsReturnChar(c) || c == kEscapeChar || c == ' ') {
+        if (ev.press.IsReturn() || ev.press.Is(Key::Escape) || ev.press.Shortcut(' ')) {
             *itemHit = 1;
             return 1;
         }

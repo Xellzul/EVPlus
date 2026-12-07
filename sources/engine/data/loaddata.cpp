@@ -2713,7 +2713,7 @@ Boolean OpenPilotFile(char *missingResource)
 
     while (Win95ApplsActive == 0) {
         PlatSleep(0);
-        KeyboardKbhit();
+        KeyboardPump();
     }
 
 
