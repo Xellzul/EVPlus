@@ -1,6 +1,7 @@
 /* macport.h -- Mac OS Toolbox types and shims for the Windows port. Notes: Research/notes/macport.md */
 #include "gametypes.h"
 #include "burgertypes.h"
+#include "keypress.h"
 
 #ifndef MACPORT_H
 #define MACPORT_H
@@ -327,6 +328,7 @@ enum class DialogInput : unsigned char { Idle, Key, Click };
 struct DialogEvent {
     DialogInput what;
     EventChar ch;                       /* Key: the key character; 0 for Shift, Ctrl or Alt */
+    KeyPress press;                     /* Key: the key queue entry that gave ch */
     Point where;                        /* the mouse now, dialog-local */
     int32_t mods;                       /* shiftKey, controlKey, optionKey held now */
     uint32_t when;                      /* TickCount() at this pass */

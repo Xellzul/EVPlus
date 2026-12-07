@@ -447,7 +447,7 @@ static Boolean RunFilter(DialogPtr dlg, const DialogEvent &ev, short *itemHit)
 /* true while guarded: drops the waiting input; redraws the dialog when the guard ends */
 static bool HoldInputGuard(DialogPtr dlg)
 {
-    int ch;
+    KeyPress press;
 
     if (!DialogInputGuarded(dlg))
         return false;
@@ -455,7 +455,7 @@ static bool HoldInputGuard(DialogPtr dlg)
         dlg->inputGuardTimed = 1;
         dlg->inputGuardStart = (uint32_t)TimerGetTicks();
     }
-    while (KeyboardGet2(&ch))
+    while (KeyboardTake(&press))
         ;
     MouseClicked = 0;
     MouseFlushWheel();
@@ -588,6 +588,7 @@ void ModalDialog(void *filterProc, short *itemHitPtr)
     DialogPtr dlg;
     ControlRecord *rec;
     bool gotKey;
+    KeyPress press;
     DialogEvent event = {};
 
     handled = 0;
@@ -595,7 +596,11 @@ void ModalDialog(void *filterProc, short *itemHitPtr)
     dlg = gCurDialog;
     mods = GetKeyModifiers();
     HandleIntroMusic(0);
-    gotKey = KeyboardGet2(&keyChar);
+    gotKey = false;
+    while (!gotKey && KeyboardTake(&press)) {
+        keyChar = press.byte;
+        gotKey = keyChar >= 0;          /* entries without a key character pass no key */
+    }
     MouseReadButtons();
     if (MouseClicked != 0) {
         MouseClicked = 0;
@@ -673,29 +678,29 @@ void ModalDialog(void *filterProc, short *itemHitPtr)
                 event.where = DialogMouse(dlg);
                 event.what = DialogInput::Key;
                 event.ch = keyChar;
+                event.press = press;
                 event.mods = mods;
                 event.when = TickCount();
                 handled = RunFilter(dlg, event, &itemHit);
-                if (handled != 0)
+                if (handled != 0) {
                     dlg->needsUpdate = 1;
-                else
+                    if (press.kind == PressKind::Key)
+                        KeyboardDropKeyText();
+                } else {
                     itemHit = 0;
+                }
             }
             if (handled == 0 && keyChar != 0) {
-                switch (keyChar) {
-                case kTabChar:
-                    NextTabItem(dlg, KeyIsDown(kScanLShift) || KeyIsDown(kScanRShift) ? TabDirection::Backward
-                                                                                     : TabDirection::Forward);
-                    break;
-                case kReturnChar:
-                    HitItem(dlg, dlg->defaultItem, &itemHit);
-                    break;
-                case kEscapeChar:
-                    HitItem(dlg, dlg->cancelItem, &itemHit);
-                    break;
-                default:
+                if (press.Is(Key::Tab) || keyChar == kTabChar) {
+                    NextTabItem(dlg, (press.mods & kModShift) != 0 ? TabDirection::Backward : TabDirection::Forward);
+                } else if (press.Is(Key::Return) || press.Is(Key::KpEnter) || keyChar == kReturnChar) {
+                    if (!press.repeat)
+                        HitItem(dlg, dlg->defaultItem, &itemHit);
+                } else if (press.Is(Key::Escape) || keyChar == kEscapeChar) {
+                    if (!press.repeat)
+                        HitItem(dlg, dlg->cancelItem, &itemHit);
+                } else {
                     FocusKey(dlg, keyChar, mods, &itemHit);
-                    break;
                 }
             }
         } else {

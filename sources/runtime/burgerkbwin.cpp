@@ -3,6 +3,7 @@
 
 #include <SDL3/SDL.h>
 #include "burger.h"
+#include "keypress.h"
 #include "platform.h"
 #include "screen.h"
 
@@ -13,9 +14,13 @@ extern void WinGameWindowMode(int windowed);
 extern void WinGameClose(void);
 extern void WinGameInputSeen(void);
 
+#define kKeyQueueSize   256                     /* entries; one stays free */
+#define kKeyQueueMask   (kKeyQueueSize - 1)
+
 static int32_t BurgerKeyStart;                   /* 0x008658a4 */
 static int32_t BurgerKeyEnd;                     /* 0x008658a8 */
-static uint8_t BurgerKeyBuffer[128];             /* 0x008658ac: key characters; 0 = Shift, Ctrl or Alt */
+static KeyPress BurgerKeyBuffer[kKeyQueueSize];  /* key presses and typed characters */
+static bool KeyTextMayFollow;                    /* this poll batch's last entry: a Key entry, its text to follow */
 static Word Recurse;                             /* 0x00865aac */
 static Word32 Win95MouseButton;                  /* 0x008701a0 */
 static int32_t Win95MouseX;                      /* 0x0087001c */
@@ -23,21 +28,55 @@ static int32_t Win95MouseY;                      /* 0x00870020 */
 static int32_t WheelNotches;                     /* whole wheel notches not taken yet; > 0 = up */
 int32_t MouseClicked;                            /* 0x0087017c */
 
-#define kKeyQueueMask   0x7f
 #define kWheelBacklog   3                /* wheel notches kept for later dialog passes */
 #define kMouseButtons   (SDL_BUTTON_LMASK | SDL_BUTTON_MMASK | SDL_BUTTON_RMASK)   /* the side buttons are not used */
 
-/* Queue one key character; a full queue drops it. */
-static void BurgerPostKey(int ch)
+/* keypress.h's Key values are SDL's key codes */
+static_assert((int32_t)Key::Return == SDLK_RETURN && (int32_t)Key::Delete == SDLK_DELETE, "Key");
+static_assert((int32_t)Key::CapsLock == SDLK_CAPSLOCK && (int32_t)Key::F12 == SDLK_F12, "Key");
+static_assert((int32_t)Key::PrintScreen == SDLK_PRINTSCREEN && (int32_t)Key::Pause == SDLK_PAUSE, "Key");
+static_assert((int32_t)Key::Insert == SDLK_INSERT && (int32_t)Key::PageDown == SDLK_PAGEDOWN, "Key");
+static_assert((int32_t)Key::Up == SDLK_UP && (int32_t)Key::KpEnter == SDLK_KP_ENTER, "Key");
+static_assert((int32_t)Key::Kp9 == SDLK_KP_9 && (int32_t)Key::Kp0 == SDLK_KP_0, "Key");
+static_assert((int32_t)Key::KpPeriod == SDLK_KP_PERIOD && (int32_t)Key::KpEquals == SDLK_KP_EQUALS, "Key");
+static_assert((int32_t)Key::KpComma == SDLK_KP_COMMA && (int32_t)Key::RGui == SDLK_RGUI, "Key");
+static_assert((int32_t)Key::Mode == SDLK_MODE && (int32_t)Key::Z == SDLK_Z, "Key");
+static_assert((int32_t)Key::Backspace == SDLK_BACKSPACE && (int32_t)Key::Tab == SDLK_TAB, "Key");
+static_assert((int32_t)Key::Escape == SDLK_ESCAPE && (int32_t)Key::Space == SDLK_SPACE, "Key");
+static_assert((int32_t)Key::Quote == SDLK_APOSTROPHE && (int32_t)Key::Comma == SDLK_COMMA, "Key");
+static_assert((int32_t)Key::Minus == SDLK_MINUS && (int32_t)Key::Period == SDLK_PERIOD, "Key");
+static_assert((int32_t)Key::Slash == SDLK_SLASH && (int32_t)Key::Semicolon == SDLK_SEMICOLON, "Key");
+static_assert((int32_t)Key::Equals == SDLK_EQUALS && (int32_t)Key::Plus == SDLK_PLUS, "Key");
+static_assert((int32_t)Key::LeftBracket == SDLK_LEFTBRACKET && (int32_t)Key::Backslash == SDLK_BACKSLASH, "Key");
+static_assert((int32_t)Key::RightBracket == SDLK_RIGHTBRACKET && (int32_t)Key::Grave == SDLK_GRAVE, "Key");
+static_assert((int32_t)Key::Digit0 == SDLK_0 && (int32_t)Key::Digit9 == SDLK_9, "Key");
+static_assert((int32_t)Key::A == SDLK_A && (int32_t)Key::M == SDLK_M, "Key");
+static_assert((int32_t)Key::F1 == SDLK_F1 && (int32_t)Key::F6 == SDLK_F6, "Key");
+static_assert((int32_t)Key::ScrollLock == SDLK_SCROLLLOCK && (int32_t)Key::Home == SDLK_HOME, "Key");
+static_assert((int32_t)Key::PageUp == SDLK_PAGEUP && (int32_t)Key::End == SDLK_END, "Key");
+static_assert((int32_t)Key::Right == SDLK_RIGHT && (int32_t)Key::Left == SDLK_LEFT, "Key");
+static_assert((int32_t)Key::Down == SDLK_DOWN && (int32_t)Key::NumLock == SDLK_NUMLOCKCLEAR, "Key");
+static_assert((int32_t)Key::KpDivide == SDLK_KP_DIVIDE && (int32_t)Key::KpMultiply == SDLK_KP_MULTIPLY, "Key");
+static_assert((int32_t)Key::KpMinus == SDLK_KP_MINUS && (int32_t)Key::KpPlus == SDLK_KP_PLUS, "Key");
+static_assert((int32_t)Key::Kp1 == SDLK_KP_1 && (int32_t)Key::Kp5 == SDLK_KP_5, "Key");
+static_assert((int32_t)Key::LCtrl == SDLK_LCTRL && (int32_t)Key::LShift == SDLK_LSHIFT, "Key");
+static_assert((int32_t)Key::LAlt == SDLK_LALT && (int32_t)Key::LGui == SDLK_LGUI, "Key");
+static_assert((int32_t)Key::RCtrl == SDLK_RCTRL && (int32_t)Key::RShift == SDLK_RSHIFT, "Key");
+static_assert((int32_t)Key::RAlt == SDLK_RALT, "Key");
+
+/* Queue one entry; a full queue drops it. False when dropped. */
+static bool BurgerPostKey(const KeyPress &press)
 {
     int32_t end;
     int32_t next;
 
     end = BurgerKeyEnd;
-    BurgerKeyBuffer[end] = (uint8_t)ch;
     next = (end + 1) & kKeyQueueMask;
-    if (next != BurgerKeyStart)
-        BurgerKeyEnd = next;
+    if (next == BurgerKeyStart)
+        return false;
+    BurgerKeyBuffer[end] = press;
+    BurgerKeyEnd = next;
+    return true;
 }
 
 /* The keypad's digits act as the navigation keys: Num Lock off. A Mac keypad has no Num Lock and always types
@@ -52,9 +91,9 @@ static bool KeypadNavigates(SDL_Keymod mod)
 #endif
 }
 
-/* The code a key posts of its own rather than a character, -1 for the other keys. Shift, Ctrl and Alt post 0:
-   every queued key reaches a dialog as a key press, so a binding on a key that types nothing (an F key, Ctrl)
-   works in the dialogs that check the bindings on a key press. The keypad's keys are the navigation keys
+/* The key character a key gives of its own rather than a typed one, -1 for the other keys. Shift, Ctrl and Alt
+   give 0: they reach a dialog as a key press, so a binding on Shift, Ctrl, Alt or an F key works in the dialogs
+   that check the bindings on a key press. The keypad's keys are the navigation keys
    while KeypadNavigates. */
 static int SpecialKey(SDL_Scancode code, SDL_Keymod mod)
 {
@@ -118,7 +157,7 @@ static int ControlChar(SDL_Scancode code, SDL_Keymod mod)
     }
 #ifdef SDL_PLATFORM_WIN32
     /* Alt+key: Windows types the key's character (WM_SYSCHAR), which SDL does not pass on. Left Alt
-       only, without Ctrl: Right Alt and Ctrl+Alt are AltGr, typed by TypedChar or as text. */
+       only, without Ctrl: Right Alt and Ctrl+Alt are AltGr, typed by KeyChar or as text. */
     if ((mod & SDL_KMOD_LALT) != 0 && (mod & (SDL_KMOD_RALT | SDL_KMOD_CTRL | SDL_KMOD_GUI)) == 0) {
         key = SDL_GetKeyFromScancode(code, (SDL_Keymod)(mod & (SDL_KMOD_SHIFT | SDL_KMOD_CAPS)), false);
         if (key >= 0x20 && key < 0x7f)
@@ -128,10 +167,10 @@ static int ControlChar(SDL_Scancode code, SDL_Keymod mod)
     return 0;
 }
 
-/* The character a key press types while text input is off (no edit field has the focus), 0 for none: the
-   layout's character with Shift, Caps Lock and AltGr (Option on macOS, also Ctrl+Alt on Windows). ASCII only:
-   a higher code would act as one of the key codes of SpecialKey. */
-static int TypedChar(SDL_Scancode code, SDL_Keycode key, SDL_Keymod mod)
+/* The character a key press types by the layout, 0 for none: the layout's character with Shift, Caps Lock and
+   AltGr (Option on macOS, also Ctrl+Alt on Windows). ASCII only: a higher code would act as one of the key codes
+   of SpecialKey. */
+static int KeyChar(SDL_Scancode code, SDL_Keycode key, SDL_Keymod mod)
 {
     SDL_Keymod lookup;
     bool altGr;
@@ -188,6 +227,44 @@ static int TypedChar(SDL_Scancode code, SDL_Keycode key, SDL_Keymod mod)
     return (int)key;
 }
 
+/* The key of a key press: SDL's key code; the keypad's digits and period are the navigation keys while
+   KeypadNavigates. */
+static Key KeyFromEvent(SDL_Scancode code, SDL_Keycode key, SDL_Keymod mod)
+{
+    if (KeypadNavigates(mod)) {
+        switch (code) {
+        case SDL_SCANCODE_KP_7:         return Key::Home;
+        case SDL_SCANCODE_KP_8:         return Key::Up;
+        case SDL_SCANCODE_KP_9:         return Key::PageUp;
+        case SDL_SCANCODE_KP_4:         return Key::Left;
+        case SDL_SCANCODE_KP_6:         return Key::Right;
+        case SDL_SCANCODE_KP_1:         return Key::End;
+        case SDL_SCANCODE_KP_2:         return Key::Down;
+        case SDL_SCANCODE_KP_3:         return Key::PageDown;
+        case SDL_SCANCODE_KP_0:         return Key::Insert;
+        case SDL_SCANCODE_KP_PERIOD:    return Key::Delete;
+        default:                        break;
+        }
+    }
+    return (Key)key;
+}
+
+/* SDL's modifier state as KeyMod bits */
+static uint8_t KeyModsOf(SDL_Keymod mod)
+{
+    uint8_t mods = 0;
+
+    if ((mod & SDL_KMOD_SHIFT) != 0)
+        mods |= kModShift;
+    if ((mod & SDL_KMOD_CTRL) != 0)
+        mods |= kModCtrl;
+    if ((mod & SDL_KMOD_ALT) != 0)
+        mods |= kModAlt;
+    if ((mod & SDL_KMOD_GUI) != 0)
+        mods |= kModGui;
+    return mods;
+}
+
 /* code page 1252's 0x80..0x9f, the characters that are not their own Unicode code point */
 static const Word16 Ansi80[32] = {
     0x20ac, 0, 0x201a, 0x0192, 0x201e, 0x2026, 0x2020, 0x2021, 0x02c6, 0x2030, 0x0160, 0x2039, 0x0152, 0, 0x017d, 0,
@@ -209,50 +286,104 @@ static Word AnsiChar(Uint32 ch)
     return 0;
 }
 
+/* The key character the byte readers give for a key press, -1 for none: SpecialKey's code, else ControlChar's
+   character, else the typed character while text input is off. */
+static int KeyByte(const SDL_Event *e, const KeyPress &press)
+{
+    int key;
+
+    key = SpecialKey(e->key.scancode, e->key.mod);
+    if (key >= 0)
+        return key;
+    key = AnsiChar(ControlChar(e->key.scancode, e->key.mod));
+    if (key != 0)
+        return key;
+    if (press.typed && press.ch != 0)
+        return (int)press.ch;
+    return -1;
+}
+
+/* Drop the entries at the head of the queue that give the byte readers no key character. */
+static void SkipBytelessKeys(void)
+{
+    while (BurgerKeyStart != BurgerKeyEnd && BurgerKeyBuffer[BurgerKeyStart].byte < 0)
+        BurgerKeyStart = (BurgerKeyStart + 1) & kKeyQueueMask;
+}
+
 /* KeyboardGetch (BurgerLib InKeyboardWin95). */
-// FUNCTION: EVNOVA 0x004d7240
 unsigned int KeyboardGetch(void)
 {
     int32_t i;
 
+    SkipBytelessKeys();
     if (BurgerKeyStart == BurgerKeyEnd) {
         while (KeyboardKbhit() == 0)
             ;
+        SkipBytelessKeys();
     }
     i = BurgerKeyStart;
     BurgerKeyStart = (i + 1) & kKeyQueueMask;
-    return BurgerKeyBuffer[i];
+    return BurgerKeyBuffer[i].byte;
 }
 
 /* KeyboardKbhit (BurgerLib InKeyboardWin95). */
-// FUNCTION: EVNOVA 0x004d72a0
 unsigned int KeyboardKbhit(void)
 {
     int32_t i;
 
     ProcessSystemEvents();
     for (i = BurgerKeyStart; i != BurgerKeyEnd; i = (i + 1) & kKeyQueueMask) {
-        if (BurgerKeyBuffer[i] != 0)
-            return BurgerKeyBuffer[i];
+        if (BurgerKeyBuffer[i].byte > 0)
+            return BurgerKeyBuffer[i].byte;
     }
     return 0;
 }
 
-/* Pop the next key character, 0 included; false when the queue is empty. */
+/* Pop the next key character, 0 included, skipping entries without one; false when none is left. */
 /* KeyboardGet2 (BurgerLib InKeyboardWin95). */
-// FUNCTION: EVNOVA 0x004d72f0
 bool KeyboardGet2(int *ch)
 {
     int32_t i;
 
     ProcessSystemEvents();
+    SkipBytelessKeys();
     i = BurgerKeyStart;
     if (i != BurgerKeyEnd) {
         BurgerKeyStart = (i + 1) & kKeyQueueMask;
-        *ch = BurgerKeyBuffer[i];
+        *ch = BurgerKeyBuffer[i].byte;
         return true;
     }
     return false;
+}
+
+/* Pop the next entry; false when the queue is empty. Takes the waiting events first. */
+bool KeyboardTake(KeyPress *out)
+{
+    int32_t i;
+
+    ProcessSystemEvents();
+    i = BurgerKeyStart;
+    if (i == BurgerKeyEnd)
+        return false;
+    BurgerKeyStart = (i + 1) & kKeyQueueMask;
+    *out = BurgerKeyBuffer[i];
+    return true;
+}
+
+/* Drop the next entry when it is the text of the key press taken just before (followsKey). */
+void KeyboardDropKeyText(void)
+{
+    int32_t i;
+
+    i = BurgerKeyStart;
+    if (i != BurgerKeyEnd && BurgerKeyBuffer[i].kind == PressKind::Text && BurgerKeyBuffer[i].followsKey)
+        BurgerKeyStart = (i + 1) & kKeyQueueMask;
+}
+
+/* Take the waiting events into the key queue. */
+void KeyboardPump(void)
+{
+    ProcessSystemEvents();
 }
 
 /* KeyIsDown (BurgerLib KeyboardIsPressed). */
@@ -279,15 +410,13 @@ int KeyboardGet(void)
     return KeyboardGetch();
 }
 
-/* Drain whatever is queued and forget every click. */
+/* Take the waiting events, empty the key queue and forget every click. */
 /* KeyboardFlush (BurgerLib KeyboardFlush). */
-// FUNCTION: EVNOVA 0x004f1940
 void KeyboardFlush(void)
 {
-    // BUG (all versions): KeyboardKbhit skips entries without a character, so the drain stops before a
-    // trailing run of them; they stay queued and the next dialog gets them as key presses.
-    while (KeyboardKbhit() != 0)
-        KeyboardGetch();
+    ProcessSystemEvents();
+    BurgerKeyStart = BurgerKeyEnd;
+    KeyTextMayFollow = false;
     MouseClicked = 0;
 }
 
@@ -349,30 +478,30 @@ static void Win95ProcessEvent(const SDL_Event *e)
 {
     const char *text;
     Uint32 ch;
-    int key;
+    KeyPress press;
 
     switch (e->type) {
     case SDL_EVENT_KEY_DOWN:
-        key = SpecialKey(e->key.scancode, e->key.mod);
-        if (key >= 0)
-            BurgerPostKey(key);
-        key = AnsiChar(ControlChar(e->key.scancode, e->key.mod));
-        if (key != 0)
-            BurgerPostKey(key);
-        if (!PlatTextInputOn()) {
-            key = TypedChar(e->key.scancode, e->key.key, e->key.mod);
-            if (key != 0)
-                BurgerPostKey(key);
-        }
+        press.key = KeyFromEvent(e->key.scancode, e->key.key, e->key.mod);
+        press.scan = ScanCode(e->key.scancode);
+        press.mods = KeyModsOf(e->key.mod);
+        press.repeat = e->key.repeat;
+        press.typed = !PlatTextInputOn();
+        press.ch = (uint32_t)KeyChar(e->key.scancode, e->key.key, e->key.mod);
+        press.byte = (int16_t)KeyByte(e, press);
+        KeyTextMayFollow = BurgerPostKey(press) && press.ch != 0 && !press.typed;
         break;
     case SDL_EVENT_TEXT_INPUT:
         if (!PlatTextInputOn())
             return;                 /* typed characters came with their key presses */
         text = e->text.text;
+        press.kind = PressKind::Text;
         while ((ch = SDL_StepUTF8(&text, NULL)) != 0) {
-            key = AnsiChar(ch);
-            if (key != 0)
-                BurgerPostKey(key);
+            press.followsKey = KeyTextMayFollow;
+            press.text = ch;
+            press.byte = AnsiChar(ch) != 0 ? (int16_t)AnsiChar(ch) : -1;
+            BurgerPostKey(press);
+            KeyTextMayFollow = false;
         }
         return;
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
@@ -436,6 +565,7 @@ void ProcessSystemEvents(void)
 
     if (Recurse == 0) {
         Recurse = 1;
+        KeyTextMayFollow = false;
         while (PlatPollEvent(&e) != 0)
             Win95ProcessEvent(&e);
         Recurse = 0;
@@ -449,5 +579,6 @@ void KeyboardInit(void)
 {
     BurgerKeyStart = 0;
     BurgerKeyEnd = 0;
+    KeyTextMayFollow = false;
     MouseClicked = 0;
 }
