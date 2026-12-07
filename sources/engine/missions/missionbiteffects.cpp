@@ -5,6 +5,7 @@
 #include "crashlog.h"
 #include "prototypes.h"
 #include "missions.h"
+#include "gamerules.h"
 
 // FUNCTION: EVNOVA 0x00448090
 // MAC: _PropagateMissionBitEffects i386 0x00099676 ppc 0x000a52a0
@@ -104,7 +105,7 @@ void PropagateMissionBitEffects(void)
                 if (shipData[j].active)
                     shipData[j].curSystem = navDest;
             }
-            for (j = 0; j < kMaxShots; j++) {
+            for (j = 0; j < gameRules.limits.maxShots; j++) {
                 if (shotData[j].life > -2.0f)
                     shotData[j].curSystem = navDest;
             }

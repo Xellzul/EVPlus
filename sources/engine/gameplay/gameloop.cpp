@@ -903,7 +903,7 @@ void HandleSmoke(void)
     short temp;
     short halfY;
 
-    for (i = 0; i < kMaxDebris; i++) {
+    for (i = 0; i < gameRules.limits.maxSmoke; i++) {
         if (smokeData[i].timer >= 0.0f && killSmoke == 0
                 && smokeData[i].sprite != 0) {
             SWSetSpriteVisible(smokeData[i].sprite, 1);
@@ -1278,7 +1278,7 @@ void HandleStellarWeapons(void)
                 continue;
 
             j = -1;
-            for (k = 0; k < kMaxShots; k++) {
+            for (k = 0; k < gameRules.limits.maxShots; k++) {
                 if (shotData[k].life < -1.0f) {
                     j = k;
                     break;
@@ -1377,7 +1377,7 @@ void HandleExplods(void)
     short h;
     short murk;
 
-    for (i = 0; i < kMaxExplods; i++) {
+    for (i = 0; i < gameRules.limits.maxExplosions; i++) {
         if (explodData[i].timer >= 0.0F && killExplods == 0) {
             if (explodData[i].delay > 0.0F) {
                 SWSetSpriteVisible(explodData[i].sprite, 0);
@@ -1663,7 +1663,7 @@ void HandleBeams(unsigned char advance)
     short parent;
     short diff;
 
-    for (i = 0; i < kMaxBeams; i++) {
+    for (i = 0; i < gameRules.limits.maxBeams; i++) {
         if (beamData[i].state > -1 && beamData[i].owner != -1) {
             corona = 0;
             if (beamData[i].state == 0
@@ -3635,7 +3635,7 @@ void HandleAsteroids(void)
                     active--;
                     continue;
                 }
-                for (j = 0; j < kMaxShots; j++)
+                for (j = 0; j < gameRules.limits.maxShots; j++)
                     if (shotData[j].guidanceState == kShotStateRock && shotData[j].target == i)
                         shotData[j].target = -1;
                 SWCloneFramesFromMaster(asteroidData[i].sprite, masterAsteroidSprite[asteroidData[i].type]);
@@ -3784,7 +3784,7 @@ void ShipCollisionHandler(SpriteRec *shipSpr, SpriteRec *otherSpr, Rect *sectRec
     if (otherSpr->parentSpriteLayerP == shotLayer || otherSpr->parentSpriteLayerP == guidedShotLayer
         || otherSpr->parentSpriteLayerP == turretedShotLayer) {
         index2 = otherSpr->userData;
-        if (index2 < 0 || index2 >= kMaxShots)
+        if (index2 < 0 || index2 >= gameRules.limits.maxShots)
             return;
         shot = &shotData[index2];
         if (!ShotCanHitShip(shot, ship))
@@ -3956,7 +3956,7 @@ void CheckShotProximities(void)
     short stel;
     Boolean hit;
 
-    for (i = 0; i < kMaxShots; i++) {
+    for (i = 0; i < gameRules.limits.maxShots; i++) {
         if (shotData[i].life >= 0.0f
                 && shotData[i].life < weaponStats[shotData[i].weapType].lifetime
                    - weaponStats[shotData[i].weapType].proxSafety) {
@@ -4080,7 +4080,7 @@ void DrawBeams(BeamLines &out, bool underShips)
     Point p1;
     Point p2;
 
-    for (short count = 0; count < kMaxBeams; count++) {
+    for (short count = 0; count < gameRules.limits.maxBeams; count++) {
         const BeamRecord &beam = beamData[count];
         if (beam.state < 0 || beam.owner == -1)
             continue;
@@ -4616,7 +4616,7 @@ void HandleShipPointDefense(ShipObj *ship)
     }
     range *= range;
 
-    for (i = 0; i < kMaxShots; i++) {
+    for (i = 0; i < gameRules.limits.maxShots; i++) {
         if (shotData[i].life > 0.0f
                 && weaponStats[shotData[i].weapType].guidance == kGuidanceHoming
                 && shotData[i].guidanceState == 0

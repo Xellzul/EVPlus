@@ -124,7 +124,7 @@ void PlayerLandOnStellar(void)
     gSpeedMult = 0.0;
     killShots = 1;
     SWHideAllSprites(gSpriteWorld);
-    for (i = 0; i < kMaxShots; i++)
+    for (i = 0; i < gameRules.limits.maxShots; i++)
         shotData[i].life = -2.0f;
     lastMouseMoveTime = ReadTick() - 60;
 }

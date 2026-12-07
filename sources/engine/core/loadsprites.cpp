@@ -8,6 +8,7 @@
 #include "gameutil.h"
 #include "uiscale.h"
 #include "sound.h"
+#include "gamerules.h"
 
 /* the spin resource type name, as printed in log lines */
 #define kSpinTypeName "sp\x95n"
@@ -465,7 +466,7 @@ void InitSprites(void)
 
     ServiceIntroMusic(0);
 
-    for (i = 0; i < kMaxExplods; i++) {
+    for (i = 0; i < gameRules.limits.maxExplosions; i++) {
         err = SWCloneSprite(masterExplodSprite[0], &explodData[i].sprite, NULL);
         if ((int32_t)err != 0)
             SpriteLoadFailed("error cloning explosion sprite, #", i, 1, 0, err);
@@ -482,7 +483,7 @@ void InitSprites(void)
 
     ServiceIntroMusic(0);
 
-    for (i = 0; i < kMaxShots; i++) {
+    for (i = 0; i < gameRules.limits.maxShots; i++) {
         err = SWCloneSprite(masterShotSprite[0], &shotData[i].sprite, NULL);
         if ((int32_t)err != 0)
             SpriteLoadFailed("error cloning shot sprite, #", i, 1, 0, err);
@@ -530,7 +531,7 @@ void InitSprites(void)
     }
 
     if (masterSmokeSprite[0] != NULL) {
-        for (i = 0; i < kMaxDebris; i++) {
+        for (i = 0; i < gameRules.limits.maxSmoke; i++) {
             err = SWCloneSprite(masterSmokeSprite[0], &smokeData[i].sprite, NULL);
             if ((int32_t)err != 0)
                 SpriteLoadFailed("error cloning smoke sprite, #", i, 1, 0, err);
@@ -540,7 +541,7 @@ void InitSprites(void)
             SWLockSprite(smokeData[i].sprite);
         }
     } else {
-        for (i = 0; i < kMaxDebris; i++)
+        for (i = 0; i < gameRules.limits.maxSmoke; i++)
             smokeData[i].sprite = NULL;
     }
 

@@ -80,7 +80,7 @@ typedef struct StarSlot {
     FloatPoint             pos;
 } StarSlot;
 
-/* one explosion in explodData, stride 0x18, kMaxExplods entries */
+/* one explosion in explodData, stride 0x18, maxExplosions entries */
 typedef struct BoomSlot {
     struct SpriteRec      *sprite;
     FloatPoint             pos;
@@ -168,7 +168,7 @@ typedef struct ShortPoint {
 } ShortPoint;
 extern ShortPoint menuButtonPos[];
 
-/* one beam in beamData, stride 0x22, 64 entries */
+/* one beam in beamData, stride 0x22, maxBeams entries */
 typedef struct BeamRecord {
     ShortPoint             head;
     ShortPoint             tail;

@@ -116,6 +116,15 @@ after being destroyed (only 1 in 8 removes it). It never spawns as a random pers
 | `bountyHunterOddsOne` | 10 | 1 to 32767 | 1 in this: a bounty hunter, one planet dominated. |
 | `bountyHunterOddsMany` | 5 | 1 to 32767 | The same, more than one dominated. |
 
+## limits
+
+| Key | Default | Range | What it does |
+|-----|---------|-------|--------------|
+| `maxShots` | 512 | 512 to 32767 | Most shots in flight at once: missiles, torpedoes, submunitions, planet defence and point defence shots. When full, a new shot is silently lost. |
+| `maxBeams` | 64 | 64 to 32767 | Most beams firing at once. When full, a new beam is lost the same way. |
+| `maxExplosions` | 120 | 120 to 32767 | Most explosions on screen at once. Only looks; small CPU cost. |
+| `maxSmoke` | 120 | 120 to 32767 | Most smoke puffs and debris pieces on screen at once. Only looks; small CPU cost. |
+
 ## ai
 
 Fine tuning of AI ships. Change with care.

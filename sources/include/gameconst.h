@@ -106,11 +106,11 @@ enum {
 #define kMaxRoidTypes           16
 #define kDefaultFramesPer       36      /* ship frames per set when the shan gives none */
 #define kWrapMargin             32      /* asteroids live this far past the screen edge */
-#define kMaxBeams               64
-#define kMaxExplods       120     /* explodData slots */
+#define kDefaultMaxBeams        64      /* beamData slots */
+#define kDefaultMaxExplosions   120     /* explodData slots */
 #define kMaxExplodTypes   64      /* explodType[] entries: bööm 128..191 */
 #define kMaxCrons            512
-#define kMaxDebris        120     /* smokeData slots */
+#define kDefaultMaxSmoke        120     /* smokeData slots */
 #define kMaxDudes         512
 #define kMaxDisasters   0x100
 #define kMaxFleets      0x100
@@ -126,7 +126,7 @@ enum {
 #define kMaxPods         32
 #define kMaxRanks                   0x80
 #define kMaxShipTypes    0x300 /* shipClass entries */
-#define kMaxShots               512     /* shotData slots */
+#define kDefaultMaxShots        512     /* shotData slots */
 #define kMaxStars        1024
 #define kClassicStars    20      /* the stars of a 1024x768 game size */
 #define kMaxSystems           0x800

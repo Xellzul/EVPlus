@@ -80,6 +80,12 @@
     "bountyHunterOddsOne": 10,
     "bountyHunterOddsMany": 5
   },
+  "limits": {
+    "maxShots": 512,
+    "maxBeams": 64,
+    "maxExplosions": 120,
+    "maxSmoke": 120
+  },
   "ai": {
     "respawnDelayTicks": 45,
     "scanRange": 100.0,

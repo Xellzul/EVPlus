@@ -11,6 +11,7 @@
 #include "ships.h"
 #include "text.h"
 #include "hyperroute.h"
+#include "gamerules.h"
 
 #define kEscortCount     4
 
@@ -278,7 +279,7 @@ void InitObjects(void)
         }
     }
 
-    for (i = 0; i < kMaxShots; i++) {
+    for (i = 0; i < gameRules.limits.maxShots; i++) {
         shotData[i].weapType = 0;
         shotData[i].life = -2.0f;
     }
@@ -295,7 +296,7 @@ void InitObjects(void)
     for (i = 0; i < kMaxPods; i++)
         podData[i].life = -1.0f;
 
-    for (i = 0; i < kMaxBeams; i++) {
+    for (i = 0; i < gameRules.limits.maxBeams; i++) {
         beamData[i].state = -2;
         beamData[i].owner = -1;
     }
@@ -500,11 +501,11 @@ void ResetPlayer(Boolean newPilot)
 
     for (i = 0; i < kMaxMissions; i++)
         missionRandom[i] = Rand(kDailyRollRange) + 1;
-    for (i = 0; i < kMaxExplods; i++) {
+    for (i = 0; i < gameRules.limits.maxExplosions; i++) {
         explodData[i].timer = kFreeSlot;
         explodData[i].delay = 0.0f;
     }
-    for (i = 0; i < kMaxDebris; i++) {
+    for (i = 0; i < gameRules.limits.maxSmoke; i++) {
         smokeData[i].timer = kFreeSlot;
         smokeData[i].angle = 0.0f;
     }
@@ -740,9 +741,9 @@ void ResetGameData(void)
         missionBit[i] = 0;
     for (i = 0; i < kMaxDisasters; i++)
         disasterData[i].countdown = 0;
-    for (i = 0; i < kMaxBeams; i++)
+    for (i = 0; i < gameRules.limits.maxBeams; i++)
         beamData[i].state = -2;
-    for (i = 0; i < kMaxShots; i++)
+    for (i = 0; i < gameRules.limits.maxShots; i++)
         shotData[i].life = -2.0f;
     for (i = 0; i < kMaxBoxes; i++)
         boxData[i].timer = -2.0f;

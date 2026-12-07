@@ -10,6 +10,7 @@
 #include "render.h"
 #include "ships.h"
 #include "crashlog.h"
+#include "gamerules.h"
 
 Boolean pendingMissionArrival;
 
@@ -138,7 +139,7 @@ void BeforeShips(ShipObj *player, const ArrivalRules &rules)
     killExplods = 1;
     killSmoke = 1;
     ClearParticles(1);
-    for (i = 0; i < kMaxBeams; i++) {
+    for (i = 0; i < gameRules.limits.maxBeams; i++) {
         if (beamData[i].state > -1)
             beamData[i].state = -1;
     }

@@ -758,7 +758,7 @@ void DoPlayGameWork(unsigned char advance)
         Profiler::End(Profiler::AI);
     }
 
-    for (i = 0; i < kMaxShots; i++) {
+    for (i = 0; i < gameRules.limits.maxShots; i++) {
         if (shotData[i].life >= -1.0f) {
             HandleShot(&shotData[i]);
         } else if (shotData[i].sprite != 0 && shotData[i].sprite->isVisible != 0) {
@@ -811,7 +811,7 @@ void PrepareAllSprites(void)
     gameFrozen = 1;
     for (i = 0; i < kMaxShips; i++)
         HandleShipDisplay(&shipData[i]);
-    for (i = 0; i < kMaxShots; i++) {
+    for (i = 0; i < gameRules.limits.maxShots; i++) {
         if (shotData[i].life >= -1.0f) {
             HandleShot(&shotData[i]);
         } else if (shotData[i].sprite != 0 && shotData[i].sprite->isVisible != 0) {
@@ -2441,7 +2441,7 @@ short SpawnShot(short ship, short target, short weapType, Boolean flag)
 
     /* claim the first slot whose life has run under the free threshold */
     slot = -1;
-    for (i = 0; i < kMaxShots; i++) {
+    for (i = 0; i < gameRules.limits.maxShots; i++) {
         if (shotData[i].life < -1.0f) {
             slot = i;
             break;
@@ -2859,7 +2859,7 @@ void SpawnExplod(FloatPoint pos, short unused, short type, short delay)
 {
     short i;
 
-    for (i = 0; i < kMaxExplods; i++) {
+    for (i = 0; i < gameRules.limits.maxExplosions; i++) {
         if (explodData[i].timer < 0.0f) {
             explodData[i].type = type;
             explodData[i].timer = 0;
@@ -2882,7 +2882,7 @@ void SpawnSmoke(FloatPoint pos, short type, short sprite)
 
     if (settings.noDebris != 0)
         return;
-    for (i = 0; i < kMaxDebris; i++) {
+    for (i = 0; i < gameRules.limits.maxSmoke; i++) {
         if (smokeData[i].timer < 0.0f) {
             if (masterSmokeSprite[sprite] != 0) {
                 smokeData[i].type = type;
@@ -3128,7 +3128,7 @@ void CalculateTargetedDamage(void)
     for (i = 0; i < kMaxShips; i++) {
         if (shipData[i].active) {
             shipData[i].incomingDamage = 0;
-            for (j = 0; j < kMaxShots; j++) {
+            for (j = 0; j < gameRules.limits.maxShots; j++) {
                 if (shotData[j].life > 0.0f && shotData[j].target == i
                     && shotData[j].guidanceState == 0)
                     shipData[i].incomingDamage +=
@@ -4477,7 +4477,7 @@ void SpawnBeam(short ship, short target, short weapType, short unused, short mou
 {
     short i;
 
-    for (i = 0; i < kMaxBeams; i++) {
+    for (i = 0; i < gameRules.limits.maxBeams; i++) {
         if (beamData[i].state < -1) {
             beamData[i].state = weaponStats[weapType].lifetime;
             beamData[i].frame = 0;

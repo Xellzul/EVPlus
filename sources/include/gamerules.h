@@ -3,6 +3,7 @@
 #pragma once
 #include <stdint.h>
 #include <string>
+#include "gameconst.h"
 
 /* AI tuning numbers (ai.cpp) */
 struct AITuning {
@@ -93,6 +94,12 @@ struct GameRules {
         short bountyHunterOddsOne = 10;   /* 1 in this: a bounty hunter, one stellar dominated */
         short bountyHunterOddsMany = 5;   /* the same, more than one dominated */
     } spawn;
+    struct Limits {
+        short maxShots = kDefaultMaxShots;           /* shotData slots; read once at startup */
+        short maxBeams = kDefaultMaxBeams;           /* beamData slots */
+        short maxExplosions = kDefaultMaxExplosions;    /* explodData slots */
+        short maxSmoke = kDefaultMaxSmoke;          /* smokeData slots */
+    } limits;
     AITuning ai;
 };
 

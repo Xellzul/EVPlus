@@ -23,6 +23,7 @@
 #include "text.h"
 #include "painter.h"
 #include "uiart.h"
+#include "gamerules.h"
 
 /* the floating map's and escort menu's frames and places, for the view's size and the UI scale */
 static void CreateOverlayFrames(void)
@@ -167,10 +168,10 @@ void InitArrays(void)
     systemData = (SystRecord *)AllocAPointer(sizeof(SystRecord) * kMaxSystems);
     shipClass = (ShipRec *)AllocAPointer(sizeof(ShipRec) * kMaxShipTypes);
     weaponStats = (WeapRecord *)AllocAPointer(sizeof(WeapRecord) * kMaxWeapTypes);
-    explodData = (BoomSlot *)AllocAPointer(sizeof(BoomSlot) * kMaxExplods);
+    explodData = (BoomSlot *)AllocAPointer(sizeof(BoomSlot) * gameRules.limits.maxExplosions);
     explodType = (BoomRecord *)AllocAPointer(sizeof(BoomRecord) * kMaxExplodTypes);
-    smokeData = (DebrisSlot *)AllocAPointer(sizeof(DebrisSlot) * kMaxDebris);
-    beamData = (BeamRecord *)AllocAPointer(sizeof(BeamRecord) * kMaxBeams);
+    smokeData = (DebrisSlot *)AllocAPointer(sizeof(DebrisSlot) * gameRules.limits.maxSmoke);
+    beamData = (BeamRecord *)AllocAPointer(sizeof(BeamRecord) * gameRules.limits.maxBeams);
     outfitSystem = (OutfRecord *)AllocAPointer(sizeof(OutfRecord) * kMaxOutfits);
     dudeData = (DudeRecord *)AllocAPointer(sizeof(DudeRecord) * kMaxDudes);
     govtData = (GovtRecord *)AllocAPointer(sizeof(GovtRecord) * kMaxGovts);
@@ -181,7 +182,7 @@ void InitArrays(void)
     fleetData = (FletRecord *)AllocAPointer(sizeof(FletRecord) * kMaxFleets);
     boxData = (BoxObj *)AllocAPointer(sizeof(BoxObj) * kMaxBoxes);
     podData = (PodObj *)AllocAPointer(sizeof(PodObj) * kMaxPods);
-    shotData = (ShotObj *)AllocAPointer(sizeof(ShotObj) * kMaxShots);
+    shotData = (ShotObj *)AllocAPointer(sizeof(ShotObj) * gameRules.limits.maxShots);
     junkData = (JunkRecord *)AllocAPointer(sizeof(JunkRecord) * kMaxJunks);
     cronEvent = (CronRecord *)AllocAPointer(sizeof(CronRecord) * kMaxCrons);
     rankData = (RankRecord *)AllocAPointer(sizeof(RankRecord) * kMaxRanks);
@@ -339,7 +340,7 @@ void Bye(void)
             SWDisposeSprite(&masterStellarSprite[i]);
         }
     }
-    for (i = 0; i < kMaxExplods; i++) {
+    for (i = 0; i < gameRules.limits.maxExplosions; i++) {
         if (explodData[i].sprite)
             DisposeClonedSprite(&explodData[i].sprite);
     }
@@ -347,7 +348,7 @@ void Bye(void)
         if (masterExplodSprite[i])
             SWDisposeSprite(&masterExplodSprite[i]);
     }
-    for (i = 0; i < kMaxShots; i++) {
+    for (i = 0; i < gameRules.limits.maxShots; i++) {
         if (shotData[i].sprite)
             DisposeClonedSprite(&shotData[i].sprite);
     }
@@ -355,7 +356,7 @@ void Bye(void)
         if (masterShotSprite[i])
             SWDisposeSprite(&masterShotSprite[i]);
     }
-    for (i = 0; i < kMaxDebris; i++) {
+    for (i = 0; i < gameRules.limits.maxSmoke; i++) {
         if (smokeData[i].sprite)
             DisposeClonedSprite(&smokeData[i].sprite);
     }

@@ -3138,13 +3138,13 @@ void WrapPlayerPosition(void)
 
     for (i = 1; i < kMaxShips; i++)
         WrapObject(&shipData[i].pos);
-    for (i = 0; i < kMaxShots; i++)
+    for (i = 0; i < gameRules.limits.maxShots; i++)
         WrapObject(&shotData[i].pos);
-    for (i = 0; i < kMaxExplods; i++)
+    for (i = 0; i < gameRules.limits.maxExplosions; i++)
         WrapObject(&explodData[i].pos);
     for (i = 0; i < kMaxBoxes; i++)
         WrapObject(&boxData[i].pos);
-    for (i = 0; i < kMaxDebris; i++)
+    for (i = 0; i < gameRules.limits.maxSmoke; i++)
         WrapObject(&smokeData[i].pos);
     for (i = 0; i < kMaxPods; i++)
         WrapObject(&podData[i].pos);
@@ -3152,7 +3152,7 @@ void WrapPlayerPosition(void)
         WrapObject(&asteroidData[i].pos);
     ShiftParticles((int32_t)wrapDelta.x * 256, (int32_t)wrapDelta.y * 256);
 
-    for (i = 0; i < kMaxBeams; i++) {
+    for (i = 0; i < gameRules.limits.maxBeams; i++) {
         beamData[i].head.h += wrapDelta.x;
         beamData[i].head.v += wrapDelta.y;
         beamData[i].tail.h += wrapDelta.x;
