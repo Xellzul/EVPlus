@@ -35,6 +35,8 @@ static SDL_Window *gWindow;
 static SDL_Renderer *gRenderer;
 /* SDL's GPU renderer made without a window (offscreen video driver): the frame is shown into gWindowFrame */
 static bool gWindowless;
+static bool gTextInputOn;               /* typed characters arrive as text events: an edit field has the focus */
+static SDL_Rect gTextInputRect;         /* the text input area last sent to SDL, window coordinates */
 static SDL_Texture *gWindowFrame;
 static int gFrameWidth;                 /* the frame's size; 0 while no frame is open */
 static int gFrameHeight;
@@ -2589,7 +2591,6 @@ int PlatVideoOpen(int width, int height, int fullScreen)
     SDL_SetWindowFullscreen(gWindow, fullScreen != 0);     /* no mode chosen: the desktop's, borderless */
     SDL_ShowWindow(gWindow);
     SDL_SyncWindow(gWindow);
-    SDL_StartTextInput(gWindow);                           /* typed characters arrive as events */
     mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(gWindow));
     refresh = mode != NULL ? mode->refresh_rate : 0;
     if (refresh < 1)
@@ -2823,12 +2824,6 @@ static void NewFailed(void)
 
 /* -- events --------------------------------------------------------------------------------------- */
 
-/* The keyboard's one key the game knows under two codes: an ISO keyboard's key left of Enter. */
-static SDL_Scancode OneKey(SDL_Scancode code)
-{
-    return code == SDL_SCANCODE_NONUSHASH ? SDL_SCANCODE_BACKSLASH : code;
-}
-
 static int ButtonBit(Uint8 button)
 {
     switch (button) {
@@ -2865,8 +2860,7 @@ static bool OwnPart(SDL_Event *e)
 
     switch (e->type) {
     case SDL_EVENT_KEY_DOWN:
-        code = OneKey(e->key.scancode);
-        e->key.scancode = code;
+        code = e->key.scancode;
         mod = e->key.mod;
         if (code == SDL_SCANCODE_CAPSLOCK && !e->key.repeat)
             gCapsLockPressed = true;
@@ -2879,8 +2873,7 @@ static bool OwnPart(SDL_Event *e)
         }
         return true;
     case SDL_EVENT_KEY_UP:
-        code = OneKey(e->key.scancode);
-        e->key.scancode = code;
+        code = e->key.scancode;
         if (code == gSwallowedKey) {
             gSwallowedKey = SDL_SCANCODE_UNKNOWN;
             return false;
@@ -2956,6 +2949,7 @@ void PlatWaitEvent(int ms)
     SDL_WaitEventTimeout(NULL, ms);
 }
 
+/* Backslash also covers NONUSHASH: one key, an ISO keyboard's key left of Enter, under two codes. */
 int PlatKeyIsDown(int scan)
 {
     int count;
@@ -2992,6 +2986,57 @@ int PlatCapsLockPressed(void)
 
     gCapsLockPressed = false;
     return pressed;
+}
+
+/* The edit field's box in frame pixels as the window's text input area, sent when its window rect differs from the
+   last one sent; skipped without a window. */
+static void SetTextInputArea(const PlatRect *area)
+{
+    SDL_Rect rect;
+    float x0, y0, x1, y1;
+
+    if (gWindowless || gRenderer == NULL)
+        return;
+    SDL_RenderCoordinatesToWindow(gRenderer, (float)area->x, (float)area->y, &x0, &y0);
+    SDL_RenderCoordinatesToWindow(gRenderer, (float)(area->x + area->w), (float)(area->y + area->h), &x1, &y1);
+    rect.x = (int)x0;
+    rect.y = (int)y0;
+    rect.w = (int)(x1 - x0);
+    rect.h = (int)(y1 - y0);
+    if (SDL_RectsEqual(&rect, &gTextInputRect))
+        return;
+    if (SDL_SetTextInputArea(gWindow, &rect, 0))
+        gTextInputRect = rect;
+}
+
+void PlatSetTextInput(int on, const PlatRect *area)
+{
+    SDL_PropertiesID props;
+
+    if (gWindow == NULL)
+        return;
+    if (on) {
+        if (area != NULL)
+            SetTextInputArea(area);
+        if (gTextInputOn)
+            return;
+        props = SDL_CreateProperties();
+        SDL_SetNumberProperty(props, SDL_PROP_TEXTINPUT_TYPE_NUMBER, SDL_TEXTINPUT_TYPE_TEXT);
+        SDL_SetNumberProperty(props, SDL_PROP_TEXTINPUT_CAPITALIZATION_NUMBER, SDL_CAPITALIZE_NONE);
+        SDL_SetBooleanProperty(props, SDL_PROP_TEXTINPUT_AUTOCORRECT_BOOLEAN, false);
+        SDL_SetBooleanProperty(props, SDL_PROP_TEXTINPUT_MULTILINE_BOOLEAN, false);
+        gTextInputOn = SDL_StartTextInputWithProperties(gWindow, props);
+        SDL_DestroyProperties(props);
+    } else if (gTextInputOn) {
+        SDL_StopTextInput(gWindow);
+        gTextInputOn = false;
+        SDL_zero(gTextInputRect);       /* the next start sends its area */
+    }
+}
+
+int PlatTextInputOn(void)
+{
+    return gTextInputOn;
 }
 
 int PlatKeyLockState(int scan)

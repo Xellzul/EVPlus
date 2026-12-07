@@ -171,6 +171,10 @@ extern int PlatKeyIsDown(int scan);                        /* kScan* */
 extern int PlatAnyKeyDown(void);                           /* 1 while any key but a lock key is held */
 extern int PlatKeyLockState(int scan);                     /* 1, 0; -1 for a key with no lock */
 extern int PlatCapsLockPressed(void);                      /* 1 once per Caps Lock press */
+extern void PlatSetTextInput(int on, const PlatRect *area);
+                                                           /* typed text as text events (and the input method) while
+                                                              on; area = the edit field in frame pixels, NULL = keep */
+extern int PlatTextInputOn(void);                          /* 1 while text input is on */
 
 /* -- cursor -- */
 extern void PlatCursorShow(int show);

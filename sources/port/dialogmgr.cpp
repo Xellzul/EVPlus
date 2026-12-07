@@ -171,6 +171,8 @@ bool DialogInputGuarded(DialogPtr dlg)
     return dlg != NULL && dlg->inputGuarded != 0;
 }
 
+static ControlRecord *FocusedEditField(void);
+
 /* frees the dialog and its items and takes it off the stack; the dialog under it becomes current */
 // FUNCTION: EVNOVA 0x004cf890
 // FUNCTION: EVNOVA 0x0046e8e0
@@ -192,6 +194,8 @@ void DisposeDialog(DialogPtr dlg)
     gCurDialog = gDialogStack.empty() ? NULL : gDialogStack.back();
     if (gCurDialog != NULL && gCurDialog->inputGuardMs != 0)
         ArmInputGuard(gCurDialog);
+    if (FocusedEditField() == NULL)
+        PlatSetTextInput(0, NULL);
     MouseFlushWheel();
     RedrawDialogs(1);
     ScreenEndScene();
@@ -463,6 +467,50 @@ static bool HoldInputGuard(DialogPtr dlg)
     return true;
 }
 
+/* a box wholly outside the dialog's port rect: right of or below it, or above or left of its origin */
+static bool BoxOutside(const Rect &box, const Rect &port)
+{
+    return box.right < 0 || box.left > port.right || box.bottom < 0 || box.top > port.bottom;
+}
+
+/* the front dialog's focused edit field, NULL when the focus is elsewhere or the dialog takes no input */
+static ControlRecord *FocusedEditField(void)
+{
+    DialogPtr dlg = gCurDialog;
+    ControlRecord *rec;
+
+    if (dlg == NULL || !dlg->visible || DialogInputGuarded(dlg) || dlg->items == NULL)
+        return NULL;
+    if (dlg->editItem < 1 || dlg->editItem > dlg->items->Count())
+        return NULL;
+    rec = dlg->items->At(dlg->editItem);
+    if (rec == NULL || rec->kind != kEditTextItem || BoxOutside(rec->box, dlg->portRect))
+        return NULL;
+    return rec;
+}
+
+/* Text input (and the input method) on only while an edit field has the focus: elsewhere the keys type their
+   characters from the key presses, so an input method cannot take the letters the game uses as keys. */
+static void UpdateTextInput(void)
+{
+    ControlRecord *rec = FocusedEditField();
+    PlatRect area;
+
+    if (rec == NULL) {
+        PlatSetTextInput(0, NULL);
+        return;
+    }
+    UI::Mapping screen(gGamePort.pix);
+    UI::Mapping local(gCurDialog->port->pix);
+    area.x = screen.X(gCurDialog->bounds.left) + local.X(rec->box.left);
+    area.y = screen.Y(gCurDialog->bounds.top) + local.Y(rec->box.top);
+    area.w = local.X(rec->box.right) - local.X(rec->box.left);
+    area.h = local.Y(rec->box.bottom) - local.Y(rec->box.top);
+    if (!PlatTextInputOn())
+        ProcessSystemEvents();      /* keys SDL already holds still type their characters */
+    PlatSetTextInput(1, &area);
+}
+
 /* the dialogs marked for an update drawn, then the screen's idle */
 static void EndModalStep(void)
 {
@@ -472,13 +520,8 @@ static void EndModalStep(void)
         found = found || gDialogStack[i]->needsUpdate;
     if (found != 0)
         DrawDialogs();
+    UpdateTextInput();
     Screen::Idle();
-}
-
-/* a box wholly outside the dialog's port rect: right of or below it, or above or left of its origin */
-static bool BoxOutside(const Rect &box, const Rect &port)
-{
-    return box.right < 0 || box.left > port.right || box.bottom < 0 || box.top > port.bottom;
 }
 
 enum class TabDirection : unsigned char { Forward, Backward };

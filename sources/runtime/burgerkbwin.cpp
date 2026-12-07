@@ -40,15 +40,27 @@ static void BurgerPostKey(int ch)
         BurgerKeyEnd = next;
 }
 
+/* The keypad's digits act as the navigation keys: Num Lock off. A Mac keypad has no Num Lock and always types
+   digits (SDL never reports Num Lock there). */
+static bool KeypadNavigates(SDL_Keymod mod)
+{
+#ifdef SDL_PLATFORM_MACOS
+    (void)mod;
+    return false;
+#else
+    return (mod & SDL_KMOD_NUM) == 0;
+#endif
+}
+
 /* The code a key posts of its own rather than a character, -1 for the other keys. Shift, Ctrl and Alt post 0:
    every queued key reaches a dialog as a key press, so a binding on a key that types nothing (an F key, Ctrl)
    works in the dialogs that check the bindings on a key press. The keypad's keys are the navigation keys
-   with Num Lock off. */
+   while KeypadNavigates. */
 static int SpecialKey(SDL_Scancode code, SDL_Keymod mod)
 {
     if (code >= SDL_SCANCODE_F1 && code <= SDL_SCANCODE_F12)
         return kF1Char + (code - SDL_SCANCODE_F1);
-    if ((mod & SDL_KMOD_NUM) == 0) {
+    if (KeypadNavigates(mod)) {
         switch (code) {
         case SDL_SCANCODE_KP_7:         code = SDL_SCANCODE_HOME; break;
         case SDL_SCANCODE_KP_8:         code = SDL_SCANCODE_UP; break;
@@ -106,7 +118,7 @@ static int ControlChar(SDL_Scancode code, SDL_Keymod mod)
     }
 #ifdef SDL_PLATFORM_WIN32
     /* Alt+key: Windows types the key's character (WM_SYSCHAR), which SDL does not pass on. Left Alt
-       only: the right one is AltGr on many layouts, and what that types does arrive as text. */
+       only, without Ctrl: Right Alt and Ctrl+Alt are AltGr, typed by TypedChar or as text. */
     if ((mod & SDL_KMOD_LALT) != 0 && (mod & (SDL_KMOD_RALT | SDL_KMOD_CTRL | SDL_KMOD_GUI)) == 0) {
         key = SDL_GetKeyFromScancode(code, (SDL_Keymod)(mod & (SDL_KMOD_SHIFT | SDL_KMOD_CAPS)), false);
         if (key >= 0x20 && key < 0x7f)
@@ -114,6 +126,66 @@ static int ControlChar(SDL_Scancode code, SDL_Keymod mod)
     }
 #endif
     return 0;
+}
+
+/* The character a key press types while text input is off (no edit field has the focus), 0 for none: the
+   layout's character with Shift, Caps Lock and AltGr (Option on macOS, also Ctrl+Alt on Windows). ASCII only:
+   a higher code would act as one of the key codes of SpecialKey. */
+static int TypedChar(SDL_Scancode code, SDL_Keycode key, SDL_Keymod mod)
+{
+    SDL_Keymod lookup;
+    bool altGr;
+    bool upper;
+
+#ifdef SDL_PLATFORM_WIN32
+    /* Windows reports AltGr as Right Alt alone and types its characters with Ctrl+Alt too */
+    altGr = (mod & SDL_KMOD_RALT) != 0 || ((mod & SDL_KMOD_CTRL) != 0 && (mod & SDL_KMOD_ALT) != 0);
+#else
+    altGr = false;
+#endif
+    if ((mod & SDL_KMOD_GUI) != 0 || ((mod & SDL_KMOD_CTRL) != 0 && !altGr))
+        return 0;
+#ifndef SDL_PLATFORM_MACOS
+    if ((mod & SDL_KMOD_LALT) != 0 && (mod & SDL_KMOD_CTRL) == 0)
+        return 0;
+#endif
+    if ((mod & SDL_KMOD_CTRL) == 0) {
+        switch (code) {
+        case SDL_SCANCODE_KP_PLUS:      return '+';
+        case SDL_SCANCODE_KP_MINUS:     return '-';
+        case SDL_SCANCODE_KP_MULTIPLY:  return '*';
+        case SDL_SCANCODE_KP_DIVIDE:    return '/';
+        case SDL_SCANCODE_KP_EQUALS:    return '=';
+        case SDL_SCANCODE_KP_COMMA:     return ',';
+        default:                        break;
+        }
+        if ((code >= SDL_SCANCODE_KP_1 && code <= SDL_SCANCODE_KP_0) || code == SDL_SCANCODE_KP_PERIOD) {
+            if (KeypadNavigates(mod))
+                return 0;
+            if (code == SDL_SCANCODE_KP_PERIOD)
+                return '.';
+            return code == SDL_SCANCODE_KP_0 ? '0' : '1' + (code - SDL_SCANCODE_KP_1);
+        }
+    }
+    if (key >= 'a' && key <= 'z' && (mod & (SDL_KMOD_MODE | SDL_KMOD_RALT | SDL_KMOD_ALT)) == 0) {
+#ifdef SDL_PLATFORM_MACOS
+        /* Caps Lock gives upper case with Shift too */
+        upper = (mod & (SDL_KMOD_SHIFT | SDL_KMOD_CAPS)) != 0;
+#else
+        upper = ((mod & SDL_KMOD_SHIFT) != 0) != ((mod & SDL_KMOD_CAPS) != 0);
+#endif
+        return upper ? (int)(key - 'a' + 'A') : (int)key;
+    }
+    lookup = (SDL_Keymod)(mod & (SDL_KMOD_SHIFT | SDL_KMOD_CAPS | SDL_KMOD_MODE));
+    if (altGr)
+        lookup = (SDL_Keymod)(lookup | SDL_KMOD_MODE);
+#ifdef SDL_PLATFORM_MACOS
+    lookup = (SDL_Keymod)(lookup | (mod & SDL_KMOD_ALT));
+#endif
+    key = SDL_GetKeyFromScancode(code, lookup, false);
+    if (key < 0x20 || key > 0x7e)
+        return 0;
+    return (int)key;
 }
 
 /* code page 1252's 0x80..0x9f, the characters that are not their own Unicode code point */
@@ -287,8 +359,15 @@ static void Win95ProcessEvent(const SDL_Event *e)
         key = AnsiChar(ControlChar(e->key.scancode, e->key.mod));
         if (key != 0)
             BurgerPostKey(key);
+        if (!PlatTextInputOn()) {
+            key = TypedChar(e->key.scancode, e->key.key, e->key.mod);
+            if (key != 0)
+                BurgerPostKey(key);
+        }
         break;
     case SDL_EVENT_TEXT_INPUT:
+        if (!PlatTextInputOn())
+            return;                 /* typed characters came with their key presses */
         text = e->text.text;
         while ((ch = SDL_StepUTF8(&text, NULL)) != 0) {
             key = AnsiChar(ch);
