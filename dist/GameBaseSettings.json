@@ -4,7 +4,9 @@
     "safeDistance": 1000,
     "arrivalDistance": 1350.0,
     "daysMassStep1": 100,
-    "daysMassStep2": 200
+    "daysMassStep2": 200,
+    "runUpTicks": -1,
+    "runUpTicksFast": -1
   },
   "landing": {
     "maxSpeed": 0.75,

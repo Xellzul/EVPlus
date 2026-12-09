@@ -1,7 +1,6 @@
 /* setup.cpp -- SpriteWorld, window and offscreen setup and teardown, sounds, display mode */
 
 #include <math.h>
-#include "burgerplat.h"
 #include "canvas.h"
 #include "game.h"
 #include "glyphatlas.h"
@@ -228,6 +227,36 @@ void InitOffscreen(void)
 #define kFirstExplodID       0x12c
 #define kExplodSounds         0x40
 #define kHighPriority        32000
+#define kMaxRunUpTicks       32767
+
+/* a sound's length in ticks, at least 1; 350 for no sound or a 0 Hz rate */
+static short SoundTicks(const Sound *sound)
+{
+    uint32_t hz;
+    uint64_t ticks;
+
+    if (sound == NULL)
+        return kDefaultLoopTicks;
+    hz = ST_SoundRate(sound) >> 16;
+    if (hz == 0)
+        return kDefaultLoopTicks;
+    ticks = (uint64_t)ST_SoundSamples(sound) * kTicksPerSecond / hz;
+    if (ticks == 0)
+        return 1;
+    if (ticks > kMaxRunUpTicks)
+        return kMaxRunUpTicks;
+    return (short)ticks;
+}
+
+/* the run-up's ticks: a GameBaseSettings.json value, or -1 for the sound's length; never 0 */
+static short RunUpTicks(short rule, const Sound *sound)
+{
+    if (rule < 0)
+        return SoundTicks(sound);
+    if (rule == 0)
+        return 1;
+    return rule;
+}
 
 /* 1.1.1 logs no shutdown steps */
 #define ByeLog(s) crashlog(s)
@@ -539,15 +568,11 @@ void InitColors(void)
 }
 
 
-// FUNCTION: EVNOVA 0x004b0740
-// MAC: _LoadSounds i386 0x0001c036 ppc 0x000201a4
 void LoadSounds(void)
 {
     short msg;
     short i;
     short set;
-    AudioDesc info;
-    Handle h;
     unsigned short vol;
 
     for (set = 0; set < kVoiceSets; set++) {
@@ -564,21 +589,11 @@ void LoadSounds(void)
         }
     }
 
-    for (msg = 0; msg <= 1; msg++) {
-        jumpSoundLength[msg] = kDefaultLoopTicks;
-        h = GetResource(kSoundType, msg + kFirstResourceID);
-        if (h != NULL) {
-            LockAHandle(h);
-            if (ParseSoundFileImage(&info, (Word8 *)*h, GetAHandleSize(h)) == 0)
-                jumpSoundLength[msg] = (info.SampleCount * kTicksPerSecond
-                                            / info.SampleRate);
-            ReleaseResource(h);
-        }
-    }
-
     warpUpSnd[0] = ST_LoadSndResource(0x80);
     warpUpSnd[1] = ST_LoadSndResource(0x81);
     warpOutSnd = ST_LoadSndResource(0x82);
+    jumpSoundLength[0] = RunUpTicks(gameRules.jump.runUpTicks, warpUpSnd[0]);
+    jumpSoundLength[1] = RunUpTicks(gameRules.jump.runUpTicksFast, warpUpSnd[1]);
 
     warpUpSoundSpec.sound = warpUpSnd[0];
     warpUpSoundSpec.rate = kUnityRate;

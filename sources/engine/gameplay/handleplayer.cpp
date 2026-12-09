@@ -1087,23 +1087,29 @@ static Boolean PlayerJumpKey(ShipObj *player, Boolean disabled, Boolean &turned,
                         player->jumpTick = ReadTick();
                         statusRedraw[kRedrawNav] = 1;
                         newbieFlag = 0x7fff;
+                        warpSoundDone = 0;
                         if (doubleTime) {
                             if (!ST_IsSoundPlaying(warpUpSnd[1])) {
                                 warpUpSoundSpec.sound = warpUpSnd[1];
                                 AdjustWarpSoundSpeed(
                                     shipClass[player->type].mobilityFactor);
                                 ST_PlaySoundParam(&warpUpSoundSpec);
-                                warpSoundDone = 0;
                             }
                         } else if (!ST_IsSoundPlaying(warpUpSnd[0])) {
                             warpUpSoundSpec.sound = warpUpSnd[0];
                             AdjustWarpSoundSpeed(
                                 shipClass[player->type].mobilityFactor);
                             ST_PlaySoundParam(&warpUpSoundSpec);
-                            warpSoundDone = 0;
                         }
                     }
                 } else {
+                    if (player->jumpTimer > 1.0f) {
+                        /* a run-up starting again plays its sound from the start */
+                        if (warpUpSnd[0] != NULL && ST_IsSoundPlaying(warpUpSnd[0]))
+                            ST_HaltSound(warpUpSnd[0]);
+                        if (warpUpSnd[1] != NULL && ST_IsSoundPlaying(warpUpSnd[1]))
+                            ST_HaltSound(warpUpSnd[1]);
+                    }
                     player->jumpTick = ReadTick();
                     player->jumpTimer = 1.0f;
                     if (player->IsInertialess()) {
@@ -1190,11 +1196,6 @@ static bool PlayerJumpSequence(ShipObj *player, Boolean jumping, Boolean disable
         if (!player->CanExpediteJumps()) {
             player->vel.x *= 0.98;
             player->vel.y *= 0.98;
-        }
-        if (player->jumpTimer > 30.0f) {
-            if (!ST_IsSoundPlaying(warpUpSnd[0])
-                    && !ST_IsSoundPlaying(warpUpSnd[1]))
-                warpSoundDone = 1;
         }
         if (player->jumpTimer >= 30.0f && warpSoundDone) {
             warpSoundDone = 0;
@@ -1895,14 +1896,12 @@ static void PlayerToggleAndCheatKeys(ShipObj *player)
     }
 
     if (cheatsActive) {
-        if (QuickKeyCheck(kScanBackspace)) {
-            if (ST_IsSoundPlaying(warpUpSnd[0])) {
+        if (QuickKeyCheck(kScanBackspace) && player->jumpTimer > 1.0f) {
+            if (warpUpSnd[0] != NULL && ST_IsSoundPlaying(warpUpSnd[0]))
                 ST_HaltSound(warpUpSnd[0]);
-                WarpUpCallback();
-            } else if (ST_IsSoundPlaying(warpUpSnd[1])) {
+            else if (warpUpSnd[1] != NULL && ST_IsSoundPlaying(warpUpSnd[1]))
                 ST_HaltSound(warpUpSnd[1]);
-                WarpUpCallback();
-            }
+            WarpUpCallback();
         }
 
         if (QuickKeyCheck(kScanInfoCheat)) {
@@ -2636,8 +2635,6 @@ static void PlayerEndOfFrame(ShipObj *player, float heading)
     }
 }
 
-// FUNCTION: EVNOVA 0x0044aa70
-// MAC: _HandlePlayer i386 0x00068390 ppc 0x00070b28
 void HandlePlayer(ShipObj *player)
 {
     Boolean jumping;

@@ -23,6 +23,8 @@ If you start the game by opening a `.nplay` file, put it next to that `.nplay` f
 | `arrivalDistance` | 1350 | 0.0 to 30000.0 | How far from the centre you arrive. |
 | `daysMassStep1` | 100 | 0 to 32767 | Ships this heavy or more take one more day per jump. The slowest of you and your escorts counts. |
 | `daysMassStep2` | 200 | 0 to 32767 | Ships this heavy or more take one day more again. |
+| `runUpTicks` | -1 | -1 to 32767 | Hyperspace run-up in ticks (60 a second), for you and AI ships. -1 = as long as the run-up sound (`snd` 128): 364 for Nova; 350 if that sound is missing or can't be loaded. 0 counts as 1. The ship's jump speed divides it: 1.3 for most ships, 0.91 / 1.69 / 2.08 for the slow / semi-fast / fast jump flags. Your own run-up lasts at least about 0.93 s; AI ships have no minimum, so small values make them jump with no visible run-up. |
+| `runUpTicksFast` | -1 | -1 to 32767 | The same in double time (speed-up key), with `snd` 129: 252 for Nova. Your own run-up lasts at least about 0.47 s. |
 
 ## landing
 

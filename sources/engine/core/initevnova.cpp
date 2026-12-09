@@ -470,8 +470,6 @@ void InitEVNova(void)
 
 #define kEscapePodType  0x2ff
 
-// FUNCTION: EVNOVA 0x00417600
-// MAC: _PlayGame i386 0x000457ba ppc 0x0004da00
 void PlayGame(void)
 {
     std::string str;
@@ -479,6 +477,7 @@ void PlayGame(void)
     float dx;
     float dy;
     float deathTime;
+    Boolean runUpDoubleTime;
 
     GetTime(&d);
     RedrawStatus(1);
@@ -599,6 +598,7 @@ void PlayGame(void)
                 killSmoke = 0;
                 killAsteroids = 0;
                 missionSoundID = -1;
+                runUpDoubleTime = doubleTime;
                 if (ST_IsSoundPlaying(warpUpSnd[1]) != 0) {
                     doubleTime = 1;
                 } else if (SpeedUpKeyOn()) {
@@ -613,6 +613,9 @@ void PlayGame(void)
                     doubleTime = 0;
                     gameFrozen = 0;
                 }
+                /* the player's run-up keeps the speed it started at */
+                if (shipData[0].jumpTimer > 1.0f)
+                    doubleTime = runUpDoubleTime;
                 if (cheatsActive == 0)
                     gameFrozen = 0;
                 if (shipData[0].jumpTimer <= 0.0f || shipData[0].active == 0) {

@@ -22,7 +22,6 @@ extern ULong TimerGetTickRate(void);                 /* atticks.cpp: the tick ra
 extern void DebugXString(const char *string);
 
 /* lists, images, resources, whole files */
-struct AudioDesc;
 struct Image_t;
 struct ListNode;
 struct ListRec;
@@ -38,8 +37,6 @@ extern Word ImageParsePict(struct Image_t *ImagePtr, const Word8 *InputPtr);
 extern void ImageRemapIndexed(struct Image_t *img, const Word8 *remap);
 extern Word PaletteFindColorIndex(const Word8 *pal, Word red, Word green,
                                   Word blue, Word count);
-extern int32_t ParseSoundFileImage(struct AudioDesc *info, Word8 *data,
-                                ULong size);
 extern Handle ResourceLoadHandle(struct RezFile *rez, int32_t index);
 extern void *LoadWholeFile(const char *path, uint32_t *length);
 extern int32_t SaveWholeFile(const char *path, const void *data, uint32_t length);

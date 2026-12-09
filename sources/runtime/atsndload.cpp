@@ -269,6 +269,8 @@ Sound *ST_LoadSndResourceIndirect(void **handle)
             desc.channels = Swap32(Load32(header + offsetof(CmpSoundHeader, numChannels)));
             desc.compression = Swap32(Load32(header + offsetof(CmpSoundHeader, format)));
             break;
+        default:
+            return 0;
         }
 
         handleSize = GetAHandleSize((Handle)handle);

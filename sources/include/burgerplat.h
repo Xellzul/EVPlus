@@ -17,17 +17,4 @@ typedef struct ListRec {
     ULong count;                                 /* +0x08 */
 } ListRec;
 
-/* BurgerLib's parsed-audio descriptor */
-typedef struct AudioDesc {
-    Word8                  *SoundPtr;
-    ULong                  SoundLength;
-    ULong                  DataType;
-    ULong                  SampleRate;
-    ULong                  Extra1;
-    ULong                  Extra2;
-    ULong                  Extra3;
-    ULong                  SampleCount;
-    float                  TimeInSeconds;
-} AudioDesc;
-
 #endif

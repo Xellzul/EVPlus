@@ -37,6 +37,8 @@ struct GameRules {
         float arrivalDistance = 1350.0f;  /* arrival distance from the system's centre */
         short daysMassStep1 = 100;        /* ship mass from which a jump takes one more day */
         short daysMassStep2 = 200;        /* ship mass from which it takes one more again */
+        short runUpTicks = -1;            /* hyperspace run-up in ticks before mobility; -1 = snd 128's length */
+        short runUpTicksFast = -1;        /* the same in double time; -1 = snd 129's length */
     } jump;
     struct Landing {
         double maxSpeed = 0.75;           /* top speed on each axis to land */

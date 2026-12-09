@@ -1,6 +1,6 @@
 /* soundtest.cpp -- a mixer capture, run before the main screen when kSoundTest (mainscreen.cpp) is 1.
    soundtest_load.txt: every snd resource as ST_LoadSndResource decodes it (length, rate, a hash of the
-   samples) and what ParseSoundFileImage makes of it.
+   samples).
    soundtest_sdl.raw: a scripted run of sounds (levels, pan, rates, priorities, many voices at once,
    halts by id and by sound, one sound started again each time it ends) on SDL's voices rendered
    offline, float stereo at kPlatVoicesRenderRate, no header, in pulls as long as 512 frames at 44100 Hz.
@@ -14,7 +14,6 @@
 #include <algorithm>
 #include <vector>
 #include "burgerchan.h"
-#include "burgerplat.h"
 #include "game.h"
 #include "macport.h"
 #include "platform.h"
@@ -60,19 +59,14 @@ void LogLoads()
         short id = 0;
         uint32_t type = 0;
         unsigned char name[256];
-        AudioDesc info;
-        int32_t failed = -1;
 
         if (h == NULL) {
             fprintf(log, "#%d: no resource\n", (int)i);
             continue;
         }
         GetResInfo(h, &id, &type, name);
-        LockAHandle(h);
-        failed = ParseSoundFileImage(&info, (Word8 *)*h, GetAHandleSize(h));
         ReleaseResource(h);
-        fprintf(log, "#%d id %d: parse %d count %u rate %u", (int)i, id, (int)failed,
-                (unsigned)info.SampleCount, (unsigned)info.SampleRate);
+        fprintf(log, "#%d id %d", (int)i, id);
         Sound *sound = ST_LoadSndResource(id);
         if (sound == NULL) {
             fprintf(log, ", not loaded\n");

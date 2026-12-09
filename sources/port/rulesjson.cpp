@@ -73,6 +73,8 @@ static constexpr RulesField kRulesFields[] = {
     RULE("jump.arrivalDistance",       jump.arrivalDistance,       kRuleFloat,  0, 30000),
     RULE("jump.daysMassStep1",         jump.daysMassStep1,         kRuleShort,  0, 32767),
     RULE("jump.daysMassStep2",         jump.daysMassStep2,         kRuleShort,  0, 32767),
+    RULE("jump.runUpTicks",            jump.runUpTicks,            kRuleShort,  -1, 32767),
+    RULE("jump.runUpTicksFast",        jump.runUpTicksFast,        kRuleShort,  -1, 32767),
     RULE("landing.maxSpeed",           landing.maxSpeed,           kRuleDouble, 0.01, 1000),
     RULE("landing.rangeScale",         landing.rangeScale,         kRuleDouble, 0.1, 10),
     RULE("landing.rangeFallback",      landing.rangeFallback,      kRuleShort,  1, 32767),
