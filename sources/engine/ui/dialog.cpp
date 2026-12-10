@@ -70,6 +70,6 @@ short Dialog::Modal()
 {
     short hit = 0;
 
-    ModalDialog(NULL, &hit);
+    ModalDialog(&hit);
     return hit;
 }

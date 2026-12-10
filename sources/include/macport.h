@@ -461,7 +461,7 @@ extern void CreateGameWindow(void);
 extern CGrafPtr OpenGamePort(Rect *bounds, const unsigned char *title);
 extern int32_t GetControlValue(ControlPtr ctl);
 extern void InvalDialogRect(DialogPtr dlg, Rect *box);
-extern void ModalDialog(void *filterProc, short *itemHitPtr);
+extern void ModalDialog(short *itemHit);
 extern void GuardDialogInput(DialogPtr dlg, short ms);
 extern bool DialogInputGuarded(DialogPtr dlg);
 extern void DisposeDialog(DialogPtr dlg);

@@ -569,147 +569,184 @@ static void FocusKey(DialogPtr dlg, const KeyPress &press, short *itemHit)
         dlg->needsUpdate = 1;
 }
 
-/* one pass of a modal dialog: a click, a key or an idle event handled; *itemHitPtr is the item hit, or 0 */
-void ModalDialog(void *filterProc, short *itemHitPtr)
+/* the next key press this pass; false when none is waiting */
+static bool TakeKey(KeyPress *press)
 {
-    char handled;
-    int32_t mods;
-    uint32_t saved;
-    int32_t doubleClick;
-    int32_t clicked;
-    int32_t localH;
-    short itemHit;
-    int32_t tick;
-    char res;
-    DialogPtr dlg;
-    ControlRecord *rec;
-    bool gotKey;
-    KeyPress press;
-    DialogEvent event = {};
+    bool gotKey = false;
 
-    handled = 0;
-    doubleClick = 0;
-    dlg = gCurDialog;
-    mods = GetKeyModifiers();
-    HandleIntroMusic(0);
-    gotKey = false;
-    while (!gotKey && KeyboardTake(&press)) {
+    while (!gotKey && KeyboardTake(press)) {
         /* a held Return or Escape does not repeat */
-        gotKey = !(press.repeat && (press.key == Key::Return || press.key == Key::KpEnter
-                                    || press.key == Key::Escape));
+        gotKey = !(press->repeat && (press->key == Key::Return || press->key == Key::KpEnter
+                                     || press->key == Key::Escape));
     }
+    return gotKey;
+}
+
+/* true when a click is waiting; it is taken */
+static bool TakeClick(void)
+{
     MouseReadButtons();
-    if (MouseClicked != 0) {
-        MouseClicked = 0;
-        clicked = 1;
-    } else {
-        clicked = 0;
-    }
-    tick = ReadTick();
+    if (MouseClicked == 0)
+        return false;
+    MouseClicked = 0;
+    return true;
+}
+
+/* the caret's phase flips every 15 ticks; the front dialog is marked for a redraw then */
+static void BlinkCaret(void)
+{
+    int32_t tick = ReadTick();
+
     if (tick > gBlinkTick) {
         gBlinkTick = tick + 15;
         gCaretPhase = (gCaretPhase == 0);
         if (gCurDialog != NULL)
             gCurDialog->needsUpdate = 1;
     }
-    if (HoldInputGuard(dlg)) {
-        *itemHitPtr = 0;
-        EndModalStep();
-        return;
-    }
-    itemHit = 0;
-    // BUG (all versions): a key popped above is lost when a click is taken in its place.
-    if (clicked != 0) {
-        Point local = DialogMouse(dlg);
-        localH = local.h;
-        clicked = local.v;
-        // BUG (all versions): a click on empty space keeps the last item, so empty space then that item counts as a
-        // double click
-        rec = dlg->items->At(dlg->items->Count());
-        for (int32_t j = 1; j <= dlg->items->Count(); j++) {
-            rec = dlg->items->At(j);
-            if (PtInRect(localH, clicked, &rec->box)) {
-                itemHit = rec->itemNo;
-                if (rec->Focusable()) {
-                    dlg->editItem = rec->itemNo;
-                    dlg->needsUpdate = 1;
-                }
-                break;
-            }
-        }
-        uint32_t doubleClickTicks = TimerGetTickRate() / 2;
-        if (TimerGetTicks() - gClickTime < doubleClickTicks) {
-            // BUG (all versions): the last click's item and dialog are compared by address, even once freed
-            if (gClickItem == rec && gClickDialog == dlg)
-                doubleClick = 1;
-        }
-        gClickTime = TimerGetTicks();
-        gClickItem = rec;
-        gClickDialog = dlg;
-        if (dlg->eventProc != NULL) {
-            event.where.h = localH;
-            event.where.v = clicked;
-            event.mods = mods;
-            event.when = TickCount();
-            saved = (uint16_t)itemHit;
-            event.what = DialogInput::Click;
-            res = RunFilter(dlg, event, &itemHit);
-            if (res != 0)
-                dlg->needsUpdate = 1;
-            else
-                itemHit = saved;
-        } else {
-            res = 0;
-        }
-        if (itemHit != 0 && res == 0) {
-            if (!rec->Track(doubleClick != 0))
-                itemHit = 0;
-            if (itemHit != 0) {
+}
+
+/* the event, stamped with the time, handed to the dialog's filter; true when the filter took it, and the dialog is
+   marked for a redraw then */
+static bool FilterEvent(DialogPtr dlg, DialogEvent &event, short *itemHit)
+{
+    event.when = TickCount();
+    if (RunFilter(dlg, event, itemHit) == 0)
+        return false;
+    dlg->needsUpdate = 1;
+    return true;
+}
+
+/* a click: the item under it (a focusable one takes the focus), then the filter, then the item's tracking when the
+   filter left the click; returns the item hit, or 0 */
+static short ClickStep(DialogPtr dlg, int32_t mods)
+{
+    Point local = DialogMouse(dlg);
+    short hit = 0;
+    bool doubleClick = false;
+    bool handled = false;
+    ControlRecord *rec;
+
+    // BUG (all versions): a click on empty space keeps the last item, so empty space then that item counts as a
+    // double click
+    rec = dlg->items->At(dlg->items->Count());
+    for (int32_t j = 1; j <= dlg->items->Count(); j++) {
+        rec = dlg->items->At(j);
+        if (PtInRect(local.h, local.v, &rec->box)) {
+            hit = rec->itemNo;
+            if (rec->Focusable()) {
                 dlg->editItem = rec->itemNo;
                 dlg->needsUpdate = 1;
             }
-        }
-    } else {
-        if (gotKey) {
-            if (dlg->eventProc != NULL) {
-                event.where = DialogMouse(dlg);
-                event.what = DialogInput::Key;
-                event.press = press;
-                event.when = TickCount();
-                handled = RunFilter(dlg, event, &itemHit);
-                if (handled != 0) {
-                    dlg->needsUpdate = 1;
-                    if (press.kind == PressKind::Key)
-                        KeyboardDropKeyText(press);
-                } else {
-                    itemHit = 0;
-                }
-            }
-            if (handled == 0 && !press.IsModifier()) {
-                if (press.Is(Key::Tab)) {
-                    NextTabItem(dlg, (press.mods & kModShift) != 0 ? TabDirection::Backward : TabDirection::Forward);
-                } else if (press.IsReturn()) {
-                    HitItem(dlg, dlg->defaultItem, &itemHit);
-                } else if (press.Is(Key::Escape)) {
-                    /* Escape is taken and does nothing */
-                } else {
-                    FocusKey(dlg, press, &itemHit);
-                }
-            }
-        } else {
-            if (dlg->eventProc != NULL) {
-                event.what = DialogInput::Idle;
-                event.where = DialogMouse(dlg);
-                event.when = TickCount();
-                res = RunFilter(dlg, event, &itemHit);
-                if (res != 0)
-                    dlg->needsUpdate = 1;
-                else
-                    itemHit = 0;
-            }
+            break;
         }
     }
-    *itemHitPtr = itemHit;
+    uint32_t doubleClickTicks = TimerGetTickRate() / 2;
+    if (TimerGetTicks() - gClickTime < doubleClickTicks) {
+        // BUG (all versions): the last click's item and dialog are compared by address, even once freed
+        if (gClickItem == rec && gClickDialog == dlg)
+            doubleClick = true;
+    }
+    gClickTime = TimerGetTicks();
+    gClickItem = rec;
+    gClickDialog = dlg;
+    if (dlg->eventProc != NULL) {
+        DialogEvent event = {};
+        short found = hit;
+
+        event.where = local;
+        event.mods = mods;
+        event.what = DialogInput::Click;
+        handled = FilterEvent(dlg, event, &hit);
+        if (!handled)
+            hit = found;
+    }
+    if (hit != 0 && !handled) {
+        if (!rec->Track(doubleClick))
+            hit = 0;
+        if (hit != 0) {
+            dlg->editItem = rec->itemNo;
+            dlg->needsUpdate = 1;
+        }
+    }
+    return hit;
+}
+
+/* a key: the filter first; a key it left moves the focus (Tab), hits the default item (Return), does nothing
+   (Escape) or goes to the focused item; returns the item hit, or 0 */
+static short KeyStep(DialogPtr dlg, const KeyPress &press)
+{
+    short hit = 0;
+    bool handled = false;
+
+    if (dlg->eventProc != NULL) {
+        DialogEvent event = {};
+
+        event.where = DialogMouse(dlg);
+        event.what = DialogInput::Key;
+        event.press = press;
+        handled = FilterEvent(dlg, event, &hit);
+        if (handled) {
+            if (press.kind == PressKind::Key)
+                KeyboardDropKeyText(press);
+        } else {
+            hit = 0;
+        }
+    }
+    if (!handled && !press.IsModifier()) {
+        if (press.Is(Key::Tab)) {
+            NextTabItem(dlg, (press.mods & kModShift) != 0 ? TabDirection::Backward : TabDirection::Forward);
+        } else if (press.IsReturn()) {
+            HitItem(dlg, dlg->defaultItem, &hit);
+        } else if (press.Is(Key::Escape)) {
+            /* Escape is taken and does nothing */
+        } else {
+            FocusKey(dlg, press, &hit);
+        }
+    }
+    return hit;
+}
+
+/* no input: an idle event for the filter; returns the item hit, or 0 */
+static short IdleStep(DialogPtr dlg)
+{
+    short hit = 0;
+
+    if (dlg->eventProc != NULL) {
+        DialogEvent event = {};
+
+        event.what = DialogInput::Idle;
+        event.where = DialogMouse(dlg);
+        if (!FilterEvent(dlg, event, &hit))
+            hit = 0;
+    }
+    return hit;
+}
+
+/* one pass of a modal dialog: a click, a key or an idle event handled; *itemHit is the item hit, or 0 */
+void ModalDialog(short *itemHit)
+{
+    DialogPtr dlg = gCurDialog;
+    int32_t mods = GetKeyModifiers();
+    KeyPress press;
+    bool gotKey;
+    bool clicked;
+
+    HandleIntroMusic(0);
+    gotKey = TakeKey(&press);
+    clicked = TakeClick();
+    BlinkCaret();
+    if (HoldInputGuard(dlg)) {
+        *itemHit = 0;
+        EndModalStep();
+        return;
+    }
+    // BUG (all versions): a key popped above is lost when a click is taken in its place.
+    if (clicked)
+        *itemHit = ClickStep(dlg, mods);
+    else if (gotKey)
+        *itemHit = KeyStep(dlg, press);
+    else
+        *itemHit = IdleStep(dlg);
     EndModalStep();
 }
 
