@@ -17,20 +17,19 @@
 
 #define kDateCaptionIdx     0x168
 
-#define kMissionInfoTextSize 0xfa
+#define kMissionInfoTextSize 0xfa  /* a mission name goes into the briefing buffer zero-padded to this */
 
 // FUNCTION: EVNOVA 0x00445dc0
 // MAC: _SetupMissionInfoList i386 0x0009de7a ppc 0x000a9a9c
 void SetupMissionInfoList(void)
 {
     MissionList list(missionInfoList);
-    char marker[256];
-    char nameBuf[256];
+    std::string name;
+    std::string row;
     short i;
     short count;
     Rect box;
     Point rowPt;
-    int32_t len;
 
     for (i = 0; i < kMaxActiveMissions; i++)
         activeMissions[i] = -1;
@@ -57,19 +56,14 @@ void SetupMissionInfoList(void)
                 || (currentMissionObjectives[i].flags & kMissionHidden) != 0)
             continue;
 
-        strncpy(marker, "", 3);
-        if (currentMissionObjectives[i].failed != 0)
-            strncpy(marker, "\xa5 ", 4);
+        row = currentMissionObjectives[i].failed != 0 ? "\xa5 " : "";
 
-        strncpy(nameBuf, currentMissions[i].name, kMissionInfoTextSize);
-        PtoCstr((unsigned char *)nameBuf);
-        strncpy(briefingTextPtr, nameBuf, kMissionInfoTextSize);
+        name = FromNameField(currentMissions[i].name);
+        memset(briefingTextPtr, 0, kMissionInfoTextSize);
+        CopyCField(briefingTextPtr, kLongTextSize, name.c_str(), name.size());
         MungeBriefing(0, i);
-        strncpy(nameBuf, briefingTextPtr, kMissionInfoTextSize);
-        nameBuf[kMissionInfoTextSize] = 0;
-        strcat(marker, nameBuf);
-        len = strlen(marker);
-        LSetCell(marker, len, rowPt, missionInfoList);
+        row.append(briefingTextPtr, strnlen(briefingTextPtr, kLongTextSize));
+        LSetCell((void *)row.data(), (int32_t)row.size(), rowPt, missionInfoList);
         rowPt.v++;
     }
 

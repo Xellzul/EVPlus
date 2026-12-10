@@ -222,18 +222,18 @@ void OutfitDetails::AddSpan(uint32_t start, uint32_t end, const RGBColor *color)
 
 void OutfitDetails::Line(const RGBColor *color, const char *format, ...)
 {
-    char line[256];
+    std::string line;
     va_list args;
     uint32_t start;
 
     va_start(args, format);
-    vsnprintf(line, sizeof(line), format, args);
+    line = TextV(format, args);
     va_end(args);
     if (length > 0)
         Append(hasLines ? "\r" : "\r\r", hasLines ? 1 : 2);
     hasLines = true;
     start = length;
-    Append(line, strlen(line));
+    Append(line.c_str(), strlen(line.c_str()));
     AddSpan(start, length, color);
 }
 
@@ -330,27 +330,27 @@ void OutfitDetails::ColorPart(short outfit, uint32_t start, uint32_t end, const 
 }
 
 /* up to kMaxNamesListed outfit names, ", "-separated */
-void NameList(char *out, int size, const short *list, int count, int total)
+std::string NameList(const short *list, int count, int total)
 {
+    std::string out;
     char name[64];
     int i;
 
-    out[0] = 0;
     for (i = 0; i < count; i++) {
         NameOf(outfitSystem[list[i]].name, name, sizeof(name));
         if (i > 0)
-            strncat(out, ", ", size - strlen(out) - 1);
-        strncat(out, name, size - strlen(out) - 1);
+            out += ", ";
+        out += name;
     }
     if (total > count)
-        strncat(out, ", ...", size - strlen(out) - 1);
+        out += ", ...";
+    return out;
 }
 
 /* the launchers this ammunition loads, or the bays this fighter flies from */
 void OutfitDetails::AmmoFor(short weap)
 {
     short list[kMaxNamesListed];
-    char names[256];
     int count;
     int total;
     short w;
@@ -382,8 +382,7 @@ void OutfitDetails::AmmoFor(short weap)
     }
     if (count == 0)
         return;
-    NameList(names, sizeof(names), list, count, total);
-    Line(NULL, bay ? "Fighter for: %s" : "Ammunition for: %s", names);
+    Line(NULL, bay ? "Fighter for: %s" : "Ammunition for: %s", NameList(list, count, total).c_str());
 }
 
 void OutfitDetails::Weapon(short weap)

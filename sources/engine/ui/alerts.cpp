@@ -15,7 +15,7 @@ DialogPtr qtyDialog;
 
 // FUNCTION: EVNOVA 0x004976b0
 // MAC: _EVNoteAlert i386 0x00055710 ppc 0x0005d994
-void EVNoteAlert(const unsigned char *text)
+void EVNoteAlert(const std::string &text)
 {
     Boolean done;
     short itemHit;
@@ -24,16 +24,12 @@ void EVNoteAlert(const unsigned char *text)
     Dialog dialog;
     dialog.Open(3000, NULL, NULL, &alertDialog);
     if (!dialog.IsOpen()) {
-        char message[256];
-
-        memcpy(message, text + 1, text[0]);
-        message[text[0]] = 0;
-        PlatAlert("EV Nova", message);
+        PlatAlert("EV Nova", text.c_str());
         return;
     }
     SetDialogDefaultItem(alertDialog, 1);
     DrawDialog(alertDialog);
-    SetItemText(alertDialog, 3, FromPascal(text));
+    SetItemText(alertDialog, 3, text);
     FlushEvents(everyEvent - diskMask, 0);
     ShowTheCursor();
     do {
@@ -46,7 +42,7 @@ void EVNoteAlert(const unsigned char *text)
 
 // FUNCTION: EVNOVA 0x004977d0
 // MAC: _EVYesNoDialog i386 0x0005558c ppc 0x0005d84c
-Boolean EVYesNoDialog(unsigned char *text)
+Boolean EVYesNoDialog(const std::string &text)
 {
     Boolean done;
     Boolean result;
@@ -58,7 +54,7 @@ Boolean EVYesNoDialog(unsigned char *text)
     if (!dialog.IsOpen())
         return 0;
     SetDialogDefaultItem(alertDialog, 1);
-    SetItemText(alertDialog, 3, FromPascal(text));
+    SetItemText(alertDialog, 3, text);
     FlushEvents(everyEvent - diskMask, 0);
     ShowTheCursor();
     do {
@@ -78,7 +74,7 @@ Boolean EVYesNoDialog(unsigned char *text)
 
 // FUNCTION: EVNOVA 0x00497900
 // MAC: _EVTextInputDialog i386 0x000552a3 ppc 0x0005d610
-Boolean EVTextInputDialog(const unsigned char *prompt, const unsigned char *initial, short maxLen)
+Boolean EVTextInputDialog(const std::string &prompt, const std::string &initial, short maxLen)
 {
     Boolean result;
     Boolean done;
@@ -91,8 +87,8 @@ Boolean EVTextInputDialog(const unsigned char *prompt, const unsigned char *init
     if (!dialog.IsOpen())
         return 0;
     SetDialogDefaultItem(alertDialog, 1);
-    SetItemText(alertDialog, 3, FromPascal(prompt));
-    SetItemText(alertDialog, 5, FromPascal(initial));
+    SetItemText(alertDialog, 3, prompt);
+    SetItemText(alertDialog, 5, initial);
     SelectDialogItemText(alertDialog, 5, 0, 254);
     FlushEvents(everyEvent - diskMask, 0);
     ShowTheCursor();
@@ -113,7 +109,7 @@ Boolean EVTextInputDialog(const unsigned char *prompt, const unsigned char *init
             done = 1;
         }
     } while (done == 0);
-    ToStr255(ItemText(alertDialog, 5), textInputString);
+    textInputString = ItemText(alertDialog, 5);
     dialog.Close();
     return result;
 }

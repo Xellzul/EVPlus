@@ -16,7 +16,7 @@
 #define kStrNoMissions          353
 #define kMissionDlogID         1006
 #define kMissionPictID       0x2139
-#define kShowStringMax        0x0fa
+#define kNameCopy             0x0fa   /* a mission name goes into the briefing buffer zero-padded to this */
 
 #define kItemDone                 7
 #define kItemMap                  6
@@ -60,9 +60,7 @@ void MissionDialog::Run()
         } else {
             msg = TextF("%s %d %s", IndString(kGameStrList, kStrTooManyA).c_str(), (int)kMaxActiveMissions,
                         IndString(kGameStrList, kStrTooManyB).c_str());
-            strncpy(textShowString, msg.c_str(), kShowStringMax);
-            if (msg.size() >= kShowStringMax)
-                textShowString[kShowStringMax] = 0;
+            SetShowText(msg);
             ShowTextDialog(0, 0);
         }
         return;
@@ -316,10 +314,8 @@ void SetupMissionList(void)
     MissionList list(missionList);
     short i;
     short count;
-    int32_t len;
     Rect box3;
     Rect box;
-    Str255 buf;
     Point rowPt;
 
     selMissionListItem = 0;
@@ -344,18 +340,13 @@ void SetupMissionList(void)
        a click on a row of an empty slot would read missionName[-1] */
     rowPt.h = 0;
     for (rowPt.v = 0; rowPt.v < count; rowPt.v++) {
+        std::string row;
         if (dockedPortMissions[0][rowPt.v] != -1) {
-            strncpy((char *)buf, (char *)missionName[dockedPortMissions[0][rowPt.v]], 0xfa);
-            PtoCstr(buf);
-            strncpy(briefingTextPtr, (char *)buf, 0xfa);
+            strncpy(briefingTextPtr, FromNameField(missionName[dockedPortMissions[0][rowPt.v]]).c_str(), kNameCopy);
             MungeBriefing(1, dockedPortMissions[0][rowPt.v]);
-            strncpy((char *)buf, briefingTextPtr, 0xfa);
-            buf[0xfa] = 0;
-        } else {
-            strncpy((char *)buf, "", 3);
+            row.assign(briefingTextPtr, strnlen(briefingTextPtr, kLongTextSize));
         }
-        len = strlen((char *)buf);
-        LSetCell(buf, len, rowPt, missionList);
+        LSetCell((void *)row.data(), (int32_t)row.size(), rowPt, missionList);
     }
 
     list.SelectFirst();
@@ -367,17 +358,17 @@ void SetupMissionList(void)
 /* The mac's TruncString(width, title, smTruncEnd) for the mission title: cut the end and add an
    ellipsis until it fits in the style. Done after MungeBriefing, so expanded tags fit too (the mac truncated
    before expanding them). */
-static void TruncateTextToWidth(UI::Painter &p, char *text, short width, UI::Style style)
+static void TruncateTextToWidth(UI::Painter &p, std::string &text, short width, UI::Style style)
 {
-    short len;
+    int len;
 
-    len = strlen(text);
-    if (p.DrawnWidth(text, len, style) <= width)
+    len = (int)text.size();
+    if (p.DrawnWidth(text.data(), len, style) <= width)
         return;
-    while (len > 0 && p.DrawnWidth(text, len, style) + p.DrawnWidth("\xc9", 1, style) > width)
+    while (len > 0 && p.DrawnWidth(text.data(), len, style) + p.DrawnWidth("\xc9", 1, style) > width)
         len--;
-    text[len] = '\xc9';
-    text[len + 1] = 0;
+    text.resize(len);
+    text += '\xc9';
 }
 
 // FUNCTION: EVNOVA 0x00441620
@@ -385,7 +376,7 @@ static void TruncateTextToWidth(UI::Painter &p, char *text, short width, UI::Sty
 void MissionDialogUpdate(void)
 {
     char savedBriefing[kLongTextSize];
-    char text[256];
+    std::string title;
     Rect box;
 
     UI::Painter p(UI::Surface::Load());
@@ -398,16 +389,13 @@ void MissionDialogUpdate(void)
     box = ItemBox(missionDialog, 5);
     short which = selMissionListItem != -1 ? dockedPortMissions[missionsOutside][selMissionListItem] : -1;
     if (which != -1) {
-        strncpy((char *)text, (char *)missionName[which], 0xfa);
-        PtoCstr((unsigned char *)text);
         CopyBriefingText(savedBriefing, briefingTextPtr);
-        strncpy(briefingTextPtr, (char *)text, 0xfa);
+        strncpy(briefingTextPtr, FromNameField(missionName[which]).c_str(), kNameCopy);
         MungeBriefing(1, which);
-        strncpy((char *)text, briefingTextPtr, 0xfa);
-        text[0xfa] = 0;
+        title.assign(briefingTextPtr, strnlen(briefingTextPtr, kLongTextSize));
         CopyBriefingText(briefingTextPtr, savedBriefing);
-        TruncateTextToWidth(p, text, box.right - box.left - 1, UI::Style::Title);
-        p.Text(box.left, box.top + kTitleSize, text, { UI::Style::Title, UI::kWhite });
+        TruncateTextToWidth(p, title, box.right - box.left - 1, UI::Style::Title);
+        p.Text(box.left, box.top + kTitleSize, title, { UI::Style::Title, UI::kWhite });
     } else {
         p.Fill(box, UI::kBlack);
     }

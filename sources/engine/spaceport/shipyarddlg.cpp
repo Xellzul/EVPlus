@@ -29,7 +29,7 @@ PicHandle bigShipPic;
 PicHandle shipyardBackgroundPic;
 PicHandle shipDescBackgroundPic;
 Boolean shipyardEgg;
-unsigned char textInputString[256];
+std::string textInputString;
 
 #define kShipDescBase 13000    /* desc ID of ship 0's shipyard blurb */
 #define kHireDescBase 14000     /* ...and of its hire-an-escort blurb */
@@ -133,9 +133,8 @@ void ShipyardDialog::Run()
 void ShipyardDialog::Hit(short item)
 {
     std::string text;
-    unsigned char prompt[256];
+    std::string prompt;
     int hireCost;
-    unsigned char defaultName[256];
     short i;
     short outf;
     int32_t tradeIn;
@@ -152,14 +151,12 @@ void ShipyardDialog::Hit(short item)
                 if (shipBuyMode == 0) {
 
                     RedrawDialog(shipyardDialog);
-                    ToPascal(TextF("%s %.199s: ", IndString(kGameStrList, 0x78).c_str(), shipyardLongNames[n].c_str()),
-                             prompt);
+                    prompt = IndString(kGameStrList, 0x78) + " " + shipyardLongNames[n] + ": ";
                     text = FromNameField(shipClass[n].name);
                     text += " ";
                     for (weap = 0; weap <= 2; weap++)
                         text += NumText(Rand(9) + 1);
-                    ToPascal(text, defaultName);
-                    confirmed = EVTextInputDialog(prompt, defaultName, 0x40);
+                    confirmed = EVTextInputDialog(prompt, text, 0x40);
                     RedrawDialog(shipyardDialog);
                     if (confirmed != 0) {
                         didBuyShip = 1;
@@ -183,7 +180,7 @@ void ShipyardDialog::Hit(short item)
                             shipClass[n].techLevel,
                             stellarData[shipData->targetStellar].techLevel);
                         shipData->credits -= cost;
-                        pstrcpy(shipName, textInputString);
+                        ToPascal(textInputString, shipName);
                         CullNameString(shipName);
                         for (weap = 1; weap < kMaxShips; weap++) {
                             if (shipData[weap].active != 0 &&

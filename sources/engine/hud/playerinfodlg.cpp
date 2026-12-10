@@ -217,8 +217,6 @@ void PlayerInfoDialog::Run()
 
 void PlayerInfoDialog::Hit(short item)
 {
-    unsigned char buf[256];
-
     if (item == 1)
         done = 1;
     if (item >= 2 && item <= 5) {
@@ -227,8 +225,7 @@ void PlayerInfoDialog::Hit(short item)
     }
     if (item == 7 && selPlayerInfoMode == 2) {
         if (PlayerHasJettisonableCargo()) {
-            GetIndString(buf, kGameStrList, kRetireQuestionIdx);
-            if (EVYesNoDialog(buf)) {
+            if (EVYesNoDialog(IndStringRaw(kGameStrList, kRetireQuestionIdx))) {
                 JettisonCargo(1);
                 done = 1;
             }

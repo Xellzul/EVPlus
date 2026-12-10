@@ -89,21 +89,32 @@ std::string UpToNul(const std::string &text, size_t maxLen)
     return text.substr(0, len);
 }
 
-std::string TextF(const char *fmt, ...)
+std::string TextV(const char *fmt, va_list args)
 {
     std::string text;
-    va_list args;
     va_list count;
+    va_list print;
     int len;
 
-    va_start(args, fmt);
     va_copy(count, args);
     len = vsnprintf(NULL, 0, fmt, count);
     va_end(count);
     if (len > 0) {
         text.resize((size_t)len);
-        vsnprintf(&text[0], (size_t)len + 1, fmt, args);
+        va_copy(print, args);
+        vsnprintf(&text[0], (size_t)len + 1, fmt, print);
+        va_end(print);
     }
+    return text;
+}
+
+std::string TextF(const char *fmt, ...)
+{
+    std::string text;
+    va_list args;
+
+    va_start(args, fmt);
+    text = TextV(fmt, args);
     va_end(args);
     return text;
 }

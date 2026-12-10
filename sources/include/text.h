@@ -3,6 +3,7 @@
    game's own bytes: Mac Roman from the data, typed text as it was typed. */
 #pragma once
 
+#include <stdarg.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <string>
@@ -38,6 +39,8 @@ std::string FromPascalToNul(const unsigned char *p);
 std::string UpToNul(const std::string &text, size_t maxLen = std::string::npos);
 /* printf into a std::string; game or plug-in text goes in only as a %s argument, never as fmt */
 std::string TextF(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+/* TextF with a va_list; the same rule for fmt */
+std::string TextV(const char *fmt, va_list args) __attribute__((format(printf, 1, 0)));
 
 /* a string literal as a Pascal string (length byte, the bytes, a NUL) for the calls that take one:
    PascalLiteral("abc").text, valid to the end of the full expression */

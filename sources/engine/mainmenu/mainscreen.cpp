@@ -32,6 +32,7 @@
 #include "game.h"
 #include "uiscale.h"
 #include "screen.h"
+#include "text.h"
 
 #define kStrListMainScreen   0x8c
 #define kStrNewPilotConfirm     8
@@ -52,7 +53,6 @@ uint32_t LastTick;                   /* 0x008700f0 */
 // MAC: _DoMainScreen i386 0x0001af02 ppc 0x0001ee70
 void DoMainScreen(void)
 {
-    Str255 confirm;
     Point where;
     short delay;
     KeyPress press;
@@ -172,8 +172,7 @@ void DoMainScreen(void)
             closeRequested = 0;
             if (screenFaded == 0) {
                 ShowTheCursor();
-                GetIndString(confirm, kStrListMainScreen, kStrQuitConfirm);
-                if (EVYesNoDialog(confirm))
+                if (EVYesNoDialog(IndStringRaw(kStrListMainScreen, kStrQuitConfirm)))
                     gQuit = 1;
             }
         }
@@ -189,14 +188,12 @@ void MainScreenChoice(short which)
 {
     Boolean confirmed;
     Boolean missingResource;
-    unsigned char msg[256];
     short i;
     short j;
 
     if (which == kMainScreenNew) {
         if (gameInProgress) {
-            GetIndString(msg, kStrListMainScreen, kStrNewPilotConfirm);
-            confirmed = EVYesNoDialog(msg);
+            confirmed = EVYesNoDialog(IndStringRaw(kStrListMainScreen, kStrNewPilotConfirm));
             MainScreenAnimDraw();
             MainScreenUpdate(1);
         } else {
@@ -216,8 +213,7 @@ void MainScreenChoice(short which)
                 crashlog("showing missing resource warning");
                 MainScreenAnimDraw();
                 MainScreenUpdate(1);
-                GetIndString(msg, kStrListMainScreen, kStrMissingResource);
-                EVNoteAlert(msg);
+                EVNoteAlert(IndStringRaw(kStrListMainScreen, kStrMissingResource));
             }
             crashlog("preparing universe");
             gameInProgress = 1;

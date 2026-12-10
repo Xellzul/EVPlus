@@ -82,7 +82,7 @@ short lastEscortCount;
    expression and Alt+0 executes a set expression. Returns QuickKeyCheck(scanCode). */
 static unsigned char CheckDebugKeys(ScanCode scanCode)
 {
-    unsigned char len;
+    std::string expr;
 
     if (!cheatsActive && (QuickKeyCheck(kScanLAlt) || QuickKeyCheck(kScanRAlt))
             && QuickKeyCheck(kScanHome)) {
@@ -90,21 +90,19 @@ static unsigned char CheckDebugKeys(ScanCode scanCode)
         cheatsActive = 1;
     } else if (cheatsActive && (QuickKeyCheck(kScanLAlt) || QuickKeyCheck(kScanRAlt))) {
         if (QuickKeyCheck(kScanNCBTest)) {
-            if (EVTextInputDialog(PascalLiteral("Evaluate NCB Test Expression:").text, PascalLiteral("").text,
-                                  kNCBExpressionMax)
-                    && (len = textInputString[0]) != 0) {
-                textInputString[len + 1] = '\0';
-                if (EvalMissionBitTestString((char *)textInputString + 1))
-                    EVNoteAlert(PascalLiteral("True").text);
+            if (EVTextInputDialog("Evaluate NCB Test Expression:", "", kNCBExpressionMax)
+                    && !textInputString.empty()) {
+                expr = textInputString;
+                if (EvalMissionBitTestString(&expr[0]))
+                    EVNoteAlert("True");
                 else
-                    EVNoteAlert(PascalLiteral("False").text);
+                    EVNoteAlert("False");
             }
         } else if (QuickKeyCheck(kScanNCBSet)) {
-            if (EVTextInputDialog(PascalLiteral("Execute NCB Set Expression:").text, PascalLiteral("").text,
-                                  kNCBExpressionMax)
-                    && (len = textInputString[0]) != 0) {
-                textInputString[len + 1] = '\0';
-                EvalMissionBitSetString((char *)textInputString + 1);
+            if (EVTextInputDialog("Execute NCB Set Expression:", "", kNCBExpressionMax)
+                    && !textInputString.empty()) {
+                expr = textInputString;
+                EvalMissionBitSetString(&expr[0]);
             }
         }
     }

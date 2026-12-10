@@ -67,14 +67,12 @@ void InitDataFiles(void)
 // MAC: _OpenDataFiles i386 0x00076a76 ppc 0x0007f85c
 void OpenDataFiles(void)
 {
-    unsigned char str[kPrefStringMax];
     Handle h;
     short count;
 
     if (!PlatMakeFolder(paths.pilots.c_str())) {
         FadeScreenIn();
-        GetIndString(str, kAlertStrList, 0x1d);
-        EVNoteAlert(str);
+        EVNoteAlert(IndStringRaw(kAlertStrList, 0x1d));
         ExitToShell();
     }
 
@@ -84,8 +82,7 @@ void OpenDataFiles(void)
 
     if (OpenEVPlugins(paths.data.c_str(), ".rez", NULL) != 0) {
         FadeScreenIn();
-        GetIndString(str, kAlertStrList, 0x1e);
-        EVNoteAlert(str);
+        EVNoteAlert(IndStringRaw(kAlertStrList, 0x1e));
         ExitToShell();
     }
 
@@ -99,8 +96,7 @@ void OpenDataFiles(void)
             PlatMakeFolder(paths.plugins.c_str());
             if (OpenEVPlugins(paths.plugins.c_str(), ".rez", NULL) != 0) {
                 FadeScreenIn();
-                GetIndString(str, kAlertStrList, 0x1f);
-                EVNoteAlert(str);
+                EVNoteAlert(IndStringRaw(kAlertStrList, 0x1f));
                 ExitToShell();
             }
         }
@@ -2701,7 +2697,6 @@ short WritePilotData(short stellar)
 Boolean OpenPilotFile(char *missingResource)
 {
     char path[kPlatPathMax];
-    unsigned char text[256];
     int32_t result;
     int gotFile;
 
@@ -2736,8 +2731,7 @@ Boolean OpenPilotFile(char *missingResource)
             return 1;
         }
         if (result == -0x2a) {
-            GetIndString(text, kAlertStrList, 0x22);
-            EVNoteAlert(text);
+            EVNoteAlert(IndStringRaw(kAlertStrList, 0x22));
         } else if (result == -0x2e) {
             *missingResource = 1;
             return 1;

@@ -356,8 +356,8 @@ void DoNewPilot(void)
     uint32_t resType;
     Boolean wantStrictPlay;
     Str255 newShipName;
-    Str255 charName;
-    Str255 prompt;
+    std::string charName;
+    std::string prompt;
     char **h;
     unsigned char *shipNameP;
     short i;
@@ -382,8 +382,7 @@ void DoNewPilot(void)
     if (DoesPilotExist(PilotFilePath(newPlayerName[0]).c_str())) {
         MainScreenAnimDraw();
         MainScreenUpdate(1);
-        GetIndString(prompt, kAlertStrList, 9);
-        ok = EVYesNoDialog(prompt);
+        ok = EVYesNoDialog(IndStringRaw(kAlertStrList, 9));
         if (!ok)
             return;
         MainScreenAnimDraw();
@@ -397,8 +396,8 @@ void DoNewPilot(void)
         }
     }
     i = GetCharResourceShipType(newPilotPopupChoice[0]);
-    ToPascal(IndString(kGameStrList, 121) + " " + TableEntry(shipyardLongNames, i) + ": ", prompt);
-    GetIndString(charName, kNewNameStrList, Rand(3) + 7);
+    prompt = IndString(kGameStrList, 121) + " " + TableEntry(shipyardLongNames, i) + ": ";
+    charName = IndStringRaw(kNewNameStrList, Rand(3) + 7);
     ok = EVTextInputDialog(prompt, charName, 64);
     if (!ok)
         return;
@@ -463,7 +462,7 @@ void DoNewPilot(void)
     mapScroll.v = systemData[shipData->curSystem].pos.v;
     missionSoundID = -1;
     killShots = killBoxes = killExplods = killSmoke = 1;
-    pstrcpy(newShipName, textInputString);
+    ToPascal(textInputString, newShipName);
     CullNameString(newShipName);
     pstrcpy(shipName, newShipName);
     pstrcpy(playerName, newPlayerName[0]);

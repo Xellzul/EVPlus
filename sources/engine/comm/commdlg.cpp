@@ -51,9 +51,9 @@ PicHandle commBackgroundPic;
 PicHandle haggleBackgroundPic;
 PicHandle plunderBackgroundPic;
 ShipObj *commShip;
-unsigned char commResponseString[256];
-unsigned char adviceString[256];
-unsigned char stellarTypeStr[256];
+static std::string commResponseString;
+static std::string adviceString;
+static std::string stellarTypeStr;
 std::string shipClassStr;
 std::string shipGovtStr;
 short commDialogMode;
@@ -64,6 +64,19 @@ short commDialogMode;
 /* the fields this dialog reads of the 0x8e6-byte mission record */
 
 /* the fields this dialog reads of the 0x120-byte rank record */
+
+/* plug-in STR id loaded over text: a resource shorter than its length byte keeps text's later bytes */
+static Boolean LoadPluginStringOver(short id, std::string &text)
+{
+    Str255 work;
+
+    memset(work, 0, sizeof work);
+    ToPascal(text, work);
+    if (!LoadPluginString(id, (void *)work))
+        return 0;
+    text = FromPascal(work);
+    return 1;
+}
 
 namespace {
 
@@ -89,7 +102,6 @@ private:
 void CommDialog::Run(short shipIndex)
 {
     short i;
-    unsigned char buf[256];
     short n;
     short r;
 
@@ -187,12 +199,7 @@ void CommDialog::Run(short shipIndex)
                 LoadResponse(2);
             else if (n == kMissionGoalEscort) {
                 LoadResponse(8);
-                PtoCstr(commResponseString);
-                pstrcpy(buf, shipName);
-                PtoCstr(buf);
-                strcat((char *)commResponseString, (char *)buf);
-                strcat((char *)commResponseString, ".");
-                CtoPstr((char *)commResponseString);
+                commResponseString = UpToNul(commResponseString) + FromNameField(shipName) + ".";
             }
             if (currentMissions[commShip->specialMission].shipBehav == kMissionModeAttackPlayer)
                 LoadResponse(2);
@@ -427,7 +434,7 @@ void CommDialog::Hit(short item)
         else if (ExtendedIsThreatToPlayer(commShip))
             LoadResponse(0xd);
         else if (AIDoesShipLikePlayer(commShip))
-            strncpy((char *)commResponseString, (char *)adviceString, 254);
+            commResponseString = UpToNul(adviceString);
         else
             LoadResponse(0xd);
     }
@@ -514,7 +521,6 @@ short DoShipCommPayment(void)
 // MAC: _CommDialogUpdate i386 0x000903f5 ppc 0x0009c014
 void CommDialogUpdate(void)
 {
-    unsigned char text[256];
     Rect box;
     Rect textBox;
     const UI::TextSpec grey = { UI::Style::Small, rgbMedGrey };
@@ -548,13 +554,11 @@ void CommDialogUpdate(void)
                { UI::Style::Small, brightGreen });
     }
     box = ItemBox(commDialog, 10);
-    pstrcpy(text, commResponseString);
-    PtoCstr(text);
     InsetRect(&box, 1, 1);
     p.Fill(box, UI::kBlack);
     textBox = box;
     InsetRect(&textBox, 4, 2);
-    strcpy(briefingTextPtr, (char *)text);
+    CopyCField(briefingTextPtr, kLongTextSize, commResponseString.c_str(), commResponseString.size());
     MungeBriefing(0, -1);
     p.TextBox(textBox, briefingTextPtr, strlen(briefingTextPtr), white, UI::kBlack);
     LoadPageToDialog(commDialog);
@@ -593,8 +597,6 @@ private:
 
 void PlanetCommDialog::Run()
 {
-    unsigned char text[256];
-    unsigned char pname[256];
     short n;
 
     if (screenFaded)
@@ -624,8 +626,8 @@ void PlanetCommDialog::Run()
     if (initialHaggleVal < 1000)
         initialHaggleVal = 1000;
     hasDemandedTribute = 0;
-    if (!LoadPluginString(stellarData[shipData->targetStellar].type + 7000, stellarTypeStr))
-        GetIndString(stellarTypeStr, kGovtNameList, stellarData[shipData->targetStellar].type + 1);
+    if (!LoadPluginStringOver(stellarData[shipData->targetStellar].type + 7000, stellarTypeStr))
+        stellarTypeStr = IndStringRaw(kGovtNameList, stellarData[shipData->targetStellar].type + 1);
     PlaySound(beepSnd[4], 1, gSoundVolume, gSoundVolume);
     ShowTheCursor();
     Picture backdrop(commBackgroundPic);
@@ -661,14 +663,7 @@ void PlanetCommDialog::Run()
         LoadResponse(1);
     else if (!hatesPlayer || stellarData[shipData->targetStellar].dominated != 0) {
         LoadStellarResponse(0);
-        strncpy((char *)text, (char *)commResponseString, 254);
-        PtoCstr(text);
-        pstrcpy(pname, stellarData[shipData->targetStellar].name);
-        PtoCstr(pname);
-        strcat((char *)text, (char *)pname);
-        strcat((char *)text, ".");
-        CtoPstr((char *)text);
-        strncpy((char *)commResponseString, (char *)text, 254);
+        commResponseString = UpToNul(commResponseString) + SpobName(shipData->targetStellar) + ".";
     } else
         LoadResponse(2);
     commDialogMode = 1;
@@ -760,9 +755,9 @@ void PlanetCommDialog::Hit(short item)
             if ((stellarData[shipData->targetStellar].flags2 & kSpobAlwaysDominated) == 0) {
                 if (stellarData[shipData->targetStellar].dominated != 0) {
                     if ((stellarData[shipData->targetStellar].flags & kSpobIsStation) != 0)
-                        GetIndString(commResponseString, kTributeList, 0x25);
+                        commResponseString = IndStringRaw(kTributeList, 0x25);
                     else
-                        GetIndString(commResponseString, kTributeList, 0x24);
+                        commResponseString = IndStringRaw(kTributeList, 0x24);
                     dockPermission = 0;
                     dockTarget = -1;
                     stellarData[shipData->targetStellar].dominated = 0;
@@ -829,9 +824,9 @@ void PlanetCommDialog::Hit(short item)
                             SlapWithPenalty(shipData->curSystem,
                                          stellarData[shipData->targetStellar].govt, 3, -1);
                         if ((stellarData[shipData->targetStellar].flags & kSpobIsStation) != 0)
-                            GetIndString(commResponseString, kTributeList, 0x1b);
+                            commResponseString = IndStringRaw(kTributeList, 0x1b);
                         else
-                            GetIndString(commResponseString, kTributeList, 0x1a);
+                            commResponseString = IndStringRaw(kTributeList, 0x1a);
                         dockPermission = 0;
                         dockTarget = -1;
                         ((char *)personData)[0x1e46f8] = 1;
@@ -910,7 +905,6 @@ void DoPlanetCommDialog(short stellar)
 // MAC: _PlanetCommDialogUpdate i386 0x00090a98 ppc 0x0009c618
 void PlanetCommDialogUpdate(void)
 {
-    unsigned char text[256];
     Rect box;
     Rect textBox;
     RGBColor rgbGold;
@@ -929,13 +923,11 @@ void PlanetCommDialogUpdate(void)
         p.Picture(commBackgroundPic, DialogPortBox(commDialog));
     PlanetCommButtons().Draw(p, -1);
     box = ItemBox(commDialog, 4);
-    pstrcpy(text, commResponseString);
-    PtoCstr(text);
     InsetRect(&box, 1, 1);
     p.Fill(box, UI::kBlack);
     textBox = box;
     InsetRect(&textBox, 4, 2);
-    p.TextBox(textBox, text, strlen((char *)text), white, UI::kBlack);
+    p.TextBox(textBox, UpToNul(commResponseString), white, UI::kBlack);
     box = ItemBox(commDialog, 5);
     for (i = 0; i < kStellarSprites; i++) {
         if (stellarSprite[i]->isVisible != 0 &&
@@ -960,7 +952,7 @@ void PlanetCommDialogUpdate(void)
     }
     box = ItemBox(commDialog, 6);
     p.Text(box.left, (box.top + 12), FromPascal(stellarData[shipData->targetStellar].name), white);
-    p.Text(box.left, (box.top + 0x1a), FromPascal(stellarTypeStr), grey);
+    p.Text(box.left, (box.top + 0x1a), stellarTypeStr, grey);
     if (stellarData[shipData->targetStellar].flags & kSpobUninhabited) {
         p.Text(box.left, (box.top + 0x2a), IndStringRaw(kGameStrList, 0xc4), grey);
         p.Text("  ", grey);
@@ -1025,8 +1017,8 @@ void PlanetCommDialogUpdate(void)
 // MAC: _LoadAdvice i386 0x0009133c ppc 0x0009ce20
 void LoadAdvice(void)
 {
-    unsigned char text[256];
     std::string advice;
+    std::string entry;
     short cargo;
     short which;
     short i;
@@ -1036,7 +1028,7 @@ void LoadAdvice(void)
     short d;
     Handle h;
 
-    GetIndString(adviceString, kGameStrList, kAdviceNone);
+    adviceString = IndStringRaw(kGameStrList, kAdviceNone);
     which = -1;
     if (commShip->dude != -1
         && (dudeData[commShip->dude].adviceFlags & kDudeInfoAny) != 0) {
@@ -1090,12 +1082,10 @@ void LoadAdvice(void)
                 advice = TextF("%s %s %s %s.", SpobName(i).c_str(), IndString(kGameStrList, kAdviceWants).c_str(),
                                IndString(kGameStrList, demand == kDemandLow ? kAdviceCheap : kAdviceDear).c_str(),
                                UpToNul(lcCargoName[cargo]).c_str());
-                if (advice.size() > 254)
-                    advice.resize(254);
-                ToPascal(advice, adviceString);
+                adviceString = advice;
             }
         } else {
-            GetIndString(adviceString, kGameStrList, kAdviceNone);
+            adviceString = IndStringRaw(kGameStrList, kAdviceNone);
         }
     }
 
@@ -1128,11 +1118,9 @@ void LoadAdvice(void)
                                IndString(kGameStrList, Rand(kAdviceVariants) + kAdviceSoon).c_str(),
                                IndString(kGameStrList, disasterData[i].amount < 0 ? kAdviceRising
                                                                                   : kAdviceFalling).c_str());
-                if (advice.size() > 254)
-                    advice.resize(254);
-                ToPascal(advice, adviceString);
+                adviceString = advice;
             } else {
-                GetIndString(adviceString, kGameStrList, kAdviceNone);
+                adviceString = IndStringRaw(kGameStrList, kAdviceNone);
             }
         }
     }
@@ -1147,50 +1135,47 @@ void LoadAdvice(void)
             ReleaseResource(h);
         }
         if (strCount > 0) {
-            GetIndString(text,
-                         (dudeData[commShip->dude].adviceFlags & kDudeStringMask)
-                             + kDudeStrings,
-                         Rand((adviceRandom % strCount + 1)) + 1);
-            if (text[0] != 0) {
-                pstrcpy((unsigned char *)parseBuffer, text);
-                PtoCstr((unsigned char *)parseBuffer);
+            entry = IndStringRaw((dudeData[commShip->dude].adviceFlags & kDudeStringMask) + kDudeStrings,
+                                 Rand((adviceRandom % strCount + 1)) + 1);
+            if (!entry.empty()) {
+                /* the entry's bytes, then two NULs (one when it fills 255) */
+                memcpy(parseBuffer, entry.data(), entry.size());
+                parseBuffer[entry.size()] = 0;
+                if (entry.size() < 255)
+                    parseBuffer[entry.size() + 1] = 0;
                 ParseTextDescription();
-                strcpy((char *)adviceString, parseBuffer);
-                CtoPstr((char *)adviceString);
+                adviceString.assign(parseBuffer, strnlen(parseBuffer, kLongTextSize));
             } else {
-                GetIndString(adviceString, kGameStrList, kAdviceNone);
+                adviceString = IndStringRaw(kGameStrList, kAdviceNone);
             }
         }
     }
 
     if (which == 3) {
         if (AIIsTrader(commShip->aiType)) {
-            if (!LoadPluginString((commShip->govt * kGovtStride
-                                          + kGovtPluginLow + responseRandom),
-                                  (char *)adviceString))
-                GetIndString(adviceString, kGovtStrings + commShip->govt,
-                             responseRandom + kGovtAdviceLow);
+            if (!LoadPluginStringOver((commShip->govt * kGovtStride
+                                              + kGovtPluginLow + responseRandom),
+                                      adviceString))
+                adviceString = IndStringRaw(kGovtStrings + commShip->govt, responseRandom + kGovtAdviceLow);
         } else {
-            if (!LoadPluginString((commShip->govt * kGovtStride
-                                          + kGovtPluginHigh + responseRandom),
-                                  (char *)adviceString))
-                GetIndString(adviceString, kGovtStrings + commShip->govt,
-                             responseRandom + kGovtAdviceHigh);
+            if (!LoadPluginStringOver((commShip->govt * kGovtStride
+                                              + kGovtPluginHigh + responseRandom),
+                                      adviceString))
+                adviceString = IndStringRaw(kGovtStrings + commShip->govt, responseRandom + kGovtAdviceHigh);
         }
     }
 
-    if (adviceString[0] == '*' || adviceString[1] == '*'
-        || strlen((char *)adviceString) <= 2)
-        GetIndString(adviceString, kResponseStrings,
-                     responseRandom + kResponseAdvice);
+    /* marked with '*', or too short: empty, or a NUL as its first or second character */
+    if (adviceString.empty() || adviceString[0] == '*' || adviceString[0] == '\0'
+        || (adviceString.size() >= 2 && adviceString[1] == '\0'))
+        adviceString = IndStringRaw(kResponseStrings, responseRandom + kResponseAdvice);
 
     if (commShip->persType != -1
         && personData[commShip->persType].commQuote >= 1
-        && !LoadPluginString((personData[commShip->persType].commQuote
-                                     + kPersPlugin),
-                             (char *)adviceString))
-        GetIndString(adviceString, kPersStrings,
-                     personData[commShip->persType].commQuote);
+        && !LoadPluginStringOver((personData[commShip->persType].commQuote
+                                         + kPersPlugin),
+                                 adviceString))
+        adviceString = IndStringRaw(kPersStrings, personData[commShip->persType].commQuote);
 }
 
 
@@ -1372,19 +1357,16 @@ void HaggleDialogUpdate(void)
 void LoadResponse(short which)
 {
     if (which <= kHaggleSplit)
-        GetIndString(commResponseString, kResponseStrings,
-                     which * kHaggleStride + responseRandom + 1);
+        commResponseString = IndStringRaw(kResponseStrings, which * kHaggleStride + responseRandom + 1);
     else
-        GetIndString(commResponseString, kHaggleGreetHigh,
-                     which * kHaggleStride + responseRandom + kHaggleHighBias);
+        commResponseString = IndStringRaw(kHaggleGreetHigh, which * kHaggleStride + responseRandom + kHaggleHighBias);
 }
 
 // FUNCTION: EVNOVA 0x00482910
 // MAC: _LoadStellarResponse i386 0x00090a65 ppc 0x0009c5ec
 void LoadStellarResponse(short which)
 {
-    GetIndString(commResponseString, kTributeList,
-                 which * kHaggleStride + responseRandom + 1);
+    commResponseString = IndStringRaw(kTributeList, which * kHaggleStride + responseRandom + 1);
 }
 
 /*
@@ -1511,8 +1493,7 @@ void PlunderDialog::Hit(short item)
     CaptureUse use;
     Boolean ok2;
     std::string text;
-    unsigned char prompt[256];
-    unsigned char tmp[256];
+    std::string initial;
 
     if (item == 1) {
         risk = -1;
@@ -1677,17 +1658,15 @@ void PlunderDialog::Hit(short item)
                         use = CaptureUse::Escort;
                     if (use == CaptureUse::Flagship) {
                         done = 1;
-                        GetIndString(prompt, kGameStrList, 0x77);
-                        pstrcpy(tmp, shipClass[shipData[shipData->targetShip].type].name);
-                        tmp[0]++;
-                        tmp[tmp[0]++] = ' ';
-                        tmp[tmp[0]++] = Rand(9) + '1';
-                        tmp[tmp[0]++] = Rand(9) + '1';
-                        tmp[tmp[0]++] = Rand(9) + '1';
-                        tmp[tmp[0]] = 0;
-                        ok2 = EVTextInputDialog(prompt, tmp, 0x40);
+                        type = shipData[shipData->targetShip].type;
+                        initial = FromPascal(shipClass[type].name, sizeof shipClass[type].name);
+                        initial += ' ';
+                        initial += (char)(Rand(9) + '1');
+                        initial += (char)(Rand(9) + '1');
+                        initial += (char)(Rand(9) + '1');
+                        ok2 = EVTextInputDialog(IndStringRaw(kGameStrList, 0x77), initial, 0x40);
                         if (ok2 != 0) {
-                            pstrcpy(shipName, textInputString);
+                            ToPascal(textInputString, shipName);
                             DoShipCapture(&shipData[shipData->targetShip], 0);
                             LoadIntfResource();
                         } else {

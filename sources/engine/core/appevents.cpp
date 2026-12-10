@@ -8,6 +8,7 @@
 #include "sound.h"
 #include "screen.h"
 #include "viewdraw.h"
+#include "text.h"
 
 // FUNCTION: EVNOVA 0x00497500
 // MAC: _IterateInGameEventLoop i386 0x00056859 ppc 0x0005ebe0
@@ -15,7 +16,6 @@ void IterateInGameEventLoop(short tickCount)
 {
     Boolean exitLoop;
     short i;
-    Str255 str;
 
     exitLoop = 0;
     i = 0;
@@ -42,8 +42,7 @@ void IterateInGameEventLoop(short tickCount)
             closeRequested = 0;
             if (!screenFaded) {
                 ShowTheCursor();
-                GetIndString(str, kAlertStrList, 10);
-                if (EVYesNoDialog(str))
+                if (EVYesNoDialog(IndStringRaw(kAlertStrList, 10)))
                     gQuit = 1;
             }
         }
