@@ -257,7 +257,6 @@ Boolean KeyDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemHi
     short h;
     int i;
     ScanCode code;
-    short sel;
 
     if (ev.what == DialogInput::Click) {
         v = ev.where.v;
@@ -280,10 +279,8 @@ Boolean KeyDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemHi
     code = BindableKey(ev.press, keyDialogSel == kSpeedUpRow);
     if (code != kScanNone && keyDialogSel != -1) {
         newKeyPrefs[keyDialogSel] = code;
-        sel = keyDialogSel;
         keyDialogSel = (keyDialogSel + 1) % kBindingCount;
-        InvalDialogItem(keyDialog, sel + kFirstBindingItem);
-        InvalDialogItem(keyDialog, keyDialogSel + kFirstBindingItem);
+        RedrawDialog(keyDialog);
         while (KeyCheck(code))
             BusyIdle();
         return 1;

@@ -1238,15 +1238,7 @@ Boolean OutfitDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *ite
                         dockedPortItems[selOutfitListItem + outfitScroll];
                 }
                 if (selOutfitListItem != oldPos) {
-                    InvalDialogItem(outfitDialog, 1);
-                    InvalDialogItem(outfitDialog, 4);
-                    InvalDialogItem(outfitDialog, 7);
-                    InvalDialogItem(outfitDialog, 5);
-                    InvalDialogItem(outfitDialog, 6);
-                    InvalDialogItem(outfitDialog, 8);
-                    InvalDialogItem(outfitDialog, 9);
-                    InvalDialogItem(outfitDialog, 10);
-                    InvalDialogItem(outfitDialog, 11);
+                    RedrawDialog(outfitDialog);
                     if (selOutfitItem != -1) {
                         canBuy = CanBuyOutfitItem(selOutfitItem);
                         if (shipSystems[selOutfitItem] > 0) {
@@ -1343,7 +1335,6 @@ void OutfitDialogUpdate(void)
     if (outfitBackgroundPic != NULL)
         load.Picture(outfitBackgroundPic, *GetDialogPortRect(outfitDialog));
     skipped = 0;
-    GetDialogItem(outfitDialog, kGridItem, &itemType, &item, &box);
     drawn = 0;
     for (i = outfitScroll; i < kMaxOutfits; i++) {
         if (drawn < kGridCells && (i >= 0 && dockedPortItems[i] != -1)) {
@@ -1358,7 +1349,7 @@ void OutfitDialogUpdate(void)
                     skipped++;
                 }
             } else {
-                InvalDialogRect(outfitDialog, &box);
+                RedrawDialog(outfitDialog);
                 break;
             }
             if (shipSystems[dockedPortItems[i]] > 0) {

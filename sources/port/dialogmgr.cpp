@@ -336,13 +336,6 @@ void GetDialogItemText(Handle item, unsigned char *text)
         text[0] = 0;
 }
 
-/* the item is not read: the whole dialog is redrawn */
-// FUNCTION: EVNOVA 0x004cfc60
-void InvalDialogItem(DialogPtr dlg, int32_t item)
-{
-    dlg->needsUpdate = 1;
-}
-
 void SetControlTitle(ControlPtr ctl, const unsigned char *text)
 {
     if (ctl == NULL)
@@ -424,13 +417,6 @@ int32_t GetControlValue(ControlPtr ctl)
 
 // FUNCTION: EVNOVA 0x004cfdb0
 void RedrawDialog(DialogPtr dlg)
-{
-    dlg->needsUpdate = 1;
-}
-
-/* InvalDialogRect (the InvalWindowRect twin). */
-// FUNCTION: EVNOVA 0x004cfdc0
-void InvalDialogRect(DialogPtr dlg, Rect *box)
 {
     dlg->needsUpdate = 1;
 }

@@ -278,16 +278,12 @@ Boolean TradeDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *item
             GetDialogItem(tradeDialog, i, &itemType, &item, &box);
             if (PtInRectPoint(where, &box) &&
                 tradePrice[i - kFirstRowItem] != 0) {
-                InvalDialogItem(tradeDialog, selTradeItem + kFirstRowItem);
-                InvalDialogItem(tradeDialog, kBuyItem);
-                InvalDialogItem(tradeDialog, kSellItem);
+                RedrawDialog(tradeDialog);
                 last = selTradeItem;
                 selTradeItem = i - kFirstRowItem;
                 while (StillDown()) {
                     if (selTradeItem != last) {
-                        InvalDialogItem(tradeDialog,
-                                     selTradeItem + kFirstRowItem);
-                        InvalDialogItem(tradeDialog, last + kFirstRowItem);
+                        RedrawDialog(tradeDialog);
                         TradeDialogUpdate();
                     }
                     GetMouse(&mouse);
@@ -302,7 +298,7 @@ Boolean TradeDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *item
                         }
                     }
                 }
-                InvalDialogItem(tradeDialog, selTradeItem + kFirstRowItem);
+                RedrawDialog(tradeDialog);
                 return 0;
             }
         }
@@ -325,11 +321,6 @@ void DoTradeDialog(void)
 // MAC: _TradeDialogTabKey i386 0x0004cd81 ppc 0x00055cc0
 void TradeDialogTabKey(Boolean back)
 {
-    Rect box;
-    Rect bounds;
-    short itemType;
-    void *item;
-
     if (back)
         selTradeItem -= 1;
     else
@@ -348,13 +339,7 @@ void TradeDialogTabKey(Boolean back)
         if (selTradeItem < 0)
             selTradeItem = kTradeRows - 1;
     }
-    InvalDialogItem(tradeDialog, 13);
-    InvalDialogItem(tradeDialog, 14);
-    GetDialogItem(tradeDialog, 3, &itemType, (Handle *)&item, &box);
-    bounds = box;
-    GetDialogItem(tradeDialog, 12, &itemType, (Handle *)&item, &box);
-    bounds.bottom = box.bottom;
-    InvalDialogRect(tradeDialog, &bounds);
+    RedrawDialog(tradeDialog);
 }
 
 // FUNCTION: EVNOVA 0x0048d6f0

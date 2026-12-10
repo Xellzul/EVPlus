@@ -171,11 +171,11 @@ void ScrollingText::Step(short itemHit) const
 void ScrollingText::InvalidateChanged(Boolean &savedUp, Boolean &savedDown) const
 {
     if (canScrollTextUp != savedUp) {
-        InvalDialogItem(dlg, layout.upItem);
+        RedrawDialog(dlg);
         savedUp = canScrollTextUp;
     }
     if (canScrollTextDown != savedDown) {
-        InvalDialogItem(dlg, layout.downItem);
+        RedrawDialog(dlg);
         savedDown = canScrollTextDown;
     }
 }

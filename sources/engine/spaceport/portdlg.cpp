@@ -205,7 +205,7 @@ void PortDialog::Hit(short item)
         }
     } else if (item == 8) {
         if (SpobHasOutfitter(dockedPort) != 0) {
-            InvalDialogItem(portDialog, 8);
+            RedrawDialog(portDialog);
             UpdateAllPortDialogs();
             DoOutfitDialog();
             statusRedraw[kRedrawCargo] = 1;
@@ -214,7 +214,7 @@ void PortDialog::Hit(short item)
         }
     } else if (item == 9) {
         if (SpobHasShipyard(dockedPort) != 0) {
-            InvalDialogItem(portDialog, 9);
+            RedrawDialog(portDialog);
             UpdateAllPortDialogs();
             shipBuyMode = 0;
             DoShipyardDialog();

@@ -236,8 +236,7 @@ void MissionInfoDialog::ShowSelected(short old, bool pick)
         showAbortMissionButton = 0;
     }
     if (selMissionInfoListItem != old) {
-        InvalDialogItem(missionInfoDialog, 4);
-        InvalDialogItem(missionInfoDialog, 5);
+        RedrawDialog(missionInfoDialog);
     }
 }
 

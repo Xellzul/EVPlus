@@ -460,7 +460,6 @@ extern void OffsetDialogWindow(DialogPtr dlg, short dh, short dv, Boolean update
 extern void CreateGameWindow(void);
 extern CGrafPtr OpenGamePort(Rect *bounds, const unsigned char *title);
 extern int32_t GetControlValue(ControlPtr ctl);
-extern void InvalDialogRect(DialogPtr dlg, Rect *box);
 extern void ModalDialog(short *itemHit);
 extern void GuardDialogInput(DialogPtr dlg, short ms);
 extern bool DialogInputGuarded(DialogPtr dlg);
@@ -469,7 +468,6 @@ extern void GetDialogItem(DialogPtr dlg, int32_t item, short *type, Handle *hand
                           Rect *box);
 void GetControlText(ControlPtr ctl, char *text);
 extern CGrafPtr GetDialogPort(DialogPtr dlg);
-extern void InvalDialogItem(DialogPtr dlg, int32_t item);
 void SetControlText(ControlPtr ctl, const char *text);
 extern void SetControlValue(ControlPtr ctl, int32_t value);
 extern void SetDialogItem(DialogPtr dlg, int32_t item, short type, void *handle,

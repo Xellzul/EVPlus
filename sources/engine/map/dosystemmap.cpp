@@ -232,19 +232,14 @@ void MapDialog::Hit(short itemHit)
 void MapDialog::ToggleBorders()
 {
     settings.showMapBorders = (settings.showMapBorders == 0);
-    InvalDialogItem(mapDialog, kMapBordersItem);
-    InvalDialogItem(mapDialog, kMapPictItem);
+    RedrawDialog(mapDialog);
     BuildBorders();
 }
 
 void MapDialog::Zoom(bool out)
 {
     mapZoom = out ? mapZoom / kMapZoomStep : mapZoom * kMapZoomStep;
-    InvalDialogItem(mapDialog, kMapInfoItem);
-    InvalDialogItem(mapDialog, kMapPictItem);
-    InvalDialogItem(mapDialog, kMapZoomOutItem);
-    InvalDialogItem(mapDialog, kMapZoomInItem);
-    InvalDialogItem(mapDialog, kMapRouteItem);
+    RedrawDialog(mapDialog);
     view = MapView(box, loadPort.port->pix, mapZoom);
     view.SetScroll(scrollH, scrollV);
     BuildBorders();
@@ -255,9 +250,7 @@ void MapDialog::ClearRoute()
 {
     hyperRoute.Clear();
     showClearRouteButton = 0;
-    InvalDialogItem(mapDialog, kMapPictItem);
-    InvalDialogItem(mapDialog, kMapRouteItem);
-    InvalDialogItem(mapDialog, kMapClearRouteItem);
+    RedrawDialog(mapDialog);
     Update();
     if (portDialog == NULL || playerIsLanded == 0)  /* landed: the target is the planet, restored on close */
         shipData->targetStellar = -1;
@@ -280,9 +273,7 @@ void MapDialog::ClickMap()
         Drag();
         return;
     }
-    InvalDialogItem(mapDialog, kMapInfoItem);
-    InvalDialogItem(mapDialog, kMapPictItem);
-    InvalDialogItem(mapDialog, kMapRouteItem);
+    RedrawDialog(mapDialog);
     if (ShiftDown() && hypergateMapMode == 0)
         EditRoute(sys);
     else
@@ -357,9 +348,7 @@ void MapDialog::EditRoute(short sys)
     if (edit != RouteEdit::Appended && hyperRoute.Count() == before)
         return;
     showClearRouteButton = hyperRoute.HasJumps() ? 1 : 0;
-    InvalDialogItem(mapDialog, kMapPictItem);
-    InvalDialogItem(mapDialog, kMapRouteItem);
-    InvalDialogItem(mapDialog, kMapClearRouteItem);
+    RedrawDialog(mapDialog);
     {
         UI::Painter load(UI::Surface::Load());
 
@@ -557,9 +546,7 @@ void MapDialog::TabGate(const DialogEvent &event)
     shipData[0].navTargetKind = kNavTargetGate;
     shipData[0].targetStellar = list[cur];
     selSystem = list[cur];
-    InvalDialogItem(mapDialog, kMapInfoItem);
-    InvalDialogItem(mapDialog, kMapPictItem);
-    InvalDialogItem(mapDialog, kMapRouteItem);
+    RedrawDialog(mapDialog);
 }
 
 /* Tab: the next shown link of the current system (shift: the previous) targeted, its system selected; with no link
@@ -572,9 +559,7 @@ void MapDialog::TabLink(const DialogEvent &event)
     shipData->navTargetKind = kNavTargetLink;
     shipData->targetStellar = next;
     statusRedraw[kRedrawNav] = 1;
-    InvalDialogItem(mapDialog, kMapInfoItem);
-    InvalDialogItem(mapDialog, kMapPictItem);
-    InvalDialogItem(mapDialog, kMapRouteItem);
+    RedrawDialog(mapDialog);
     DrawStatus();
     selSystem = TargetedLinkSystem();
     if (selSystem == -1)
@@ -587,16 +572,14 @@ void MapDialog::CenterOnCurrent()
     PlaySound(beepSnd[4], 1, gSoundVolume, gSoundVolume);
     SetScroll(systemData[shipData[0].curSystem].pos.h, systemData[shipData[0].curSystem].pos.v);
     selSystem = shipData[0].curSystem;
-    InvalDialogItem(mapDialog, kMapInfoItem);
-    InvalDialogItem(mapDialog, kMapRouteItem);
-    InvalDialogItem(mapDialog, kMapPictItem);
+    RedrawDialog(mapDialog);
 }
 
 /* an arrow key: the scroll moves in galaxy units whatever the zoom */
 void MapDialog::Scroll(short dh, short dv)
 {
     SetScroll(scrollH + dh, scrollV + dv);
-    InvalDialogItem(mapDialog, kMapPictItem);
+    RedrawDialog(mapDialog);
 }
 
 /* redraws the open map, if one is open */

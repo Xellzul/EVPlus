@@ -208,8 +208,7 @@ void MissionDialog::ShowSelected(short old, bool pick)
             MissionList(missionList).Pick(selMissionListItem);
     }
     if (selMissionListItem != old) {
-        InvalDialogItem(missionDialog, 4);
-        InvalDialogItem(missionDialog, 5);
+        RedrawDialog(missionDialog);
     }
 }
 

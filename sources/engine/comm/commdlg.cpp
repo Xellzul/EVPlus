@@ -278,7 +278,7 @@ void CommDialog::Hit(short item)
                        && !hasMission) {
                 releaseCommEscort = 1;
                 LoadResponse(0x26);
-                InvalDialogItem(commDialog, 12);
+                RedrawDialog(commDialog);
                 CommButtons().DrawOnDialog(-1);
             } else if (!cantTalk) {
                 CommButtons().DrawOnDialog(-1);
@@ -432,8 +432,7 @@ void CommDialog::Hit(short item)
             LoadResponse(0xd);
     }
     if (item != -1) {
-        InvalDialogItem(commDialog, 10);
-        InvalDialogItem(commDialog, 12);
+        RedrawDialog(commDialog);
     }
 }
 
@@ -851,8 +850,7 @@ void PlanetCommDialog::Hit(short item)
                 }
             }
         }
-        InvalDialogItem(commDialog, 4);
-        InvalDialogItem(commDialog, 6);
+        RedrawDialog(commDialog);
     }
 }
 

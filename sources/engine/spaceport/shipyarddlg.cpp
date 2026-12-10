@@ -458,12 +458,7 @@ Boolean ShipyardDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *i
                         dockedPortShipTypes[selShipListItem + shipyardScroll];
                 }
                 if (selShipListItem != oldPos) {
-                    InvalDialogItem(shipyardDialog, 1);
-                    InvalDialogItem(shipyardDialog, 5);
-                    InvalDialogItem(shipyardDialog, 6);
-                    InvalDialogItem(shipyardDialog, 8);
-                    InvalDialogItem(shipyardDialog, 9);
-                    InvalDialogItem(shipyardDialog, 10);
+                    RedrawDialog(shipyardDialog);
                     if (selShipListItem != -1) {
                         if (shipBuyMode != 0)
                             LoadDescription(dialogDescTextPtr,
@@ -562,9 +557,6 @@ void ShipyardDialogUpdate(void)
     if (shipyardBackgroundPic != NULL)
         load.Picture(shipyardBackgroundPic, *GetDialogPortRect(shipyardDialog));
     skipped = 0;
-    GetDialogItem(shipyardDialog, kGridItem, &itemType, &item, &box);
-    box.right += 1;
-    box.bottom += 1;
     drawn = 0;
     for (i = shipyardScroll; i < kMaxShipTypes; i++) {
             if (drawn < kGridCells && (i >= 0 &&
@@ -580,7 +572,7 @@ void ShipyardDialogUpdate(void)
                         skipped++;
                     }
                 } else {
-                    InvalDialogRect(shipyardDialog, &box);
+                    RedrawDialog(shipyardDialog);
                     break;
                 }
                 if (cheatsActive) {
