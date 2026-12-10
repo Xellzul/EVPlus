@@ -33,12 +33,11 @@ Rect BigEndianRect(const unsigned char *p)
     return r;
 }
 
-/* control, icon and picture: the kinds that carry a resource id */
+}
+
 bool IsResourceKind(ItemKind kind)
 {
     return kind == ItemKind::Control || kind == ItemKind::Icon || kind == ItemKind::Picture;
-}
-
 }
 
 bool IsTextKind(ItemKind kind)

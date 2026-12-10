@@ -1,6 +1,6 @@
 /* prefsdialog.cpp -- the Preferences dialog: the items of the game's DITL 4003 without the two that did nothing
    (Share Processor Time, Check For Updates) plus Positional Stereo, in three groups, the third with the display
-   settings, and a Gameplay group under Sound. Built in code (NewDialogFromItems); each check box and up/down control is a table entry. */
+   settings, and a Gameplay group under Sound. Built in code (ItemList); each check box and up/down control is a table entry. */
 #include "dialogs.h"
 #include "game.h"
 #include "player.h"
@@ -60,12 +60,12 @@ public:
     Column(ItemList &items, short left, const char *heading, short headingTop = kHeadingTop)
         : items(items), left(left), top(headingTop + kFirstRow - kHeadingTop)
     {
-        items.add(kDitlStaticText, headingTop, left, headingTop + 16, left + kColWidth, heading);
+        items.add(ItemKind::StaticText, headingTop, left, headingTop + 16, left + kColWidth, heading);
     }
 
     short check(const char *text)
     {
-        short item = items.add(kDitlCheckBox, top, left, top + 18, left + kColWidth, text);
+        short item = items.add(ItemKind::CheckBox, top, left, top + 18, left + kColWidth, text);
         top += kRow;
         return item;
     }
@@ -74,11 +74,11 @@ public:
     {
         StepperItems s;
 
-        s.label = items.add(kDitlStaticText, top, left, top + 16, left + 106, label);
-        s.value = items.add(kDitlStaticText, top + 19, left + 18, top + 35, left + 140, "");
-        s.extra = extraLine ? items.add(kDitlStaticText, top + 35, left + 18, top + 51, left + kColWidth, "") : 0;
-        s.down = items.add(kDitlPicture, top + 27, left + 1, top + 36, left + 12, NULL, kDownArrowPict);
-        s.up = items.add(kDitlPicture, top + 18, left + 1, top + 27, left + 12, NULL, kUpArrowPict);
+        s.label = items.add(ItemKind::StaticText, top, left, top + 16, left + 106, label);
+        s.value = items.add(ItemKind::StaticText, top + 19, left + 18, top + 35, left + 140, "");
+        s.extra = extraLine ? items.add(ItemKind::StaticText, top + 35, left + 18, top + 51, left + kColWidth, "") : 0;
+        s.down = items.add(ItemKind::Picture, top + 27, left + 1, top + 36, left + 12, NULL, kDownArrowPict);
+        s.up = items.add(ItemKind::Picture, top + 18, left + 1, top + 27, left + 12, NULL, kUpArrowPict);
         top += extraLine ? 3 * kRow : 2 * kRow;
         return s;
     }
@@ -155,7 +155,6 @@ private:
     void setCheck(short item, bool on);
     void setText(short item, const char *text);
 
-    ItemList items;
     Dialog dialog;
     std::array<CheckBox, 20> checks;
     int checkCount = 0;
@@ -169,10 +168,12 @@ private:
 
 PrefsDialog::PrefsDialog()
 {
-    doneItem = items.add(kDitlButton, kHeight - 33, 389, kHeight - 13, 459, "OK");
-    gTitleItem = items.add(kDitlUserItem, 5, 12, 28, 489);
-    gNoticeItem = items.add(kDitlUserItem, kHeight - 58, 69, kHeight - 41, 431);
-    keysItem = items.add(kDitlButton, kHeight - 33, 49, kHeight - 13, 184, "Key Settings");
+    ItemList items(kWidth, kHeight);
+
+    doneItem = items.add(ItemKind::Button, kHeight - 33, 389, kHeight - 13, 459, "OK");
+    gTitleItem = items.add(ItemKind::User, 5, 12, 28, 489);
+    gNoticeItem = items.add(ItemKind::User, kHeight - 58, 69, kHeight - 41, 431);
+    keysItem = items.add(ItemKind::Button, kHeight - 33, 49, kHeight - 13, 184, "Key Settings");
 
     Column graphics(items, kColGraphics, "Graphics");
     Column sound(items, kColSound, "Sound");
@@ -315,7 +316,7 @@ PrefsDialog::PrefsDialog()
         });
 
     savedSprites = SpriteSettings::Now();
-    dialog.Open(kWidth, kHeight, items.data(), items.size(), PrefsDialogUpdate, NULL, &prefsDialog);
+    dialog.Open(items, PrefsDialogUpdate, NULL, &prefsDialog);
     RedrawDialog(prefsDialog);
 }
 

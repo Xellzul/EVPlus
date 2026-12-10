@@ -1,8 +1,7 @@
 /* dialog.h -- a modal dialog and the PICTs it draws, both released when they go out of scope; the copy that ends
    an update proc; the items of a dialog built in code */
 #pragma once
-#include <vector>
-#include "macport.h"
+#include "dialoglayout.h"
 
 /* A PICT kept in the global an update proc draws from; released and cleared when destroyed. */
 class Picture {
@@ -25,20 +24,34 @@ private:
 void LoadPageToDialog(DialogPtr dlg);
 void LoadPageToDialog(DialogPtr dlg, const Rect &box);
 
-/* the items of a dialog built in code, numbered from 1 as they are added */
+/* the size and items of a dialog built in code, numbered from 1 as they are added */
 class ItemList {
 public:
-    short add(unsigned char kind, short top, short left, short bottom, short right, const char *text = nullptr,
+    ItemList(short width, short height)
+    {
+        list.width = width;
+        list.height = height;
+    }
+
+    /* text kept only for the text kinds (NULL: empty), resID only for the resource kinds */
+    short add(ItemKind kind, short top, short left, short bottom, short right, const char *text = nullptr,
               short resID = 0)
     {
-        items.push_back({ kind, top, left, bottom, right, text, resID });
-        return static_cast<short>(items.size());
+        LayoutItem item;
+        item.kind = kind;
+        SetRect(&item.box, left, top, right, bottom);
+        if (IsTextKind(kind))
+            item.text = text != nullptr ? text : "";
+        else if (IsResourceKind(kind))
+            item.resID = resID;
+        list.items.push_back(item);
+        return size();
     }
-    const DialogItemSpec *data() const { return items.data(); }
-    short size() const { return static_cast<short>(items.size()); }
+    const DialogLayout &layout() const { return list; }
+    short size() const { return static_cast<short>(list.items.size()); }
 
 private:
-    std::vector<DialogItemSpec> items;
+    DialogLayout list;
 };
 
 /* A dialog from its DLOG/DITL (or an item list). Open sets `global` if given; Close disposes the dialog once
@@ -53,8 +66,7 @@ public:
 
     DialogPtr Open(short dlogID, DialogUpdateProc update = nullptr, DialogEventProc filter = nullptr,
                    DialogPtr *to = nullptr);
-    DialogPtr Open(short width, short height, const DialogItemSpec *items, short count, DialogUpdateProc update,
-                   DialogEventProc filter, DialogPtr *to = nullptr);
+    DialogPtr Open(const ItemList &items, DialogUpdateProc update, DialogEventProc filter, DialogPtr *to = nullptr);
     void Close();
 
     bool IsOpen() const { return dlg != nullptr; }

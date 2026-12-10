@@ -172,19 +172,19 @@ private:
 
 void KeyDialog::Run()
 {
-    ItemList items;
+    ItemList items(kWidth, kHeight);
 
-    items.add(kDitlButton, 323, 507, 343, 577, "OK");
-    items.add(kDitlButton, 323, 425, 343, 495, "Cancel");
-    items.add(kDitlButton, 323, 77, 343, 199, "Set Default");
-    items.add(kDitlUserItem, 5, 6, 312, 588);
+    items.add(ItemKind::Button, 323, 507, 343, 577, "OK");
+    items.add(ItemKind::Button, 323, 425, 343, 495, "Cancel");
+    items.add(ItemKind::Button, 323, 77, 343, 199, "Set Default");
+    items.add(ItemKind::User, 5, 6, 312, 588);
     for (const Group &group : kGroups) {
         for (short i = group.firstRow; i < group.firstRow + group.rowCount; i++) {
             Rect box = RowBox(group, i);
-            items.add(kDitlUserItem, box.top, box.left, box.bottom, box.right);
+            items.add(ItemKind::User, box.top, box.left, box.bottom, box.right);
         }
     }
-    dialog.Open(kWidth, kHeight, items.data(), items.size(), KeyDialogUpdate, Filter, &keyDialog);
+    dialog.Open(items, KeyDialogUpdate, Filter, &keyDialog);
     if (!dialog.IsOpen())
         return;
     KeyboardFlush();                    /* a key pressed before the dialog opened is not bound */

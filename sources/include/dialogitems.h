@@ -13,8 +13,6 @@ namespace UI { class Painter; }
 constexpr int32_t kButtonItem = static_cast<int32_t>(ItemKind::Button);
 constexpr int32_t kCheckBoxItem = static_cast<int32_t>(ItemKind::CheckBox);
 constexpr int32_t kEditTextItem = static_cast<int32_t>(ItemKind::EditText);
-constexpr int32_t kIconItem = static_cast<int32_t>(ItemKind::Icon);
-constexpr int32_t kPictureItem = static_cast<int32_t>(ItemKind::Picture);
 constexpr int32_t kPopUpItem = 0x80;        /* a loaded control; not a DITL kind */
 
 /* the bytes a Str255 holds */

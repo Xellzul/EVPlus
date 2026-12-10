@@ -37,10 +37,9 @@ DialogPtr Dialog::Open(short dlogID, DialogUpdateProc update, DialogEventProc fi
     return Opened(GetNewDialog(dlogID, update, filter), to);
 }
 
-DialogPtr Dialog::Open(short width, short height, const DialogItemSpec *items, short count,
-                       DialogUpdateProc update, DialogEventProc filter, DialogPtr *to)
+DialogPtr Dialog::Open(const ItemList &items, DialogUpdateProc update, DialogEventProc filter, DialogPtr *to)
 {
-    return Opened(NewDialogFromItems(width, height, items, count, update, filter), to);
+    return Opened(NewDialogFromLayout(items.layout(), update, filter), to);
 }
 
 void Dialog::Close()

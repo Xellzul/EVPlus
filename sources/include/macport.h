@@ -340,27 +340,6 @@ enum class ItemKind : unsigned char {
     EditText = 0x10, Icon = 0x20, Picture = 0x40,
 };
 
-/* the kinds of a NewDialogFromItems item, as its byte */
-constexpr unsigned char kDitlUserItem = static_cast<unsigned char>(ItemKind::User);
-constexpr unsigned char kDitlButton = static_cast<unsigned char>(ItemKind::Button);
-constexpr unsigned char kDitlCheckBox = static_cast<unsigned char>(ItemKind::CheckBox);
-constexpr unsigned char kDitlStaticText = static_cast<unsigned char>(ItemKind::StaticText);
-constexpr unsigned char kDitlEditText = static_cast<unsigned char>(ItemKind::EditText);
-constexpr unsigned char kDitlPicture = static_cast<unsigned char>(ItemKind::Picture);
-
-/* one item of NewDialogFromItems, as a DITL holds it */
-typedef struct DialogItemSpec {
-    unsigned char kind;             /* kDitl* */
-    short top;
-    short left;
-    short bottom;
-    short right;
-    const char *text;               /* a button's, check box's or static text's */
-    short resID;                    /* a picture's PICT */
-} DialogItemSpec;
-
-extern DialogPtr NewDialogFromItems(short width, short height, const DialogItemSpec *items, short count,
-                                    DialogUpdateProc updateProc, DialogEventProc eventProc);
 extern PicHandle GetPicture(int picID);
 extern Image_t *GetPixPat(short id);
 extern void GetPort(CGrafPtr *port);

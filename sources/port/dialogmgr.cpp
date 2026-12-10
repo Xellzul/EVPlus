@@ -123,31 +123,6 @@ DialogPtr GetNewDialog(short dlogID, DialogUpdateProc updateProc, DialogEventPro
     return dlg;
 }
 
-/* a dialog of width x height built from an item list (item 1 first) instead of DLOG/DITL resources */
-DialogPtr NewDialogFromItems(short width, short height, const DialogItemSpec *items, short count,
-                             DialogUpdateProc updateProc, DialogEventProc eventProc)
-{
-    DialogLayout layout;
-
-    layout.width = width;
-    layout.height = height;
-    for (short i = 0; i < count; i++) {
-        const DialogItemSpec &spec = items[i];
-        LayoutItem entry;
-        entry.kind = KindFromByte(spec.kind);
-        entry.disabled = (spec.kind & kItemDisabledBit) != 0;
-        SetRect(&entry.box, spec.left, spec.top, spec.right, spec.bottom);
-        // BUG: a control spec, or an icon/picture spec with the high bit, gets resource 0
-        // BUG: a user item's text is dropped
-        if (spec.kind == kPictureItem || spec.kind == kIconItem)
-            entry.resID = spec.resID;
-        else if (IsTextKind(entry.kind))
-            entry.text = spec.text != NULL ? spec.text : "";
-        layout.items.push_back(entry);
-    }
-    return NewDialogFromLayout(layout, updateProc, eventProc);
-}
-
 static void ArmInputGuard(DialogPtr dlg)
 {
     dlg->inputGuarded = 1;

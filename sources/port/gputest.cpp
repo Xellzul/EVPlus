@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 #include "canvas.h"
+#include "dialog.h"
 #include "dialogs.h"
 #include "game.h"
 #include "missions.h"
@@ -800,15 +801,6 @@ constexpr short kEditItem = 5;
 constexpr short kListRows = 8;
 constexpr short kListRowHeight = 18;
 
-const DialogItemSpec kDialogSpecs[] = {
-    { kDitlButton, 8, 10, 30, 130, "Button", 0 },
-    { kDitlCheckBox, 40, 10, 58, 130, "Checked", 0 },
-    { kDitlCheckBox, 62, 10, 80, 130, "Not checked", 0 },
-    { kDitlStaticText, 86, 10, 130, 130, "Static text of the dialog, wrapped into its box.", 0 },
-    { kDitlEditText, 138, 10, 158, 130, "Edit field", 0 },
-    { kDitlPicture, 166, 10, 182, 30, NULL, kPictArrow },
-};
-
 /* the update proc's fill lies over the button's right part; the controls' other pixels show as they are */
 const Item kDialogItems[] = {
     { "dialog controls", kText, { 30, 0, 222, 138 } },
@@ -915,9 +907,15 @@ bool MakeTestDialog(TestDialog &test, double scale)
     Rect rows;
     Point cellSize;
     Point cell;
+    ItemList items(kDialogWidth, kDialogHeight);
 
-    test.dlg = NewDialogFromItems(kDialogWidth, kDialogHeight, kDialogSpecs,
-                                  (short)(sizeof(kDialogSpecs) / sizeof(kDialogSpecs[0])), TestDialogUpdate, NULL);
+    items.add(ItemKind::Button, 8, 10, 30, 130, "Button");
+    items.add(ItemKind::CheckBox, 40, 10, 58, 130, "Checked");
+    items.add(ItemKind::CheckBox, 62, 10, 80, 130, "Not checked");
+    items.add(ItemKind::StaticText, 86, 10, 130, 130, "Static text of the dialog, wrapped into its box.");
+    items.add(ItemKind::EditText, 138, 10, 158, 130, "Edit field");
+    items.add(ItemKind::Picture, 166, 10, 182, 30, NULL, kPictArrow);
+    test.dlg = NewDialogFromLayout(items.layout(), TestDialogUpdate, NULL);
     if (test.dlg == NULL || !test.load.Make(kDialogWidth, kDialogHeight, scale)) {
         DropTestDialog(test);
         return false;

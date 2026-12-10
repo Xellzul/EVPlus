@@ -16,6 +16,8 @@ inline ItemKind KindFromByte(unsigned char kindByte)
 
 /* button, check box, radio, static text and edit text: the kinds that carry text */
 bool IsTextKind(ItemKind kind);
+/* control, icon and picture: the kinds that carry a resource id */
+bool IsResourceKind(ItemKind kind);
 
 /* one item as laid out: what a DITL entry or a built-in list holds */
 struct LayoutItem {
