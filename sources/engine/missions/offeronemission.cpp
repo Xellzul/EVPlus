@@ -9,6 +9,7 @@
 #include "stellar.h"
 #include "gamedialog.h"
 #include "buttons.h"
+#include "missionitems.h"
 #include "scrolltext.h"
 #include "painter.h"
 #include "text.h"
@@ -27,17 +28,9 @@
 #define kMinTextHeight              0x30
 #define kTextMargin                   16
 
-#define kItemRefuse                    2
-#define kItemBriefText                 3
-#define kBriefItemMap                  4
-#define kBriefItemPlayerInfo           5
-#define kItemDivider                   6
-#define kBriefItemMissionInfo          7
-#define kItemScrollUp                  9
-#define kItemScrollDown               10
-
 /* the briefing text, its scroll buttons and SingleMissionButtons' slots for them */
-constexpr ScrollingText::Layout kOfferTextLayout = { kItemBriefText, kItemScrollUp, kItemScrollDown, 2, 3, 10, 250 };
+constexpr ScrollingText::Layout kOfferTextLayout = { SingleMissionItem::kText, SingleMissionItem::kScrollUp,
+                                                     SingleMissionItem::kScrollDown, 2, 3, 10, 250 };
 
 static ScrollingText OfferText()
 {
@@ -138,7 +131,7 @@ short SingleMissionDialog::Run(short offered)
 
     MungeBriefing(1, mission);
 
-    box = ItemBox(missionDialog, kItemBriefText);
+    box = ItemBox(missionDialog, SingleMissionItem::kText);
     offerTextHandle = TENew(&box, &box);
     if (offerTextHandle != NULL) {
         UI::Painter(UI::Surface::Dialog(missionDialog))
@@ -159,15 +152,15 @@ short SingleMissionDialog::Run(short offered)
                 floatZero += shift * 0.3;
                 OffsetDialogWindow(missionDialog, 0, floatZero, 1);
 
-                MoveItem(missionDialog, kItemAccept, 0, -shift);
-                MoveItem(missionDialog, kItemRefuse, 0, -shift);
-                MoveItem(missionDialog, kItemDivider, 0, -shift);
-                box = ItemBox(missionDialog, kItemBriefText);
+                MoveItem(missionDialog, SingleMissionItem::kAccept, 0, -shift);
+                MoveItem(missionDialog, SingleMissionItem::kRefuse, 0, -shift);
+                MoveItem(missionDialog, SingleMissionItem::kLoneAccept, 0, -shift);
+                box = ItemBox(missionDialog, SingleMissionItem::kText);
                 box.bottom -= shift;
-                SetItemBox(missionDialog, kItemBriefText, box);
+                SetItemBox(missionDialog, SingleMissionItem::kText, box);
             }
-            (*offerTextHandle)->destRect = ItemBox(missionDialog, kItemBriefText);
-            (*offerTextHandle)->viewRect = ItemBox(missionDialog, kItemBriefText);
+            (*offerTextHandle)->destRect = ItemBox(missionDialog, SingleMissionItem::kText);
+            (*offerTextHandle)->viewRect = ItemBox(missionDialog, SingleMissionItem::kText);
             UI::Painter(UI::Surface::Dialog(missionDialog)).EditMeasure(offerTextHandle, UI::Style::Small);
         }
     }
@@ -220,18 +213,18 @@ short SingleMissionDialog::Run(short offered)
     if (otherWidth < kMinButtonWidth)
         otherWidth = kMinButtonWidth;
 
-    box = ItemBox(missionDialog, kItemAccept);
+    box = ItemBox(missionDialog, SingleMissionItem::kAccept);
     box.right = box.left + otherWidth;
-    SetItemBox(missionDialog, kItemAccept, box);
+    SetItemBox(missionDialog, SingleMissionItem::kAccept, box);
 
-    box = ItemBox(missionDialog, kItemRefuse);
+    box = ItemBox(missionDialog, SingleMissionItem::kRefuse);
     box.left = box.right - otherWidth;
-    SetItemBox(missionDialog, kItemRefuse, box);
+    SetItemBox(missionDialog, SingleMissionItem::kRefuse, box);
 
-    box = ItemBox(missionDialog, kItemDivider);
+    box = ItemBox(missionDialog, SingleMissionItem::kLoneAccept);
     box.left = box.right = (box.left + box.right) / 2;
     InsetRect(&box, -otherWidth / 2, 0);
-    SetItemBox(missionDialog, kItemDivider, box);
+    SetItemBox(missionDialog, SingleMissionItem::kLoneAccept, box);
 
     lastTextScrollTime = ReadTick();
     OfferText().ProbeRange();
@@ -288,7 +281,7 @@ static void RedrawOfferAfterSubDialog()
 void SingleMissionDialog::Hit(short item)
 {
     if (canRefuseMission != 0) {
-        if (item == kItemAccept) {
+        if (item == SingleMissionItem::kAccept) {
             FlushEvents(3, 0); /* BUG: event kinds passed as masks: the Mac flushes no key events */
             FlushEvents(5, 0);
             FlushEvents(1, 0);
@@ -300,7 +293,7 @@ void SingleMissionDialog::Hit(short item)
             MungeBriefing(1, mission);
             done = 1;
         }
-        if (item == kItemRefuse) {
+        if (item == SingleMissionItem::kRefuse) {
             if (refuseDescID != -1) {
                 SetDialogVisible(missionDialog, 0);
                 strncpy(briefingTextPtr, "", 3);
@@ -315,7 +308,7 @@ void SingleMissionDialog::Hit(short item)
             refused = 1;
             done = 1;
         }
-    } else if (item == kItemAccept || item == kItemRefuse) {
+    } else if (item == SingleMissionItem::kAccept || item == SingleMissionItem::kRefuse) {
         FlushEvents(3, 0); /* BUG: event kinds passed as masks: the Mac flushes no key events */
         FlushEvents(5, 0);
         FlushEvents(1, 0);
@@ -326,7 +319,7 @@ void SingleMissionDialog::Hit(short item)
         SingleMissionDialogUpdate();
         done = 1;
     }
-    if (item == kBriefItemMap) {
+    if (item == SingleMissionItem::kMap) {
         FlushEvents(3, 0); /* BUG: event kinds passed as masks: the Mac flushes no key events */
         FlushEvents(5, 0);
         FlushEvents(1, 0);
@@ -347,7 +340,7 @@ void SingleMissionDialog::Hit(short item)
         greenMissionSyst = -1;
         RedrawOfferAfterSubDialog();
     }
-    if (item == kBriefItemPlayerInfo) {
+    if (item == SingleMissionItem::kPlayerInfo) {
         FlushEvents(3, 0); /* BUG: event kinds passed as masks: the Mac flushes no key events */
         FlushEvents(5, 0);
         FlushEvents(1, 0);
@@ -355,7 +348,7 @@ void SingleMissionDialog::Hit(short item)
         DoPlayerInfoDialog();
         RedrawOfferAfterSubDialog();
     }
-    if (item == kBriefItemMissionInfo && AnyMissionShown()) {
+    if (item == SingleMissionItem::kMissions && AnyMissionShown()) {
         FlushEvents(3, 0); /* BUG: event kinds passed as masks: the Mac flushes no key events */
         FlushEvents(5, 0);
         FlushEvents(1, 0);
@@ -369,7 +362,7 @@ void SingleMissionDialog::Hit(short item)
     OfferText().InvalidateChanged(savedUp, savedDown);
 }
 
-static constexpr short kSingleMissionSlotItems[] = { kItemAccept, kItemRefuse, -1, -1 };
+static constexpr short kSingleMissionSlotItems[] = { SingleMissionItem::kAccept, SingleMissionItem::kRefuse, -1, -1 };
 
 /* the key a button's label (Pascal, Mac Roman) stands for: its first character in lower case; 0 for none */
 static uint32_t LabelKey(const unsigned char *label)
@@ -400,24 +393,24 @@ Boolean SingleMissionDialog::Filter(DialogPtr unused, const DialogEvent &ev, sho
     DialogInput what;
 
     /* a key event's press; the other events read the held keys */
-    if (QuickKeyHit(ev.what == DialogInput::Key ? &ev.press : nullptr, kBriefItemMap, kBriefItemPlayerInfo,
-                    kBriefItemMissionInfo, itemHit))
+    if (QuickKeyHit(ev.what == DialogInput::Key ? &ev.press : nullptr, SingleMissionItem::kMap,
+                    SingleMissionItem::kPlayerInfo, SingleMissionItem::kMissions, itemHit))
         return 1;
     what = ev.what;
     if (ev.what == DialogInput::Key) {
         if (ev.press.IsReturn()) {
-            *itemHit = kItemAccept;
+            *itemHit = SingleMissionItem::kAccept;
             return 1;
         }
         refuseKey = LabelKey(missionButtonLabel[1]);
         acceptKey = LabelKey(missionButtonLabel[0]);
         if (acceptKey != refuseKey) {
             if (ev.press.Shortcut(acceptKey)) {
-                *itemHit = kItemAccept;
+                *itemHit = SingleMissionItem::kAccept;
                 return 1;
             }
             if (canRefuseMission != 0 && ev.press.Shortcut(refuseKey)) {
-                *itemHit = kItemRefuse;
+                *itemHit = SingleMissionItem::kRefuse;
                 return 1;
             }
         }
@@ -457,14 +450,14 @@ void SingleMissionDialogUpdate(void)
                          descResourcePictId >= kFirstResourceID);
     SingleMissionButtons().Draw(p, -1);
     if (descResourcePictId >= kFirstResourceID) {
-        r = ItemBox(missionDialog, 8);
+        r = ItemBox(missionDialog, SingleMissionItem::kPicture);
         loaded = GetPicture(descResourcePictId);
         if (loaded != NULL) {
             p.Picture(loaded, r);
             QDReleaseResource(loaded);
         }
     }
-    r = ItemBox(missionDialog, kItemBriefText);
+    r = ItemBox(missionDialog, SingleMissionItem::kText);
     p.EditDraw(offerTextHandle, r, { UI::Style::Small, UI::kWhite }, UI::kBlack);
     LoadPageToDialog(missionDialog);
 }

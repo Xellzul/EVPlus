@@ -30,7 +30,7 @@ private:
 // MAC: _TrackCommDialogButtons i386 0x00028eff ppc 0x0002d55c
 // FUNCTION: EVNOVA 0x004a0bc0
 // MAC: _DrawCommDialogButtons i386 0x00028c43 ppc 0x0002d2a8
-/* Close / Assist / Greetings; a ship that won't talk has no middle button and its items are 1, 4, 2 */
+/* Close / Assist / Greetings; a ship that won't talk has no middle button: CommItem's kQuiet* boxes */
 class CommButtons final : public ButtonBar {
 public:
     CommButtons();

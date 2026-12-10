@@ -92,14 +92,11 @@ enum {
 #define kMaxGovts               256     /* govtData entries */
 #define kGridCells    20
 #define kGridCols     4
-#define kGridItem     5
 #define kHalfCircle             180
 #define kHalfTurn               180.0f
 #define kHiliteFull         0x20
-#define kItemAccept                    1
 #define kMaxJunks           128
 #define kMainButtons     6
-#define kMapPictItem   3
 #define kMasterStellarSprites 256
 #define kMaxAsteroids           1024
 #define kClassicMaxAsteroids    16      /* the count limit without Asteroid Scaling and at 1024x768 */

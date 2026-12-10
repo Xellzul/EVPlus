@@ -10,15 +10,12 @@
 #include "ships.h"
 #include "gamedialog.h"
 #include "buttons.h"
+#include "tradeitems.h"
 #include "text.h"
 #include "painter.h"
 #include "gamerules.h"
 
-#define kFirstRowItem  4
-#define kLastRowItem   11
 #define kLastRow       7
-#define kBuyItem       13
-#define kSellItem      14
 
 DialogPtr tradeDialog;
 short junkType[2];
@@ -27,11 +24,6 @@ PicHandle tradeBackgroundPic;
 #define kTradeDlogID   0x3e9
 #define kTradePictID   0x213e
 #define kTradeVenue    4
-
-#define kHoldsItem     3
-#define kCargoItem     0xc
-#define kNewsItem      0xf
-#define kOfferItem     0xf     /* a mission offer falls due */
 
 /* port price-status codes read off portDemand[]; the STR# 2002 index each
    selects (0xc9/0xca/0xcb) is read straight from the exe, name TBC */
@@ -141,19 +133,19 @@ void TradeDialog::Hit(short item)
     int32_t qty;
 
     mods = GetKeyModifiers();
-    if (item == 1)
+    if (item == TradeItem::kDone)
         done = 1;
-    if (item == 2) {
+    if (item == TradeItem::kMap) {
         OpenMapKeepingNav();
         shipData->targetStellar = savedStellar;
         shipData->navTargetKind = savedRoute;
         RedrawAfterSubDialog(tradeDialog);
     }
-    if (item == 0x10)
+    if (item == TradeItem::kPlayerInfo)
         PlayerInfoFromDialog(tradeDialog);
-    if (item == 0x11)
+    if (item == TradeItem::kMissions)
         MissionInfoFromDialog(tradeDialog);
-    if (item == kBuyItem) {
+    if (item == TradeItem::kBuy) {
         RedrawDialog(tradeDialog);
         space = TotalFleetHolds() - TotalCargo(shipData);
         if (space > 0) {
@@ -188,7 +180,7 @@ void TradeDialog::Hit(short item)
         }
         RedrawDialog(tradeDialog);
     }
-    if (item == kSellItem) {
+    if (item == TradeItem::kSell) {
         RedrawDialog(tradeDialog);
         qty = 0;
         if (selTradeItem <= kLastCommodity)
@@ -230,12 +222,12 @@ void TradeDialog::Hit(short item)
         }
         RedrawDialog(tradeDialog);
     }
-    if (item == kOfferItem)
+    if (item == TradeItem::kOffer)
         OfferFromDialog(kTradeVenue, tradeDialog);
 }
 
-constexpr KeyItem kTradeKeys[] = { { 'b', kBuyItem }, { 's', kSellItem } };
-constexpr short kTradeSlotItems[] = { 1, kBuyItem, kSellItem };
+constexpr KeyItem kTradeKeys[] = { { 'b', TradeItem::kBuy }, { 's', TradeItem::kSell } };
+constexpr short kTradeSlotItems[] = { TradeItem::kDone, TradeItem::kBuy, TradeItem::kSell };
 
 // FUNCTION: EVNOVA 0x0048d190
 // MAC: _TradeFilter i386 0x0004e092 ppc 0x00056d08
@@ -248,13 +240,13 @@ Boolean TradeDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *item
     short last;
     short i;
 
-    if (LeaveRequested(1, itemHit))
+    if (LeaveRequested(TradeItem::kDone, itemHit))
         return 1;
     if (ev.what == DialogInput::Key) {
-        if (QuickKeyHit(&ev.press, 2, 16, 17, itemHit))
+        if (QuickKeyHit(&ev.press, TradeItem::kMap, TradeItem::kPlayerInfo, TradeItem::kMissions, itemHit))
             return 1;
         if (ev.press.IsReturn() || ev.press.Is(Key::Escape)) {
-            *itemHit = 1;
+            *itemHit = TradeItem::kDone;
             return 1;
         }
         if (ev.press.Is(Key::Tab)) {
@@ -272,13 +264,13 @@ Boolean TradeDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *item
     }
     if (ev.what == DialogInput::Click) {
         where = ev.where;
-        for (i = kFirstRowItem; i <= kLastRowItem; i++) {
+        for (i = TradeItem::kTopRow; i <= TradeItem::kBottomRow; i++) {
             box = ItemBox(tradeDialog, i);
             if (PtInRectPoint(where, &box) &&
-                tradePrice[i - kFirstRowItem] != 0) {
+                tradePrice[i - TradeItem::kTopRow] != 0) {
                 RedrawDialog(tradeDialog);
                 last = selTradeItem;
-                selTradeItem = i - kFirstRowItem;
+                selTradeItem = i - TradeItem::kTopRow;
                 while (StillDown()) {
                     if (selTradeItem != last) {
                         RedrawDialog(tradeDialog);
@@ -286,7 +278,7 @@ Boolean TradeDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *item
                     }
                     GetMouse(&mouse);
                     for (j = 0; j <= kLastRow; j++) {
-                        box = ItemBox(tradeDialog, j + kFirstRowItem);
+                        box = ItemBox(tradeDialog, j + TradeItem::kTopRow);
                         if (PtInRectPoint(mouse, &box) &&
                             tradePrice[j] != 0) {
                             last = selTradeItem;
@@ -302,7 +294,7 @@ Boolean TradeDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *item
         TradeDialogUpdate();
         return ButtonItemHit(TradeButtons().Track(where), kTradeSlotItems, itemHit);
     }
-    return OfferDue(kOfferItem, itemHit);
+    return OfferDue(TradeItem::kOffer, itemHit);
 }
 
 } // namespace
@@ -373,7 +365,7 @@ void TradeDialogUpdate(void)
     if (tradeBackgroundPic != NULL)
         load.Picture(tradeBackgroundPic, DialogPortBox(tradeDialog));
 
-    box = ItemBox(tradeDialog, kHoldsItem);
+    box = ItemBox(tradeDialog, TradeItem::kHeader);
     load.Frame(box, rgbDarkGrey);
     load.Text(box.left + 7, box.top + 12, IndStringRaw(kGameStrList, 0xc5), heading);
     load.Text(box.right - 0x7b, box.top + 12,
@@ -381,7 +373,7 @@ void TradeDialogUpdate(void)
     load.Text(box.right - 0x46, box.top + 12, IndStringRaw(kGameStrList, 0xc8), heading);
 
     for (i = 0; i <= kLastRow; i++) {
-        box = ItemBox(tradeDialog, i + kFirstRowItem);
+        box = ItemBox(tradeDialog, i + TradeItem::kTopRow);
         insetBox = box;
         InsetRect(&insetBox, 1, 1);
         load.Fill(insetBox, i == selTradeItem ? ldefColors[2] : ldefColors[1]);
@@ -451,7 +443,7 @@ void TradeDialogUpdate(void)
         }
     }
 
-    box = ItemBox(tradeDialog, kCargoItem);
+    box = ItemBox(tradeDialog, TradeItem::kCargo);
     insetBox = box;
     InsetRect(&insetBox, 5, 3);
     text.clear();
@@ -546,7 +538,7 @@ void TradeDialogUpdate(void)
     load.Frame(box, rgbDarkGrey);
     TradeButtons().Draw(load, -1);
 
-    box = ItemBox(tradeDialog, kNewsItem);
+    box = ItemBox(tradeDialog, TradeItem::kNews);
     for (p = 0; p < kMaxDisasters; p++) {
         if (disasterData[p].loaded != 0 && disasterData[p].countdown > 0 &&
             disasterData[p].stellarID == shipData->targetStellar) {

@@ -3,6 +3,8 @@
 #include "player.h"
 #include "stellar.h"
 #include "buttons.h"
+#include "shopitems.h"
+#include "mapitems.h"
 
 #define kGridPageCells 20    /* the scroll-down guard's slack */
 #define kGridScrollStep 4    /* ...and the scroll-up guard's */
@@ -38,13 +40,14 @@ MapButtons::MapButtons() : ButtonBar(mapDialog, 6, HitRule::LastWins) {}
 
 void MapButtons::Update(short)
 {
-    Set(kMapDoneButton, 1, buttonLabel[kDoneButtonLabel]);
-    Set(kMapZoomOutButton, 4, buttonLabel[kMinusButtonLabel], Lit(canZoomOut != 0));
-    Set(kMapZoomInButton, 5, buttonLabel[kPlusButtonLabel], Lit(canZoomIn != 0));
-    Set(kMapClearRouteButton, 8, buttonLabel[kClearRouteButtonLabel], Lit(showClearRouteButton != 0));
-    Set(kMapInfluenceButton, 9,
+    Set(kMapDoneButton, MapItem::kDone, buttonLabel[kDoneButtonLabel]);
+    Set(kMapZoomOutButton, MapItem::kZoomOut, buttonLabel[kMinusButtonLabel], Lit(canZoomOut != 0));
+    Set(kMapZoomInButton, MapItem::kZoomIn, buttonLabel[kPlusButtonLabel], Lit(canZoomIn != 0));
+    Set(kMapClearRouteButton, MapItem::kClearRoute, buttonLabel[kClearRouteButtonLabel],
+        Lit(showClearRouteButton != 0));
+    Set(kMapInfluenceButton, MapItem::kBorders,
         buttonLabel[settings.showMapBorders != 0 ? kHideBordersButtonLabel : kShowBordersButtonLabel]);
-    Set(kMapSearchButton, 0xa, buttonLabel[kFindButtonLabel]);
+    Set(kMapSearchButton, MapItem::kSearch, buttonLabel[kFindButtonLabel]);
     SetPress(kMapZoomOutButton, canZoomOut != 0, canZoomOut != 0);
     SetPress(kMapZoomInButton, canZoomIn != 0, canZoomIn != 0);
     SetPress(kMapClearRouteButton, showClearRouteButton != 0, showClearRouteButton != 0);
@@ -57,12 +60,12 @@ void ShipyardButtons::Update(short)
     bool enabled[5] = { true, canBuy != 0, selShipyardItem != -1, shipyardScroll >= kGridScrollStep,
                         shipyardScroll < CountListed(dockedPortShipTypes, kMaxShipTypes) - kGridPageCells };
 
-    Set(kShipyardDoneButton, 7, buttonLabel[kDoneButtonLabel], Lit(enabled[0]));
-    Set(kShipyardBuyButton, 1, buttonLabel[shipBuyMode == 0 ? kBuyShipButtonLabel : kHireEscortButtonLabel],
-        Lit(enabled[1]));
-    Set(kShipyardInfoButton, 0xa, buttonLabel[kInfoButtonLabel], Lit(enabled[2]));
-    Set(kShipyardUpButton, 0xc, buttonLabel[kScrollUpButtonLabel], Lit(enabled[3]));
-    Set(kShipyardDownButton, 0xd, buttonLabel[kScrollDownButtonLabel], Lit(enabled[4]));
+    Set(kShipyardDoneButton, ShipyardItem::kDone, buttonLabel[kDoneButtonLabel], Lit(enabled[0]));
+    Set(kShipyardBuyButton, ShipyardItem::kBuy,
+        buttonLabel[shipBuyMode == 0 ? kBuyShipButtonLabel : kHireEscortButtonLabel], Lit(enabled[1]));
+    Set(kShipyardInfoButton, ShipyardItem::kInfo, buttonLabel[kInfoButtonLabel], Lit(enabled[2]));
+    Set(kShipyardUpButton, ShipyardItem::kScrollUp, buttonLabel[kScrollUpButtonLabel], Lit(enabled[3]));
+    Set(kShipyardDownButton, ShipyardItem::kScrollDown, buttonLabel[kScrollDownButtonLabel], Lit(enabled[4]));
     for (short i = 0; i < 5; i++)
         SetPress(i, enabled[i], enabled[i]);
 }
@@ -74,12 +77,12 @@ void OutfitButtons::Update(short)
     bool enabled[5] = { true, canBuy != 0, canSell != 0, outfitScroll >= kGridScrollStep,
                         outfitScroll < CountListed(dockedPortItems, kMaxOutfits) - kGridPageCells };
 
-    Set(kOutfitDoneButton, 1, buttonLabel[kDoneButtonLabel], Lit(enabled[0]));
-    Set(kOutfitBuyButton, 7, buttonLabel[kBuyButtonLabel],
+    Set(kOutfitDoneButton, OutfitItem::kDone, buttonLabel[kDoneButtonLabel], Lit(enabled[0]));
+    Set(kOutfitBuyButton, OutfitItem::kBuy, buttonLabel[kBuyButtonLabel],
         portBuysNoOutfits != 0 ? ButtonLook::Hidden : Lit(enabled[1]));
-    Set(kOutfitSellButton, 4, buttonLabel[kSellButtonLabel], Lit(enabled[2]));
-    Set(kOutfitUpButton, 0xa, buttonLabel[kScrollUpButtonLabel], Lit(enabled[3]));
-    Set(kOutfitDownButton, 0xb, buttonLabel[kScrollDownButtonLabel], Lit(enabled[4]));
+    Set(kOutfitSellButton, OutfitItem::kSell, buttonLabel[kSellButtonLabel], Lit(enabled[2]));
+    Set(kOutfitUpButton, OutfitItem::kScrollUp, buttonLabel[kScrollUpButtonLabel], Lit(enabled[3]));
+    Set(kOutfitDownButton, OutfitItem::kScrollDown, buttonLabel[kScrollDownButtonLabel], Lit(enabled[4]));
     for (short i = 0; i < 5; i++)
         SetPress(i, true, enabled[i]);
 }

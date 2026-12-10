@@ -8,6 +8,7 @@
 #include "render.h"
 #include "dialog.h"
 #include "buttons.h"
+#include "textitems.h"
 #include "scrolltext.h"
 #include "painter.h"
 
@@ -16,7 +17,8 @@ PicHandle textDialogBackgroundPic[3];
 TEHandle textDialogTextHandle;
 
 /* the text item, its scroll buttons and TextButtons' slots for them */
-constexpr ScrollingText::Layout kTextLayout = { 3, 5, 6, 1, 2, 10, 250 };
+constexpr ScrollingText::Layout kTextLayout = { TextItem::kBody, TextItem::kScrollUp, TextItem::kScrollDown,
+                                                1, 2, 10, 250 };
 
 static ScrollingText DialogText()
 {
@@ -112,7 +114,7 @@ void ShowTextDialog(Boolean allowMap, Boolean showMovie)
         for (i = 0; i < 3; i++)
             backdrops[i].Load(kTextDlgBackdropPictID + i);
     }
-    box = ItemBox(textDialog, 3);
+    box = ItemBox(textDialog, TextItem::kBody);
     textDialogTextHandle = TENew(&box, &box);
     {
         UI::Painter p(UI::Surface::Dialog(textDialog));
@@ -120,7 +122,7 @@ void ShowTextDialog(Boolean allowMap, Boolean showMovie)
         textHeight = p.WrappedHeight((*textDialogTextHandle)->text, (*textDialogTextHandle)->textLength,
                                      box.right - box.left, UI::Style::Small);
     }
-    box = ItemBox(textDialog, 3);
+    box = ItemBox(textDialog, TextItem::kBody);
     viewHeight = box.bottom - box.top;
     if (textHeight < viewHeight && descResourcePictId < kFirstResourceID) {
         if (textHeight >= kTextDlgMinHeight)
@@ -136,14 +138,14 @@ void ShowTextDialog(Boolean allowMap, Boolean showMovie)
         pt.h = 0;
         pt.v += slack * kTextDlgRecentre;
         OffsetDialogWindow(textDialog, pt.h, pt.v, 1);
-        MoveItem(textDialog, 1, 0, -slack);
-        MoveItem(textDialog, 5, 0, -slack);
-        MoveItem(textDialog, 6, 0, -slack);
-        box = ItemBox(textDialog, 3);
+        MoveItem(textDialog, TextItem::kOk, 0, -slack);
+        MoveItem(textDialog, TextItem::kScrollUp, 0, -slack);
+        MoveItem(textDialog, TextItem::kScrollDown, 0, -slack);
+        box = ItemBox(textDialog, TextItem::kBody);
         box.bottom -= slack;
-        SetItemBox(textDialog, 3, box);
-        (*textDialogTextHandle)->destRect = ItemBox(textDialog, 3);
-        (*textDialogTextHandle)->viewRect = ItemBox(textDialog, 3);
+        SetItemBox(textDialog, TextItem::kBody, box);
+        (*textDialogTextHandle)->destRect = ItemBox(textDialog, TextItem::kBody);
+        (*textDialogTextHandle)->viewRect = ItemBox(textDialog, TextItem::kBody);
         UI::Painter(UI::Surface::Dialog(textDialog)).EditMeasure(textDialogTextHandle, UI::Style::Small);
     }
     UpdateAllPortDialogs();
@@ -188,10 +190,10 @@ void ShowTextDialog(Boolean allowMap, Boolean showMovie)
         if (gQuit != 0)
             done = 1;
         itemHit = dialog.Modal();
-        if (itemHit == 1)
+        if (itemHit == TextItem::kOk)
             done = 1;
         DialogText().Step(itemHit);
-        if (itemHit == 4 && allowMap)
+        if (itemHit == TextItem::kMap && allowMap)
             MapFromDialog(textDialog);
         DialogText().InvalidateChanged(savedUp, savedDown);
     } while (done == 0);
@@ -234,7 +236,7 @@ void ShowTextDialog(Boolean allowMap, Boolean showMovie)
     }
 }
 
-static constexpr short kTextSlotItems[] = { 1, 5, 6 };
+static constexpr short kTextSlotItems[] = { TextItem::kOk, TextItem::kScrollUp, TextItem::kScrollDown };
 
 // FUNCTION: EVNOVA 0x00499440
 // MAC: _TextDialogFilter i386 0x00051f77 ppc 0x0005a820
@@ -243,10 +245,10 @@ Boolean TextDialogFilter(DialogPtr unused, const DialogEvent &ev, short *itemHit
     Point where;
 
     if (ev.what == DialogInput::Key) {
-        if (QuickKeyHit(&ev.press, 4, -1, -1, itemHit))
+        if (QuickKeyHit(&ev.press, TextItem::kMap, -1, -1, itemHit))
             return 1;
         if (ev.press.IsReturn() || ev.press.Is(Key::Escape)) {
-            *itemHit = 1;
+            *itemHit = TextItem::kOk;
             return 1;
         }
         if (DialogText().Key(ev.press, itemHit))
@@ -320,12 +322,12 @@ void TextDialogUpdate(void)
     if (descResourcePictId >= kFirstResourceID) {
         loaded = GetPicture(descResourcePictId);
         if (loaded != NULL) {
-            r = ItemBox(textDialog, 2);
+            r = ItemBox(textDialog, TextItem::kPicture);
             p.Picture(loaded, r);
             QDReleaseResource(loaded);
         }
     }
-    r = ItemBox(textDialog, 3);
+    r = ItemBox(textDialog, TextItem::kBody);
     p.EditDraw(textDialogTextHandle, r, { UI::Style::Small, UI::kWhite }, UI::kBlack);
     LoadPageToDialog(textDialog);
 }

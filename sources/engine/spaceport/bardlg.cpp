@@ -10,6 +10,7 @@
 #include "ships.h"
 #include "gamedialog.h"
 #include "buttons.h"
+#include "baritems.h"
 #include "text.h"
 #include "painter.h"
 
@@ -19,16 +20,6 @@
 #define kPlainBarPictID     0x2137
 #define kBarVenue           1
 #define kBrokeStrIndex      0x169
-#define kBarLeaveItem       1
-#define kBarRaceItem        2
-#define kBarNewsItem        3
-#define kBarHireItem        5
-#define kBarOfferItem       6       /* a mission offer falls due */
-#define kBarDescItem        7
-#define kBarPortraitItem    8
-#define kBarMapItem         8       /* the map quick key */
-#define kBarPlayerInfoItem  9
-#define kBarMissionInfoItem 10
 
 PicHandle newsPic;
 PicHandle barPic;
@@ -101,9 +92,9 @@ void BarDialog::Run()
 
 void BarDialog::Hit(short item)
 {
-    if (item == kBarLeaveItem)
+    if (item == BarItem::kLeave)
         done = 1;
-    if (item == kBarRaceItem) {
+    if (item == BarItem::kRace) {
         if (shipData->credits > 0) {
             DoRaceDialog();
         } else {
@@ -113,13 +104,13 @@ void BarDialog::Hit(short item)
         PortDialogUpdate();
         BarDialogUpdate();
     }
-    if (item == kBarNewsItem) {
+    if (item == BarItem::kNews) {
         BarButtons().DrawOnDialog(-1);
         DoNewsDialog();
         PortDialogUpdate();
         BarDialogUpdate();
     }
-    if (item == kBarHireItem) {
+    if (item == BarItem::kHire) {
         if (CanHireEscorts()) {
             BarButtons().DrawOnDialog(-1);
             shipBuyMode = 1;
@@ -129,26 +120,26 @@ void BarDialog::Hit(short item)
             RedrawDialogs();
         }
     }
-    if (item == kBarOfferItem)
+    if (item == BarItem::kOffer)
         OfferFromDialog(kBarVenue, barDialog);
-    if (item == kBarMapItem) {
+    if (item == BarItem::kMap) {
         OpenMapKeepingNav();
         shipData->targetStellar = savedStellar;
         shipData->navTargetKind = savedRoute;
         RedrawAfterSubDialog(barDialog);
     }
-    if (item == kBarPlayerInfoItem)
+    if (item == BarItem::kPlayerInfo)
         PlayerInfoFromDialog(barDialog);
-    if (item == kBarMissionInfoItem)
+    if (item == BarItem::kMissions)
         MissionInfoFromDialog(barDialog);
 }
 
 constexpr KeyItem kBarKeys[] = {
-    { 'g', kBarRaceItem }, { 'r', kBarRaceItem },
-    { 'w', kBarNewsItem }, { 'n', kBarNewsItem },
-    { 'h', kBarHireItem }, { 'e', kBarHireItem },
+    { 'g', BarItem::kRace }, { 'r', BarItem::kRace },
+    { 'w', BarItem::kNews }, { 'n', BarItem::kNews },
+    { 'h', BarItem::kHire }, { 'e', BarItem::kHire },
 };
-constexpr short kBarSlotItems[] = { kBarLeaveItem, kBarRaceItem, kBarNewsItem, -1, kBarHireItem, -1 };
+constexpr short kBarSlotItems[] = { BarItem::kLeave, BarItem::kRace, BarItem::kNews, -1, BarItem::kHire, -1 };
 
 // FUNCTION: EVNOVA 0x0047cdb0
 // MAC: _BarFilter i386 0x00047a4b ppc 0x000503e8
@@ -156,13 +147,13 @@ Boolean BarDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemHi
 {
     Point where;
 
-    if (LeaveRequested(kBarLeaveItem, itemHit))
+    if (LeaveRequested(BarItem::kLeave, itemHit))
         return 1;
     if (ev.what == DialogInput::Key) {
-        if (QuickKeyHit(&ev.press, kBarMapItem, kBarPlayerInfoItem, kBarMissionInfoItem, itemHit))
+        if (QuickKeyHit(&ev.press, BarItem::kMap, BarItem::kPlayerInfo, BarItem::kMissions, itemHit))
             return 1;
         if (ev.press.IsReturn() || ev.press.Is(Key::Escape)) {
-            *itemHit = kBarLeaveItem;
+            *itemHit = BarItem::kLeave;
             return 1;
         }
         if (KeyItemHit(ev.press, kBarKeys, itemHit))
@@ -173,7 +164,7 @@ Boolean BarDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemHi
         BarDialogUpdate();
         return ButtonItemHit(BarButtons().Track(where), kBarSlotItems, itemHit);
     }
-    return OfferDue(kBarOfferItem, itemHit);
+    return OfferDue(BarItem::kOffer, itemHit);
 }
 
 } // namespace
@@ -195,10 +186,10 @@ void BarDialogUpdate(void)
     if (barBackgroundPic != NULL)
         p.Picture(barBackgroundPic, DialogPortBox(barDialog));
     if (barPic != NULL) {
-        box = ItemBox(barDialog, kBarPortraitItem);
+        box = ItemBox(barDialog, BarItem::kPortrait);
         p.Picture(barPic, box);
     }
-    box = ItemBox(barDialog, kBarDescItem);
+    box = ItemBox(barDialog, BarItem::kDesc);
     p.TextBox(box, barDescText, strlen(barDescText), { UI::Style::Small, UI::kWhite }, UI::kBlack);
     BarButtons().Draw(p, -1);
     LoadPageToDialog(barDialog);
@@ -221,10 +212,6 @@ void BarDialogUpdate(void)
 #define kRaceRunnerPict      0x2152  /* +i per racer, +10 per animation frame */
 #define kRacerCount          4
 #define kLastRaceFrame       3
-#define kNewsDoneItem        1
-#define kRaceDoneItem        1
-#define kRaceHelpItem        2
-#define kRaceFirstButton     3       /* itemHit 3..6 pick a racer */
 #define kRaceHelpDesc        0x7ffc
 #define kRaceResultDesc      0x7ff8  /* + the winning racer */
 #define kRaceWinStrIndex     370
@@ -282,7 +269,7 @@ void NewsDialog::Run()
 
 void NewsDialog::Hit(short item)
 {
-    if (item == kNewsDoneItem)
+    if (item == NewsItem::kDone)
         done = 1;
 }
 
@@ -294,14 +281,14 @@ Boolean NewsDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemH
 
     *itemHit = -1;
     if (ev.what == DialogInput::Key && (ev.press.IsReturn() || ev.press.Is(Key::Escape))) {
-        *itemHit = kNewsDoneItem;
+        *itemHit = NewsItem::kDone;
         return 1;
     }
     if (ev.what == DialogInput::Click) {
         where = ev.where;
         Rect port = DialogPortBox(newsDialog);
         if (PtInRectPoint(where, &port) != 0) {
-            *itemHit = kNewsDoneItem;
+            *itemHit = NewsItem::kDone;
             return 1;
         }
     }
@@ -490,15 +477,15 @@ void RaceDialog::Hit(short item)
     std::string winText;
     size_t len;
 
-    if (item == kRaceDoneItem)
+    if (item == RaceItem::kDone)
         done = 1;
-    if (item == kRaceHelpItem) {
+    if (item == RaceItem::kHelp) {
         LoadDescription(textShowString, kRaceHelpDesc);
         ShowTextDialog(0, 0);
         RaceDialogUpdate();
     }
-    if (item >= kRaceFirstButton &&
-        item < kRaceFirstButton + kRacerCount) {
+    if (item >= RaceItem::kFirstRacer &&
+        item < RaceItem::kFirstRacer + kRacerCount) {
         if (KeyCheck(kScanLAlt) != 0 || KeyCheck(kScanRAlt) != 0)
         {
             if (shipData[0].credits > kMaxRaceBet)
@@ -512,7 +499,7 @@ void RaceDialog::Hit(short item)
         else
             raceBetAmount = shipData[0].credits;
         if (raceWinner == -1 && raceBetAmount > 0) {
-            racePick = item - kRaceFirstButton;
+            racePick = item - RaceItem::kFirstRacer;
             shipData[0].credits -= raceBetAmount;
             statusRedraw[kRedrawCargo] = 1;
             DrawStatus();
@@ -559,7 +546,7 @@ Boolean RaceDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemH
     Point where;
 
     if (ev.what == DialogInput::Key && (ev.press.IsReturn() || ev.press.Is(Key::Escape))) {
-        *itemHit = kRaceDoneItem;
+        *itemHit = RaceItem::kDone;
         return 1;
     }
     if (ev.what == DialogInput::Click) {

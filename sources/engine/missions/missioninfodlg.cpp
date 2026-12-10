@@ -10,6 +10,7 @@
 #include "prototypes.h"
 #include "gamedialog.h"
 #include "buttons.h"
+#include "missionitems.h"
 #include "text.h"
 #include "missionlist.h"
 #include "painter.h"
@@ -43,7 +44,7 @@ void SetupMissionInfoList(void)
         }
     }
 
-    box = ItemBox(missionInfoDialog, 2);
+    box = ItemBox(missionInfoDialog, MissionInfoItem::kList);
 
     bool scrollBar = !MissionList::Fits(box, count);
     if (scrollBar)
@@ -127,9 +128,9 @@ void MissionInfoDialog::Hit(short item)
     short n;
     short stellar;
 
-    if (item == 1)
+    if (item == MissionInfoItem::kDone)
         done = 1;
-    if (item == 6 && missionDialog == NULL) {
+    if (item == MissionInfoItem::kMap && missionDialog == NULL) {
         greenMissionSyst = -1;
         multiArrowsOnSingleSystem = 0;
         if (selMissionInfoListItem != -1) {
@@ -149,7 +150,7 @@ void MissionInfoDialog::Hit(short item)
         multiArrowsOnSingleSystem = 1;
         RedrawAfterSubDialog(missionInfoDialog);
     }
-    if (item == 5) {
+    if (item == MissionInfoItem::kAbort) {
         if (selMissionInfoListItem == -1) {
             PlaySound(beepSnd[3], 1, gSoundVolume, gSoundVolume);
             MissionInfoButtons().DrawOnDialog(-1);
@@ -197,7 +198,7 @@ void MissionInfoDialog::Hit(short item)
     }
 }
 
-static constexpr short kMissionInfoSlotItems[] = { 1, 5 };
+static constexpr short kMissionInfoSlotItems[] = { MissionInfoItem::kDone, MissionInfoItem::kAbort };
 
 /* Active missions, hidden ones included. */
 short MissionInfoDialog::CountActive()
@@ -258,10 +259,10 @@ Boolean MissionInfoDialog::Filter(DialogPtr unused, const DialogEvent &ev, short
     short old;
 
     if (ev.what == DialogInput::Key) {
-        if (QuickKeyHit(&ev.press, 6, -1, -1, itemHit))
+        if (QuickKeyHit(&ev.press, MissionInfoItem::kMap, -1, -1, itemHit))
             return 1;
         if (ev.press.IsReturn() || ev.press.Is(Key::Escape) || ev.press.IsBinding(keyPrefs.missions)) {
-            *itemHit = 1;
+            *itemHit = MissionInfoItem::kDone;
             return 1;
         }
         if (ev.press.Is(Key::Tab) || ev.press.Is(Key::Down))
@@ -271,7 +272,7 @@ Boolean MissionInfoDialog::Filter(DialogPtr unused, const DialogEvent &ev, short
     }
     if (ev.what == DialogInput::Click) {
         where = ev.where;
-        box = ItemBox(missionInfoDialog, 2);
+        box = ItemBox(missionInfoDialog, MissionInfoItem::kList);
         if (PtInRect(where.h, where.v, &box)) {
             LClick(where, ev.mods, missionInfoList);
             old = selMissionInfoListItem;
@@ -303,10 +304,10 @@ void MissionInfoDialogUpdate(void)
     p.Fill(DialogPortBox(missionInfoDialog), UI::kBlack);
     if (missionInfoBackgroundPic != NULL)
         p.Picture(missionInfoBackgroundPic, DialogPortBox(missionInfoDialog));
-    box = ItemBox(missionInfoDialog, 3);
+    box = ItemBox(missionInfoDialog, MissionInfoItem::kCaption);
     p.Text(box.left, box.bottom, IndStringRaw(kGameStrList, kDateCaptionIdx), { UI::Style::Small, rgbMedGrey });
     date = DateMedText(gameTime);
-    box = ItemBox(missionInfoDialog, 7);
+    box = ItemBox(missionInfoDialog, MissionInfoItem::kDate);
     p.Text(box.left, box.right, box.top + smallTextSize, date, { UI::Style::Small, rgbDarkGrey }, UI::Align::Center);
     DrawMissionBriefing(p, missionInfoDialog, selMissionInfoListItem != -1);
     MissionInfoButtons().Draw(p, -1);

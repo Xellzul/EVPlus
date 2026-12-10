@@ -11,6 +11,7 @@
 #include "ai.h"
 #include "gamedialog.h"
 #include "buttons.h"
+#include "portitems.h"
 #include "painter.h"
 #include "text.h"
 
@@ -166,13 +167,13 @@ void PortDialog::Hit(short item)
 
     if (gQuit)
         done = 1;
-    if (item == 12) {
+    if (item == PortItem::kLeave) {
         done = 1;
-    } else if (item == 2) {
+    } else if (item == PortItem::kPlayerInfo) {
         PlayerInfoFromDialog(portDialog);
-    } else if (item == 3) {
+    } else if (item == PortItem::kMap) {
         MapFromDialog(portDialog);
-    } else if (item == 4) {
+    } else if (item == PortItem::kRecharge) {
         uninhabited = SpobUninhabited(dockedPort);
         if (uninhabited == 0) {
             n = shipData->FuelCapacity();
@@ -191,11 +192,11 @@ void PortDialog::Hit(short item)
             gSpriteWorld->fastBlit = 0;
         }
         RedrawDialog(portDialog);
-    } else if (item == 5) {
+    } else if (item == PortItem::kPicture) {
         if (planetSnd != NULL
                 && SpobAmbientLoop(dockedPort) == 0)
             ST_PlaySoundParam(&planetSoundSpec);
-    } else if (item == 7) {
+    } else if (item == PortItem::kTrade) {
         if (SpobHasTrade(dockedPort) != 0) {
             PlanetButtons().DrawOnDialog(kAllButtonsOff);
             DoTradeDialog();
@@ -203,7 +204,7 @@ void PortDialog::Hit(short item)
             DrawStatus();
             RedrawDialog(portDialog);
         }
-    } else if (item == 8) {
+    } else if (item == PortItem::kOutfit) {
         if (SpobHasOutfitter(dockedPort) != 0) {
             RedrawDialog(portDialog);
             UpdateAllPortDialogs();
@@ -212,7 +213,7 @@ void PortDialog::Hit(short item)
             DrawStatus();
             RedrawDialog(portDialog);
         }
-    } else if (item == 9) {
+    } else if (item == PortItem::kShipyard) {
         if (SpobHasShipyard(dockedPort) != 0) {
             RedrawDialog(portDialog);
             UpdateAllPortDialogs();
@@ -221,7 +222,7 @@ void PortDialog::Hit(short item)
             statusRedraw[kRedrawCargo] = 1;
             RedrawDialog(portDialog);
         }
-    } else if (item == 10) {
+    } else if (item == PortItem::kMissionBBS) {
         if (canDoMissions != 0) {
             savedStellar = shipData->targetStellar;
             savedRoute = shipData->navTargetKind;
@@ -241,7 +242,7 @@ void PortDialog::Hit(short item)
             statusRedraw[kRedrawNav] = 1;
             DrawStatus();
         }
-    } else if (item == 11) {
+    } else if (item == PortItem::kBar) {
         RedrawDialog(portDialog);
         UpdateAllPortDialogs();
         if (SpobHasBar(dockedPort) != 0) {
@@ -249,9 +250,9 @@ void PortDialog::Hit(short item)
             DrawStatusCargo();
             RedrawDialog(portDialog);
         }
-    } else if (item == 14) {
+    } else if (item == PortItem::kMissions) {
         MissionInfoFromDialog(portDialog);
-    } else if (item == 15) {
+    } else if (item == PortItem::kOffer) {
         OfferFromDialog(kPortVenue, portDialog);
     }
 }
@@ -262,13 +263,14 @@ void PortDialog::Hit(short item)
 #define kNameBaseline 0x12
 
 constexpr KeyItem kPortKeys[] = {
-    { 'r', 4 }, { 'f', 4 }, { 'c', 7 }, { 't', 7 },
-    { 'o', 8 }, { 's', 9 }, { 'n', 10 }, { 'b', 11 },
+    { 'r', PortItem::kRecharge }, { 'f', PortItem::kRecharge }, { 'c', PortItem::kTrade }, { 't', PortItem::kTrade },
+    { 'o', PortItem::kOutfit }, { 's', PortItem::kShipyard }, { 'n', PortItem::kMissionBBS }, { 'b', PortItem::kBar },
 };
-constexpr short kPortSlotItems[] = { 12, 4, 7, 8, 9, 10, 11 };
+constexpr short kPortSlotItems[] = { PortItem::kLeave, PortItem::kRecharge, PortItem::kTrade, PortItem::kOutfit,
+                                     PortItem::kShipyard, PortItem::kMissionBBS, PortItem::kBar };
 
 /*
- * A click inside item 5 - the planet image - reports the image rather than
+ * A click inside the planet image (PortItem::kPicture) reports the image rather than
  * whatever button the tracker thought it was over.
  */
 // FUNCTION: EVNOVA 0x004928a0
@@ -280,7 +282,7 @@ Boolean PortDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemH
     short button;
 
     *itemHit = -1;
-    if (LeaveRequested(12, itemHit))
+    if (LeaveRequested(PortItem::kLeave, itemHit))
         return 1;
     if (SpobUninhabited(dockedPort))
         canDoMissions = 0;
@@ -298,19 +300,19 @@ Boolean PortDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemH
     *itemHit = -1;
     if (ev.what == DialogInput::Key) {
         if (ev.press.IsBinding(keyPrefs.map) && mapDialog == NULL) {
-            *itemHit = 3;
+            *itemHit = PortItem::kMap;
             return 1;
         }
         if (ev.press.IsBinding(keyPrefs.playerInfo) && infoDialog == NULL) {
-            *itemHit = 2;
+            *itemHit = PortItem::kPlayerInfo;
             return 1;
         }
         if (ev.press.IsBinding(keyPrefs.missions) && missionInfoDialog == NULL) {
-            *itemHit = 14;
+            *itemHit = PortItem::kMissions;
             return 1;
         }
         if (ev.press.IsReturn() || ev.press.Is(Key::Escape)) {
-            *itemHit = 12;
+            *itemHit = PortItem::kLeave;
             return 1;
         }
         if (KeyItemHit(ev.press, kPortKeys, itemHit))
@@ -320,9 +322,9 @@ Boolean PortDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemH
         where = ev.where;
         PortDialogUpdate();
         button = PlanetButtons().Track(where);
-        box = ItemBox(portDialog, 5);
+        box = ItemBox(portDialog, PortItem::kPicture);
         if (PtInRectPoint(where, &box)) {
-            *itemHit = 5;
+            *itemHit = PortItem::kPicture;
             return 1;
         }
         return ButtonItemHit(button, kPortSlotItems, itemHit);
@@ -348,14 +350,14 @@ void PortDialogUpdate(void)
     p.Fill(DialogPortBox(portDialog), UI::kBlack);
     if (portBackgroundPic != NULL)
         p.Picture(portBackgroundPic, DialogPortBox(portDialog));
-    box = ItemBox(portDialog, 3);
+    box = ItemBox(portDialog, PortItem::kName);
     p.Fill(box, UI::kBlack);
     p.Text(box.left, box.right, box.top + kNameBaseline, FromPascal(dockedPort->name),
            { UI::Style::Title, UI::kWhite }, UI::Align::Center);
-    box = ItemBox(portDialog, 5);
+    box = ItemBox(portDialog, PortItem::kPicture);
     if (planetPic != NULL)
         p.Picture(planetPic, box);
-    box = ItemBox(portDialog, 6);
+    box = ItemBox(portDialog, PortItem::kDesc);
     p.TextBox(box, descTextPtr, strlen(descTextPtr), { UI::Style::Small, UI::kWhite }, UI::kBlack);
     PlanetButtons().Draw(p, -8);
     LoadPageToDialog(portDialog);

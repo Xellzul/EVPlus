@@ -212,8 +212,8 @@ void MapInfoPanel::Draw()
     Rect info;
     Rect route;
 
-    info = ItemBox(mapDialog, kMapInfoItem);
-    route = ItemBox(mapDialog, kMapRouteItem);
+    info = ItemBox(mapDialog, MapItem::kInfo);
+    route = ItemBox(mapDialog, MapItem::kRoute);
     load.Line(route.left + 1, info.top, route.right - 2, info.top, UI::kBlack);
     short sel = selSystem;
     if (hypergateMapMode != 0

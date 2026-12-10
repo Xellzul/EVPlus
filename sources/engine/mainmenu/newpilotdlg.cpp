@@ -5,15 +5,10 @@
 #include "gameutil.h"
 #include "dialog.h"
 #include "text.h"
+#include "mainmenuitems.h"
 
 #define kNewPilotDlogID          0xc1d
 #define kNewPilotOneCharDlogID   0xc1e
-#define kItemOK                      1
-#define kItemCancel                  2
-#define kItemStrictPlay              4
-#define kItemFirstNameField          8
-#define kItemGenderPopup            11
-#define kItemCharPopup              13
 #define kNameFieldCount              2
 #define kNameFieldStride         0x100
 #define kMaxPilotNameLen          0x18
@@ -24,7 +19,7 @@ static Boolean NameFieldFilter(DialogPtr dlg, const DialogEvent &ev, short *item
 {
     uint32_t c;
 
-    if (ev.what != DialogInput::Key || dlg->editItem != kItemFirstNameField)
+    if (ev.what != DialogInput::Key || dlg->editItem != NewPilotItem::kFirstNameField)
         return 0;
     if (ev.press.kind == PressKind::Text)
         c = ev.press.text;
@@ -80,27 +75,27 @@ Boolean DoNewPilotNameDialog(char *strictPlay)
     if (!dialog.IsOpen())
         return 0;
 
-    SetDialogDefaultItem(dlg, 1);
+    SetDialogDefaultItem(dlg, NewPilotItem::kOk);
     FrontWindow(dlg);
     DrawDialog(dlg);
 
-    ctl = DialogItemAt(dlg, kItemStrictPlay);
+    ctl = DialogItemAt(dlg, NewPilotItem::kStrictPlay);
     if (strict != 0)
         SetControlValue(ctl, 1);
     else
         SetControlValue(ctl, 0);
 
     for (i = 0, p = newPlayerName[0]; i < kNameFieldCount; i++) {
-        SetItemText(dlg, i + kItemFirstNameField, FromPascal(p));
+        SetItemText(dlg, i + NewPilotItem::kFirstNameField, FromPascal(p));
         p += kNameFieldStride;
     }
-    SelectDialogItemText(dlg, kItemFirstNameField, 0, kSelectAllNameText);
+    SelectDialogItemText(dlg, NewPilotItem::kFirstNameField, 0, kSelectAllNameText);
     FlushEvents(everyEvent - diskMask, 0);
 
     /* the pop-up starts on the default character */
     GetDefaultCharResourceName(rawDefaultName);
     std::string defaultName = FromPascalToNul(rawDefaultName);
-    ctl = DialogItemAt(dlg, kItemCharPopup);
+    ctl = DialogItemAt(dlg, NewPilotItem::kCharPopup);
     selected = 1;
     if (!defaultName.empty()) {
         for (idx = 1; idx <= CountMenuItems(ctl); idx++) {
@@ -116,35 +111,35 @@ Boolean DoNewPilotNameDialog(char *strictPlay)
 
     do {
         itemHit = dialog.Modal();
-        if (itemHit == kItemOK) {
+        if (itemHit == NewPilotItem::kOk) {
             result = 1;
             done = 1;
             for (n = 0; n < kNameFieldCount; n++) {
-                ToStr255(ItemText(dlg, n + kItemFirstNameField), savedName);
+                ToStr255(ItemText(dlg, n + NewPilotItem::kFirstNameField), savedName);
                 PtoCstr(savedName);
                 if (strlen((char *)savedName) > kMaxPilotNameLen
                         || (n == 0 && strpbrk((char *)savedName, ":/\\") != NULL)) {
                     SysBeep(0);
                     result = 0;
                     done = 0;
-                    SelectDialogItemText(dlg, n + kItemFirstNameField, 0,
+                    SelectDialogItemText(dlg, n + NewPilotItem::kFirstNameField, 0,
                                          kMaxPilotNameLen - 1);
                     break;
                 }
             }
         }
-        if (itemHit == kItemStrictPlay) {
+        if (itemHit == NewPilotItem::kStrictPlay) {
             if (strict != 0)
                 strict = 0;
             else
                 strict = 1;
-            ctl = DialogItemAt(dlg, kItemStrictPlay);
+            ctl = DialogItemAt(dlg, NewPilotItem::kStrictPlay);
             if (strict != 0)
                 SetControlValue(ctl, 1);
             else
                 SetControlValue(ctl, 0);
         }
-        if (itemHit == kItemCancel) {
+        if (itemHit == NewPilotItem::kCancel) {
             result = 0;
             done = 1;
         }
@@ -152,13 +147,13 @@ Boolean DoNewPilotNameDialog(char *strictPlay)
 
     if (result != 0) {
         for (i = 0, p = newPlayerName[0]; i < kNameFieldCount; i++) {
-            ToStr255(ItemText(dlg, i + kItemFirstNameField), p);
+            ToStr255(ItemText(dlg, i + NewPilotItem::kFirstNameField), p);
             p += kNameFieldStride;
         }
         *strictPlay = strict;
-        ctl = DialogItemAt(dlg, kItemCharPopup);
+        ctl = DialogItemAt(dlg, NewPilotItem::kCharPopup);
         GetMenuItemText(ctl, GetControlValue(ctl), newPilotPopupChoice[0]);
-        ctl = DialogItemAt(dlg, kItemGenderPopup);
+        ctl = DialogItemAt(dlg, NewPilotItem::kGenderPopup);
         GetMenuItemText(ctl, GetControlValue(ctl), newPilotPopupChoice[1]);
     }
     dialog.Close();

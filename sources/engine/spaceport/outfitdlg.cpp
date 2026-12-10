@@ -11,6 +11,7 @@
 #include "sound.h"
 #include "gamedialog.h"
 #include "buttons.h"
+#include "shopitems.h"
 #include "text.h"
 #include "painter.h"
 
@@ -39,7 +40,7 @@ RGBColor shopGridColor[2];
 #define kOutfitDescBase 3000    /* desc ID of outfit 0's description */
 #define kOutfitPictBase 6000    /* PICT ID of outfit 0's picture */
 
-/* the item grid: four across, five down, out of item 5's box */
+/* the item grid: four across, five down, out of OutfitItem::kGrid's box */
 
 
 #define kOutfitDlogID    0x3ea
@@ -667,7 +668,7 @@ void OutfitDialog::Run()
     Picture backdrop(outfitBackgroundPic);
     Picture preview(previewPic);
     backdrop.Load(kOutfitPictID);
-    box = ItemBox(outfitDialog, kGridItem);
+    box = ItemBox(outfitDialog, OutfitItem::kGrid);
     SetupListRects((Point *)&box);
     strncpy(dialogDescTextPtr, "", 3);
     FlushEvents(everyEvent - diskMask, 0);
@@ -727,19 +728,19 @@ void OutfitDialog::Hit(short item)
     int32_t cost;
 
     filterKey = GetKeyModifiers();
-    if (item == 1)
+    if (item == OutfitItem::kDone)
         done = 1;
-    if (item == 2) {
+    if (item == OutfitItem::kMap) {
         OpenMapKeepingNav();
         shipData->targetStellar = savedUnk6C;
         shipData->navTargetKind = savedUnk6A;
         RedrawAfterSubDialog(outfitDialog);
     }
-    if (item == 13)
+    if (item == OutfitItem::kMissions)
         MissionInfoFromDialog(outfitDialog);
-    if (item == 8)
+    if (item == OutfitItem::kOffer)
         OfferFromDialog(kOutfitVenue, outfitDialog);
-    if (item == 7) {
+    if (item == OutfitItem::kBuy) {
         if (selOutfitItem != -1)
             canBuy = CanBuyOutfitItem(selOutfitItem);
         else
@@ -838,7 +839,7 @@ void OutfitDialog::Hit(short item)
             OutfitButtons().DrawOnDialog(-1);
         }
     }
-    if (item == 4 && canSell) {
+    if (item == OutfitItem::kSell && canSell) {
         n = 1;
         if ((filterKey & optionKey) != 0) {
             qtyLimit = shipSystems[selOutfitItem];
@@ -1054,7 +1055,7 @@ void OutfitDialog::Hit(short item)
         DrawStatus();
         OutfitButtons().DrawOnDialog(-1);
     }
-    if (item == 10 && outfitScroll >= kGridCols) {
+    if (item == OutfitItem::kScrollUp && outfitScroll >= kGridCols) {
         outfitScroll -= kGridCols;
         if (selOutfitListItem >= 0 && selOutfitListItem < kGridCells - kGridCols) {
             selOutfitListItem += kGridCols;
@@ -1067,7 +1068,7 @@ void OutfitDialog::Hit(short item)
         }
         RedrawDialog(outfitDialog);
     }
-    if (item == 11) {
+    if (item == OutfitItem::kScrollDown) {
         m = 0;
         for (i = 0; i < kMaxOutfits; i++) {
             if (dockedPortItems[i] != -1)
@@ -1089,8 +1090,9 @@ void OutfitDialog::Hit(short item)
     }
 }
 
-constexpr KeyItem kOutfitKeys[] = { { 'b', 7 }, { 's', 4 } };
-constexpr short kOutfitSlotItems[] = { 1, 7, 4, 10, 11 };
+constexpr KeyItem kOutfitKeys[] = { { 'b', OutfitItem::kBuy }, { 's', OutfitItem::kSell } };
+constexpr short kOutfitSlotItems[] = { OutfitItem::kDone, OutfitItem::kBuy, OutfitItem::kSell, OutfitItem::kScrollUp,
+                                       OutfitItem::kScrollDown };
 
 // FUNCTION: EVNOVA 0x004903c0
 // MAC: _OutfitFilter i386 0x00058039 ppc 0x00060298
@@ -1108,7 +1110,7 @@ Boolean OutfitDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *ite
     int wheel;
     int oldScroll;
 
-    if (LeaveRequested(1, itemHit))
+    if (LeaveRequested(OutfitItem::kDone, itemHit))
         return 1;
     *itemHit = -1;
     if (selOutfitItem != -1) {
@@ -1126,10 +1128,10 @@ Boolean OutfitDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *ite
         canBuy = 0;
     }
     if (ev.what == DialogInput::Key) {
-        if (QuickKeyHit(&ev.press, 2, -1, 13, itemHit))
+        if (QuickKeyHit(&ev.press, OutfitItem::kMap, -1, OutfitItem::kMissions, itemHit))
             return 1;
         if (ev.press.IsReturn() || ev.press.Is(Key::Escape)) {
-            *itemHit = 1;
+            *itemHit = OutfitItem::kDone;
             return 1;
         }
         if (KeyItemHit(ev.press, kOutfitKeys, itemHit))
@@ -1218,7 +1220,7 @@ Boolean OutfitDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *ite
     if (ev.what == DialogInput::Click) {
         RedrawDialog(outfitDialog);
         where = ev.where;
-        box = ItemBox(outfitDialog, kGridItem);
+        box = ItemBox(outfitDialog, OutfitItem::kGrid);
         if (PtInRectPoint(where, &box)) {
             count = (where.h - box.left) / kGridCellWidth;
             row = (where.v - box.top) / kGridCellHeight;
@@ -1263,10 +1265,10 @@ Boolean OutfitDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *ite
     }
     if (ev.what == DialogInput::Idle) {
         /* the wheel: over an overflowing description one notch scrolls it a line, else it presses
-           scroll up (10) or down (11) while that button is lit */
+           OutfitItem::kScrollUp or kScrollDown while that button is lit */
         wheel = MouseTakeWheel();
         if (wheel != 0 && descMaxScroll > 0) {
-            box = ItemBox(outfitDialog, 6);
+            box = ItemBox(outfitDialog, OutfitItem::kDesc);
             if (PtInRectPoint(ev.where, &box)) {
                 oldScroll = descScroll;
                 descScroll -= wheel * descLineHeight;
@@ -1280,7 +1282,7 @@ Boolean OutfitDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *ite
             }
         }
         if (wheel > 0 && outfitScroll >= kGridCols) {
-            *itemHit = 10;
+            *itemHit = OutfitItem::kScrollUp;
             return 1;
         }
         if (wheel < 0) {
@@ -1290,12 +1292,12 @@ Boolean OutfitDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *ite
                     count++;
             }
             if (outfitScroll < count - kGridCells) {
-                *itemHit = 11;
+                *itemHit = OutfitItem::kScrollDown;
                 return 1;
             }
         }
     }
-    return OfferDue(8, itemHit);
+    return OfferDue(OutfitItem::kOffer, itemHit);
 }
 
 } // namespace
@@ -1380,7 +1382,7 @@ void OutfitDialogUpdate(void)
     if (selOutfitListItem != -1)
         load.Frame(listScreenRect[selOutfitListItem], shopGridColor[0]);
     if (selOutfitListItem != -1) {
-        box = ItemBox(outfitDialog, 8);
+        box = ItemBox(outfitDialog, OutfitItem::kPicture);
         if (previewPicID != selOutfitItem + kOutfitPictBase) {
             if (previewPic != NULL) {
                 QDReleaseResource(previewPic);
@@ -1398,7 +1400,7 @@ void OutfitDialogUpdate(void)
             load.Text(box.left, box.right, ((box.bottom + box.top) / 2 + 6), IndString(kGameStrList, 0xd6), white,
                       UI::Align::Center);
         }
-        box = ItemBox(outfitDialog, 9);
+        box = ItemBox(outfitDialog, OutfitItem::kPrice);
         load.Text(box.left, (box.top + 12), IndStringRaw(kGameStrList, 0xd7), white);
         ApplyPriceAndTechnologyFlux(outfitSystem[selOutfitItem].cost, priceFluxMult[0],
                         outfitSystem[selOutfitItem].techLevel,
@@ -1448,7 +1450,7 @@ void OutfitDialogUpdate(void)
             }
         }
     }
-    box = ItemBox(outfitDialog, 6);
+    box = ItemBox(outfitDialog, OutfitItem::kDesc);
     if (selOutfitItem != descScrollOutfit) {
         descScroll = 0;
         descScrollOutfit = selOutfitItem;

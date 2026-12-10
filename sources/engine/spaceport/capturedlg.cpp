@@ -5,6 +5,7 @@
 #include "sound.h"
 #include "gamedialog.h"
 #include "buttons.h"
+#include "captureitems.h"
 #include "painter.h"
 #include "text.h"
 
@@ -49,19 +50,19 @@ CaptureUse CapturedAssignmentDialog::Run()
 
 void CapturedAssignmentDialog::Hit(short item)
 {
-    if (item == 1) {
+    if (item == CaptureItem::kFlagship) {
         PlaySound(beepSnd[1], 1, gSoundVolume, gSoundVolume);
         result = CaptureUse::Flagship;
         done = 1;
     }
-    if (item == 2) {
+    if (item == CaptureItem::kEscort) {
         PlaySound(beepSnd[1], 1, gSoundVolume, gSoundVolume);
         result = CaptureUse::Escort;
         done = 1;
     }
 }
 
-constexpr KeyItem kCapAssignKeys[] = { { 'm', 1 }, { 'e', 2 } };
+constexpr KeyItem kCapAssignKeys[] = { { 'm', CaptureItem::kFlagship }, { 'e', CaptureItem::kEscort } };
 
 // FUNCTION: EVNOVA 0x00498040
 // MAC: _CapturedAssignmentFilter i386 0x00051782 ppc 0x0005a024
@@ -100,7 +101,7 @@ void CapturedAssignmentDialogUpdate(void)
     p.Fill(DialogPortBox(captureDialog), UI::kBlack);
     if (captureBackgroundPic != NULL)
         p.Picture(captureBackgroundPic, DialogPortBox(captureDialog));
-    box = ItemBox(captureDialog, 3);
+    box = ItemBox(captureDialog, CaptureItem::kText);
     p.TextBox(box, IndString(kGameStrList, kCaptureStrIdx), { UI::Style::Small, UI::kWhite }, UI::kBlack);
     CapAssignButtons().Draw(p, -1);
     LoadPageToDialog(captureDialog);

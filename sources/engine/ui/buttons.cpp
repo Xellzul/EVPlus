@@ -7,6 +7,13 @@
 #include "render.h"
 #include "prototypes.h"
 #include "buttons.h"
+#include "captureitems.h"
+#include "textitems.h"
+#include "playerinfoitems.h"
+#include "missionitems.h"
+#include "baritems.h"
+#include "tradeitems.h"
+#include "commitems.h"
 #include "canvas.h"
 #include "painter.h"
 #include "text.h"
@@ -54,9 +61,9 @@ void TradeButtons::Update(short)
     bool buy = CanBuyGoods(selTradeItem) != 0;
     bool sell = CanSellGoods(selTradeItem) != 0;
 
-    Set(kTradeDoneButton, 1, buttonLabel[kDoneButtonLabel]);
-    Set(kTradeBuyButton, 0xd, buttonLabel[kBuyButtonLabel], Lit(buy));
-    Set(kTradeSellButton, 0xe, buttonLabel[kSellButtonLabel], Lit(sell));
+    Set(kTradeDoneButton, TradeItem::kDone, buttonLabel[kDoneButtonLabel]);
+    Set(kTradeBuyButton, TradeItem::kBuy, buttonLabel[kBuyButtonLabel], Lit(buy));
+    Set(kTradeSellButton, TradeItem::kSell, buttonLabel[kSellButtonLabel], Lit(sell));
     SetPress(kTradeBuyButton, true, buy);
     SetPress(kTradeSellButton, true, sell);
 }
@@ -65,8 +72,8 @@ CapAssignButtons::CapAssignButtons() : ButtonBar(captureDialog, 2, HitRule::Firs
 
 void CapAssignButtons::Update(short)
 {
-    Set(0, 1, buttonLabel[kUseAsMyShipButtonLabel]);
-    Set(1, 2, buttonLabel[kUseAsEscortButtonLabel]);
+    Set(0, CaptureItem::kFlagship, buttonLabel[kUseAsMyShipButtonLabel]);
+    Set(1, CaptureItem::kEscort, buttonLabel[kUseAsEscortButtonLabel]);
 }
 
 CommButtons::CommButtons() : ButtonBar(commDialog, 3, HitRule::FirstWins) {}
@@ -86,9 +93,10 @@ void CommButtons::Update(short)
         else if (commShip->parentShip == 0 && commShip->aiType == kAIEscort && !hasMission)
             middle = kReleaseButtonLabel;
     }
-    Set(0, 1, buttonLabel[kCloseChannelButtonLabel]);
-    Set(1, quiet ? 4 : 2, buttonLabel[middle], quiet ? ButtonLook::Hidden : ButtonLook::Normal);
-    Set(2, quiet ? 2 : 3, buttonLabel[kGreetingsButtonLabel]);
+    Set(0, CommItem::kClose, buttonLabel[kCloseChannelButtonLabel]);
+    Set(1, quiet ? CommItem::kQuietRequest : CommItem::kRequest, buttonLabel[middle],
+        quiet ? ButtonLook::Hidden : ButtonLook::Normal);
+    Set(2, quiet ? CommItem::kQuietGreet : CommItem::kGreet, buttonLabel[kGreetingsButtonLabel]);
 }
 
 PlanetCommButtons::PlanetCommButtons() : ButtonBar(commDialog, 3, HitRule::FirstWins) {}
@@ -101,9 +109,9 @@ void PlanetCommButtons::Update(short)
 
     if (third && Drawing())
         lastLabel = spob.dominated != 0 ? kReleaseButtonLabel : kDemandTributeButtonLabel;
-    Set(0, 1, buttonLabel[kCloseChannelButtonLabel]);
-    Set(1, 2, buttonLabel[hatesPlayer != 0 ? kOfferBribeButtonLabel : kGreetingsButtonLabel]);
-    Set(2, 3, buttonLabel[lastLabel], Lit(third));
+    Set(0, PlanetCommItem::kClose, buttonLabel[kCloseChannelButtonLabel]);
+    Set(1, PlanetCommItem::kGreet, buttonLabel[hatesPlayer != 0 ? kOfferBribeButtonLabel : kGreetingsButtonLabel]);
+    Set(2, PlanetCommItem::kDemand, buttonLabel[lastLabel], Lit(third));
 }
 
 MissionButtons::MissionButtons() : ButtonBar(missionDialog, 2, HitRule::FirstWins) {}
@@ -112,8 +120,8 @@ void MissionButtons::Update(short)
 {
     bool picked = selMissionListItem != -1;
 
-    Set(kMissionAcceptButton, 1, buttonLabel[kAcceptButtonLabel], Lit(picked));
-    Set(kMissionOkButton, 7, buttonLabel[kLeaveButtonLabel]);
+    Set(kMissionAcceptButton, MissionItem::kAccept, buttonLabel[kAcceptButtonLabel], Lit(picked));
+    Set(kMissionOkButton, MissionItem::kDone, buttonLabel[kLeaveButtonLabel]);
     SetPress(kMissionAcceptButton, picked, picked);
 }
 
@@ -123,8 +131,8 @@ void MissionInfoButtons::Update(short)
 {
     bool picked = selMissionListItem != -1;
 
-    Set(kMissionInfoDoneButton, 1, buttonLabel[kDoneButtonLabel]);
-    Set(kMissionInfoAbortButton, 5, buttonLabel[kAbortButtonLabel],
+    Set(kMissionInfoDoneButton, MissionInfoItem::kDone, buttonLabel[kDoneButtonLabel]);
+    Set(kMissionInfoAbortButton, MissionInfoItem::kAbort, buttonLabel[kAbortButtonLabel],
         Lit(picked && showAbortMissionButton != 0));
     SetPress(kMissionInfoAbortButton, picked, picked);
 }
@@ -134,15 +142,15 @@ SingleMissionButtons::SingleMissionButtons() : ButtonBar(missionDialog, 4, HitRu
 void SingleMissionButtons::Update(short)
 {
     if (canRefuseMission != 0) {
-        Set(0, 1, missionButtonLabel[0]);
-        Set(1, 2, missionButtonLabel[1]);
+        Set(0, SingleMissionItem::kAccept, missionButtonLabel[0]);
+        Set(1, SingleMissionItem::kRefuse, missionButtonLabel[1]);
     } else {
         Rect none = { -1, -1, 0, 0 };
-        Set(0, 6, missionButtonLabel[0]);
+        Set(0, SingleMissionItem::kLoneAccept, missionButtonLabel[0]);
         SetBox(1, none, missionButtonLabel[1], ButtonLook::Hidden);
     }
-    Set(2, 9, buttonLabel[kScrollUpButtonLabel], ScrollLook(canScrollTextUp != 0));
-    Set(3, 10, buttonLabel[kScrollDownButtonLabel], ScrollLook(canScrollTextDown != 0));
+    Set(2, SingleMissionItem::kScrollUp, buttonLabel[kScrollUpButtonLabel], ScrollLook(canScrollTextUp != 0));
+    Set(3, SingleMissionItem::kScrollDown, buttonLabel[kScrollDownButtonLabel], ScrollLook(canScrollTextDown != 0));
 }
 
 PlayerInfoButtons::PlayerInfoButtons(short page) : ButtonBar(infoDialog, 6, HitRule::FirstWins), page(page) {}
@@ -155,7 +163,8 @@ void PlayerInfoButtons::Update(short)
 
     for (short i = 0; i < 5; i++)
         Set(i, i + 1, buttonLabel[kLabels[i]]);
-    Set(5, 7, buttonLabel[kJettisonButtonLabel], jettison ? ButtonLook::Normal : ButtonLook::Hidden);
+    Set(5, PlayerInfoItem::kJettison, buttonLabel[kJettisonButtonLabel],
+        jettison ? ButtonLook::Normal : ButtonLook::Hidden);
     if (page >= 0 && page < 6)
         buttons[page].latched = true;
 }
@@ -167,11 +176,12 @@ void EscortButtons::Update(short)
     bool upgrading = commShip != 0 && commShip->upgradeOnLanding != 0;
     bool selling = commShip != 0 && commShip->sellOnLanding != 0;
 
-    Set(0, 1, buttonLabel[kCloseChannelButtonLabel]);
-    Set(1, 2, buttonLabel[kReleaseButtonLabel]);
-    Set(2, 3, buttonLabel[upgrading ? kCancelUpgradeButtonLabel : kUpgradeEscortButtonLabel],
+    Set(0, EscortItem::kClose, buttonLabel[kCloseChannelButtonLabel]);
+    Set(1, EscortItem::kRelease, buttonLabel[kReleaseButtonLabel]);
+    Set(2, EscortItem::kUpgrade, buttonLabel[upgrading ? kCancelUpgradeButtonLabel : kUpgradeEscortButtonLabel],
         Lit(canUpgradeEscort != 0));
-    Set(3, 4, buttonLabel[selling ? kCancelSaleButtonLabel : kSellEscortButtonLabel], Lit(canSellEscort != 0));
+    Set(3, EscortItem::kSell, buttonLabel[selling ? kCancelSaleButtonLabel : kSellEscortButtonLabel],
+        Lit(canSellEscort != 0));
 }
 
 HaggleButtons::HaggleButtons() : ButtonBar(haggleDialog, 2, HitRule::LastWins) {}
@@ -180,15 +190,18 @@ void HaggleButtons::Update(short)
 {
     bool paying = haggleMode == 1;
 
-    Set(kHaggleYesButton, 1, buttonLabel[paying ? kAcceptPaymentButtonLabel : kAcceptPriceButtonLabel]);
-    Set(kHaggleNoButton, 2, buttonLabel[paying ? kDemandMoreButtonLabel : kLowerPriceButtonLabel]);
+    Set(kHaggleYesButton, HaggleItem::kAccept,
+        buttonLabel[paying ? kAcceptPaymentButtonLabel : kAcceptPriceButtonLabel]);
+    Set(kHaggleNoButton, HaggleItem::kCounter,
+        buttonLabel[paying ? kDemandMoreButtonLabel : kLowerPriceButtonLabel]);
 }
 
 PlunderButtons::PlunderButtons() : ButtonBar(plunderDialog, 6, HitRule::LastWins) {}
 
 void PlunderButtons::Update(short)
 {
-    static constexpr short kItems[6] = { 1, 2, 3, 4, 6, 7 };
+    static constexpr short kItems[6] = { PlunderItem::kLeave, PlunderItem::kCargo, PlunderItem::kCredits,
+                                         PlunderItem::kAmmo, PlunderItem::kFuel, PlunderItem::kCapture };
     static constexpr short kLabels[6] = { kAbortButtonLabel, kPlunderCargoButtonLabel, kCreditsButtonLabel,
                                           kAmmoButtonLabel, kEnergyButtonLabel, kCaptureShipButtonLabel };
     bool enabled[6] = { true, salvageType != -1, salvageCredits > 0, (short)salvageAmmoType != -1,
@@ -204,29 +217,29 @@ BarButtons::BarButtons() : ButtonBar(barDialog, 6, HitRule::LastWins) {}
 
 void BarButtons::Update(short)
 {
-    Set(0, 1, buttonLabel[kLeaveButtonLabel]);
-    Set(1, 2, buttonLabel[kGambleButtonLabel]);
-    Set(2, 3, buttonLabel[kHolovidButtonLabel]);
-    Set(3, 4, buttonLabel[0], ButtonLook::Dim);
-    Set(4, 5, buttonLabel[kHireEscortButtonLabel], Lit(CanHireEscorts() != 0));
-    Set(5, 6, buttonLabel[0], ButtonLook::Dim);
+    Set(0, BarItem::kLeave, buttonLabel[kLeaveButtonLabel]);
+    Set(1, BarItem::kRace, buttonLabel[kGambleButtonLabel]);
+    Set(2, BarItem::kNews, buttonLabel[kHolovidButtonLabel]);
+    Set(3, BarItem::kSpare1, buttonLabel[0], ButtonLook::Dim);
+    Set(4, BarItem::kHire, buttonLabel[kHireEscortButtonLabel], Lit(CanHireEscorts() != 0));
+    Set(5, BarItem::kSpare2, buttonLabel[0], ButtonLook::Dim);
 }
 
 TextButtons::TextButtons() : ButtonBar(textDialog, 3, HitRule::LastWins) {}
 
 void TextButtons::Update(short)
 {
-    Set(0, 1, buttonLabel[kOkButtonLabel]);
-    Set(1, 5, buttonLabel[kScrollUpButtonLabel], ScrollLook(canScrollTextUp != 0));
-    Set(2, 6, buttonLabel[kScrollDownButtonLabel], ScrollLook(canScrollTextDown != 0));
+    Set(0, TextItem::kOk, buttonLabel[kOkButtonLabel]);
+    Set(1, TextItem::kScrollUp, buttonLabel[kScrollUpButtonLabel], ScrollLook(canScrollTextUp != 0));
+    Set(2, TextItem::kScrollDown, buttonLabel[kScrollDownButtonLabel], ScrollLook(canScrollTextDown != 0));
 }
 
 RaceButtons::RaceButtons() : ButtonBar(raceDialog, 6, HitRule::FirstWins) {}
 
 void RaceButtons::Update(short hilited)
 {
-    Set(0, 1, buttonLabel[raceWinner == -1 && raceCount == 0 ? kCancelButtonLabel : kDoneButtonLabel]);
-    Set(1, 2, buttonLabel[kHelpButtonLabel]);
+    Set(0, RaceItem::kDone, buttonLabel[raceWinner == -1 && raceCount == 0 ? kCancelButtonLabel : kDoneButtonLabel]);
+    Set(1, RaceItem::kHelp, buttonLabel[kHelpButtonLabel]);
     for (short i = 0; i < 4; i++) {
         short frame = raceWinner == i ? 2 : raceWinner != -1 ? 3 : hilited == i + 2 ? 1 : 0;
         Set(i + 2, i + 3, buttonLabel[0], ButtonLook::Picture).pic = raceButtonPic[i][frame];

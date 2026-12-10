@@ -10,6 +10,7 @@
 #include "ai.h"
 #include "gamedialog.h"
 #include "buttons.h"
+#include "playerinfoitems.h"
 #include "text.h"
 #include "painter.h"
 #include "gamerules.h"
@@ -171,7 +172,7 @@ void PlayerInfoDialog::Run()
     }
     SetupPlayerInfoText();
     saved = DialogPortBox(infoDialog);
-    box6 = ItemBox(infoDialog, 6);
+    box6 = ItemBox(infoDialog, PlayerInfoItem::kText);
     measured = TENew(&box6, &box6);
     tallest = -1;
     {
@@ -196,11 +197,11 @@ void PlayerInfoDialog::Run()
         dv = 0;
         dv -= delta * 0.5;
         OffsetDialogWindow(infoDialog, 0, dv, 1);
-        MoveItem(infoDialog, 1, 0, delta);
-        MoveItem(infoDialog, 7, 0, delta);
+        MoveItem(infoDialog, PlayerInfoItem::kDone, 0, delta);
+        MoveItem(infoDialog, PlayerInfoItem::kJettison, 0, delta);
         r = box6;
         r.bottom += delta;
-        SetItemBox(infoDialog, 6, r);
+        SetItemBox(infoDialog, PlayerInfoItem::kText, r);
     }
     FlushEvents(everyEvent - diskMask, 0);
     RedrawDialog(infoDialog);
@@ -217,13 +218,13 @@ void PlayerInfoDialog::Run()
 
 void PlayerInfoDialog::Hit(short item)
 {
-    if (item == 1)
+    if (item == PlayerInfoItem::kDone)
         done = 1;
-    if (item >= 2 && item <= 5) {
+    if (item >= PlayerInfoItem::kFirstPage && item <= PlayerInfoItem::kLastPage) {
         selPlayerInfoMode = item - 1;
         RedrawDialog(infoDialog);
     }
-    if (item == 7 && selPlayerInfoMode == 2) {
+    if (item == PlayerInfoItem::kJettison && selPlayerInfoMode == 2) {
         if (PlayerHasJettisonableCargo()) {
             if (EVYesNoDialog(IndStringRaw(kGameStrList, kRetireQuestionIdx))) {
                 JettisonCargo(1);
@@ -234,7 +235,9 @@ void PlayerInfoDialog::Hit(short item)
     }
 }
 
-constexpr short kPlayerInfoSlotItems[] = { 1, 2, 3, 4, 5, 7 };
+constexpr short kPlayerInfoSlotItems[] = { PlayerInfoItem::kDone, PlayerInfoItem::kGeneral,
+                                           PlayerInfoItem::kCargo, PlayerInfoItem::kExtras,
+                                           PlayerInfoItem::kHonors, PlayerInfoItem::kJettison };
 
 // FUNCTION: EVNOVA 0x0049a3a0
 // MAC: _PlayerInfoFilter i386 0x00053ae9 ppc 0x0005c1b8
@@ -257,7 +260,7 @@ Boolean PlayerInfoDialog::Filter(DialogPtr unused, const DialogEvent &ev, short 
             return 1;
         }
         if (ev.press.IsReturn() || ev.press.Is(Key::Escape) || ev.press.IsBinding(keyPrefs.playerInfo)) {
-            *itemHit = 1;
+            *itemHit = PlayerInfoItem::kDone;
             return 1;
         }
     }
@@ -299,7 +302,7 @@ void PlayerInfoDialogUpdate(void)
 
     DrawPlayerInfoBackground(p, DialogPortBox(infoDialog));
 
-    box = ItemBox(infoDialog, 6);
+    box = ItemBox(infoDialog, PlayerInfoItem::kText);
 
     if (selPlayerInfoMode == 1) {
         /* --- left column --- */

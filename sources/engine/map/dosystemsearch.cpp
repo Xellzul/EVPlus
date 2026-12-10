@@ -7,6 +7,7 @@
 #include "dialog.h"
 #include "stellar.h"
 #include "text.h"
+#include "mapitems.h"
 
 /* the map object's globals */
 Image_t *redMapArrow;
@@ -23,7 +24,6 @@ short selSystem;
 DialogPtr mapDialog;
 
 #define kSearchDlogID 0xbbd
-#define kSearchTextItem 5
 
 // FUNCTION: EVNOVA 0x004aab30
 // MAC: _DoSystemSearch i386 0x00011c86 ppc 0x000156dc
@@ -49,10 +49,10 @@ bool DoSystemSearch(void)
     if (!dialog.IsOpen())
         return false;
 
-    SetDialogDefaultItem(dlg, 1);
+    SetDialogDefaultItem(dlg, SearchItem::kFind);
 
-    SetItemText(dlg, kSearchTextItem, "");
-    SelectDialogItemText(dlg, kSearchTextItem, 0, 1);
+    SetItemText(dlg, SearchItem::kText, "");
+    SelectDialogItemText(dlg, SearchItem::kText, 0, 1);
     FlushEvents(everyEvent - diskMask, 0);
     ShowTheCursor();
 
@@ -60,11 +60,11 @@ bool DoSystemSearch(void)
     searchNow = 0;
     do {
         itemHit = dialog.Modal();
-        if (itemHit == 1) {
-            ToStr255(ItemText(dlg, kSearchTextItem), rawText);
+        if (itemHit == SearchItem::kFind) {
+            ToStr255(ItemText(dlg, SearchItem::kText), rawText);
             searchNow = 1;
         }
-        if (itemHit == 3) {
+        if (itemHit == SearchItem::kCancel) {
             searchNow = 1;
         }
     } while (!searchNow);

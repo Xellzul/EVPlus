@@ -5,6 +5,7 @@
 #include "ships.h"
 #include "stellar.h"
 #include "buttons.h"
+#include "portitems.h"
 
 
 PlanetButtons::PlanetButtons() : ButtonBar(portDialog, kPortButtons, HitRule::LastWins) {}
@@ -12,7 +13,9 @@ PlanetButtons::PlanetButtons() : ButtonBar(portDialog, kPortButtons, HitRule::La
 void PlanetButtons::Update(short)
 {
     static_assert(kPortButtons <= kMaxButtons, "one slot per spaceport button");
-    static constexpr short kItems[kPortButtons] = { 0xc, 4, 7, 8, 9, 0xa, 0xb };
+    static constexpr short kItems[kPortButtons] = { PortItem::kLeave, PortItem::kRecharge, PortItem::kTrade,
+                                                    PortItem::kOutfit, PortItem::kShipyard,
+                                                    PortItem::kMissionBBS, PortItem::kBar };
     static constexpr short kLabels[kPortButtons] = { kLeaveButtonLabel, kRechargeButtonLabel,
                                                      kTradeCenterButtonLabel, kOutfitterButtonLabel,
                                                      kShipyardButtonLabel, kMissionBBSButtonLabel,

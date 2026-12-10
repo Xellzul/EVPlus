@@ -1,15 +1,7 @@
-/* mapdialog.h -- what the galaxy map's files share: DLOG 2000's items, the redraw and gate destinations */
+/* mapdialog.h -- what the galaxy map's files share: DLOG 2000's items (mapitems.h), the redraw and gate destinations */
 #pragma once
 
-/* DLOG 2000's items; 1 is kItemAccept and 3 kMapPictItem */
-constexpr short kMapInfoItem = 2;           /* the selected system's panel */
-constexpr short kMapZoomOutItem = 4;
-constexpr short kMapZoomInItem = 5;
-constexpr short kMapRouteItem = 6;          /* the destination and route panel */
-constexpr short kMapCursorItem = 7;
-constexpr short kMapClearRouteItem = 8;
-constexpr short kMapBordersItem = 9;
-constexpr short kMapSearchItem = 10;
+#include "mapitems.h"
 
 /* hypergate mode: the gate's destinations into list (room for kSpobHyperLinks), each active system once, in the gate's
    order; returns their count, 0 outside hypergate mode */

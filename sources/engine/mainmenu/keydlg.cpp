@@ -9,16 +9,12 @@
 #include "gamedialog.h"
 #include "painter.h"
 #include "text.h"
+#include "mainmenuitems.h"
 
 namespace {
 
 constexpr short kWidth = 594;
 constexpr short kHeight = 353;
-constexpr short kOKItem = 1;
-constexpr short kCancelItem = 2;
-constexpr short kDefaultItem = 3;
-constexpr short kPanelItem = 4;
-constexpr short kFirstBindingItem = 5;
 constexpr short kSpeedUpRow = 34;
 constexpr short kRowWidth = 81;
 constexpr short kRowHeight = 22;
@@ -207,7 +203,7 @@ void KeyDialog::Hit(short item)
     ScanCode localBuf[kBindingCount];
     ScanCode defaultBuf[kBindingCount];
 
-    if (item == kOKItem) {
+    if (item == KeyPrefsItem::kOk) {
         matched = 0;
         for (j = 0; j < kBindingCount; j++) {
             if (DupKeyCheck(newKeyPrefs[j], j)) {
@@ -224,9 +220,9 @@ void KeyDialog::Hit(short item)
             SavePrefs();
         }
     }
-    if (item == kCancelItem)
+    if (item == KeyPrefsItem::kCancel)
         done = 1;
-    if (item == kDefaultItem) {
+    if (item == KeyPrefsItem::kDefault) {
         KeyPrefsToSlotTable();
         for (i = 0; i < kBindingCount; i++)
             localBuf[i] = newKeyPrefs[i];
@@ -242,8 +238,8 @@ void KeyDialog::Hit(short item)
         keyDialogSel = 0;
         RedrawDialog(keyDialog);
     }
-    if (item >= kFirstBindingItem && item < kFirstBindingItem + kBindingCount) {
-        keyDialogSel = item - kFirstBindingItem;
+    if (item >= KeyPrefsItem::kFirstBinding && item < KeyPrefsItem::kFirstBinding + kBindingCount) {
+        keyDialogSel = item - KeyPrefsItem::kFirstBinding;
         RedrawDialog(keyDialog);
     }
 }
@@ -262,9 +258,9 @@ Boolean KeyDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemHi
         *itemHit = -1;
         i = 0;
         do {
-            box = ItemBox(keyDialog, (short)i + kFirstBindingItem);
+            box = ItemBox(keyDialog, (short)i + KeyPrefsItem::kFirstBinding);
             if (PtInRect(h, v, &box) != 0) {
-                *itemHit = (short)i + kFirstBindingItem;
+                *itemHit = (short)i + KeyPrefsItem::kFirstBinding;
                 return 1;
             }
             i = i + 1;
@@ -302,7 +298,7 @@ void KeyDialogUpdate(void)
     Rect picBox;
     short i;
 
-    picBox = ItemBox(keyDialog, kPanelItem);
+    picBox = ItemBox(keyDialog, KeyPrefsItem::kPanel);
     {
         UI::Painter work{UI::Surface(View::UIWork())};
 
@@ -311,7 +307,7 @@ void KeyDialogUpdate(void)
         for (i = 0; i < kBindingCount; i++) {
             UI::TextSpec key = { UI::Style::System, UI::kBlack };
 
-            itemBox = ItemBox(keyDialog, i + kFirstBindingItem);
+            itemBox = ItemBox(keyDialog, i + KeyPrefsItem::kFirstBinding);
             if (keyDialogSel == i) {
                 fill = itemBox;
                 InsetRect(&fill, 1, 1);

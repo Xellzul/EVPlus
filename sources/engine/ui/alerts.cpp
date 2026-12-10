@@ -1,6 +1,7 @@
 /* alerts.cpp -- alerts, yes/no, text input and quantity dialogs */
 
 #include "dialogs.h"
+#include "alertitems.h"
 #include "render.h"
 #include "ai.h"
 #include "dialog.h"
@@ -27,14 +28,14 @@ void EVNoteAlert(const std::string &text)
         PlatAlert("EV Nova", text.c_str());
         return;
     }
-    SetDialogDefaultItem(alertDialog, 1);
+    SetDialogDefaultItem(alertDialog, AlertItem::kOk);
     DrawDialog(alertDialog);
-    SetItemText(alertDialog, 3, text);
+    SetItemText(alertDialog, AlertItem::kText, text);
     FlushEvents(everyEvent - diskMask, 0);
     ShowTheCursor();
     do {
         itemHit = dialog.Modal();
-        if (itemHit == 1)
+        if (itemHit == AlertItem::kOk)
             done = 1;
     } while (done == 0);
     dialog.Close();
@@ -53,17 +54,17 @@ Boolean EVYesNoDialog(const std::string &text)
     dialog.Open(3002, NULL, NULL, &alertDialog);
     if (!dialog.IsOpen())
         return 0;
-    SetDialogDefaultItem(alertDialog, 1);
-    SetItemText(alertDialog, 3, text);
+    SetDialogDefaultItem(alertDialog, YesNoItem::kOk);
+    SetItemText(alertDialog, YesNoItem::kText, text);
     FlushEvents(everyEvent - diskMask, 0);
     ShowTheCursor();
     do {
         itemHit = dialog.Modal();
-        if (itemHit == 1) {
+        if (itemHit == YesNoItem::kOk) {
             result = 1;
             done = 1;
         }
-        if (itemHit == 5) {
+        if (itemHit == YesNoItem::kCancel) {
             result = 0;
             done = 1;
         }
@@ -86,38 +87,35 @@ Boolean EVTextInputDialog(const std::string &prompt, const std::string &initial,
     dialog.Open(3001, NULL, NULL, &alertDialog);
     if (!dialog.IsOpen())
         return 0;
-    SetDialogDefaultItem(alertDialog, 1);
-    SetItemText(alertDialog, 3, prompt);
-    SetItemText(alertDialog, 5, initial);
-    SelectDialogItemText(alertDialog, 5, 0, 254);
+    SetDialogDefaultItem(alertDialog, InputItem::kOk);
+    SetItemText(alertDialog, InputItem::kPrompt, prompt);
+    SetItemText(alertDialog, InputItem::kText, initial);
+    SelectDialogItemText(alertDialog, InputItem::kText, 0, 254);
     FlushEvents(everyEvent - diskMask, 0);
     ShowTheCursor();
     do {
         itemHit = dialog.Modal();
-        if (itemHit == 1) {
-            ToStr255(ItemText(alertDialog, 5), text);
+        if (itemHit == InputItem::kOk) {
+            ToStr255(ItemText(alertDialog, InputItem::kText), text);
             if (text[0] <= maxLen) {
                 result = 1;
                 done = 1;
             } else {
                 SysBeep(0);
-                SelectDialogItemText(alertDialog, 5, 0, maxLen - 1);
+                SelectDialogItemText(alertDialog, InputItem::kText, 0, maxLen - 1);
             }
         }
-        if (itemHit == 6) {
+        if (itemHit == InputItem::kCancel) {
             result = 0;
             done = 1;
         }
     } while (done == 0);
-    textInputString = ItemText(alertDialog, 5);
+    textInputString = ItemText(alertDialog, InputItem::kText);
     dialog.Close();
     return result;
 }
 
 #define kQtyDlogID 0x3eb
-#define kQtyPromptItem 1
-#define kQtyMaxItem 2
-#define kQtyTextItem 3
 
 // FUNCTION: EVNOVA 0x0049e8e0
 // MAC: _DoQuantityDialog i386 0x00056d5b ppc 0x0005f1e4
@@ -138,32 +136,32 @@ int32_t DoQuantityDialog(int32_t maxCount, short mode)
     if (!dialog.IsOpen())
         return 0;
 
-    SelectDialogItemText(qtyDialog, kQtyTextItem, 0, 0x7fff);
+    SelectDialogItemText(qtyDialog, QtyItem::kText, 0, 0x7fff);
 
     if (mode == 1)
-        SetButtonTitle(qtyDialog, kQtyPromptItem, FromPascal(buttonLabel[kSellButtonLabel]));
+        SetButtonTitle(qtyDialog, QtyItem::kOk, FromPascal(buttonLabel[kSellButtonLabel]));
     else if (mode == 2)
-        SetButtonTitle(qtyDialog, kQtyPromptItem, FromPascal(buttonLabel[kBetButtonLabel]));
+        SetButtonTitle(qtyDialog, QtyItem::kOk, FromPascal(buttonLabel[kBetButtonLabel]));
     else
-        SetButtonTitle(qtyDialog, kQtyPromptItem, FromPascal(buttonLabel[kBuyButtonLabel]));
+        SetButtonTitle(qtyDialog, QtyItem::kOk, FromPascal(buttonLabel[kBuyButtonLabel]));
     if (mode == 2)
         GetIndString(text, kGameStrList, 0x174);
     else
         GetIndString(text, kGameStrList, 0x173);
 
-    SetItemText(qtyDialog, kQtyMaxItem, FromPascal(text));
+    SetItemText(qtyDialog, QtyItem::kCaption, FromPascal(text));
 
     NumToString(maxCount, text);
-    SetItemText(qtyDialog, kQtyTextItem, FromPascal(text));
+    SetItemText(qtyDialog, QtyItem::kText, FromPascal(text));
 
     done = 0;
     result = 0;
     do {
         itemHit = dialog.Modal();
-        if (itemHit == 4) {
+        if (itemHit == QtyItem::kCancel) {
             done = 1;
-        } else if (itemHit == 1) {
-            ToStr255(ItemText(qtyDialog, kQtyTextItem), text);
+        } else if (itemHit == QtyItem::kOk) {
+            ToStr255(ItemText(qtyDialog, QtyItem::kText), text);
             if (text[0] != 0) {
                 allDigits = 1;
                 digits[0] = 0;
@@ -188,18 +186,18 @@ int32_t DoQuantityDialog(int32_t maxCount, short mode)
                             NumToString(0, text);
                         else
                             NumToString(maxCount, text);
-                        SetItemText(qtyDialog, kQtyTextItem, FromPascal(text));
-                        SelectDialogItemText(qtyDialog, kQtyTextItem, 0, 0x7fff);
+                        SetItemText(qtyDialog, QtyItem::kText, FromPascal(text));
+                        SelectDialogItemText(qtyDialog, QtyItem::kText, 0, 0x7fff);
                     }
                 } else {
                     SysBeep(0);
-                    SetItemText(qtyDialog, kQtyTextItem, FromPascal(digits));
-                    SelectDialogItemText(qtyDialog, kQtyTextItem, 0, 0x7fff);
+                    SetItemText(qtyDialog, QtyItem::kText, FromPascal(digits));
+                    SelectDialogItemText(qtyDialog, QtyItem::kText, 0, 0x7fff);
                 }
             } else {
                 SysBeep(0);
-                SetItemText(qtyDialog, kQtyTextItem, "");
-                SelectDialogItemText(qtyDialog, kQtyTextItem, 0, 0x7fff);
+                SetItemText(qtyDialog, QtyItem::kText, "");
+                SelectDialogItemText(qtyDialog, QtyItem::kText, 0, 0x7fff);
             }
         }
     } while (!done);

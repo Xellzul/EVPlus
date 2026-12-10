@@ -16,6 +16,7 @@
 #include "endianswap.h"
 #include "gamedialog.h"
 #include "buttons.h"
+#include "commitems.h"
 #include "outfitmods.h"
 #include "text.h"
 #include "painter.h"
@@ -274,11 +275,11 @@ void CommDialog::Hit(short item)
     short r;
     Boolean missionPending;
 
-    if (item == 1) {
+    if (item == CommItem::kClose) {
         CommButtons().DrawOnDialog(-1);
         done = 1;
     }
-    if (item == 2) {
+    if (item == CommItem::kRequest) {
         PlaySound(beepSnd[1], 1, gSoundVolume, gSoundVolume);
         if (!commShip->IsDisabled()) {
             if (commShip->parentShip == 0 && commShip->aiType == kAIEscort
@@ -426,7 +427,7 @@ void CommDialog::Hit(short item)
                 LoadResponse(1);
         }
     }
-    if (item == 3) {
+    if (item == CommItem::kGreet) {
         PlaySound(beepSnd[1], 1, gSoundVolume, gSoundVolume);
         CommButtons().DrawOnDialog(-1);
         if (commShip->IsDisabled() || isMissionShip)
@@ -455,7 +456,7 @@ Boolean CommDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemH
     what = ev.what;
     if (what == DialogInput::Key) {
         if (ev.press.IsReturn() || ev.press.Shortcut('e') || ev.press.Is(Key::Escape)) {
-            *itemHit = 1;
+            *itemHit = CommItem::kClose;
             return 1;
         }
         noRefuel = 0;
@@ -468,12 +469,12 @@ Boolean CommDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemH
         }
         if (!noRefuel) {
             if (ev.press.Shortcut('r')) {
-                *itemHit = 2;
+                *itemHit = CommItem::kRequest;
                 return 1;
             }
         }
         if (ev.press.Shortcut('g')) {
-            *itemHit = 3;
+            *itemHit = CommItem::kGreet;
             return 1;
         }
     }
@@ -532,10 +533,10 @@ void CommDialogUpdate(void)
     if (commBackgroundPic != NULL)
         p.Picture(commBackgroundPic, DialogPortBox(commDialog));
     CommButtons().Draw(p, -1);
-    box = ItemBox(commDialog, 11);
+    box = ItemBox(commDialog, CommItem::kPicture);
     if (commShipPic != NULL)
         p.Picture(commShipPic, box);
-    box = ItemBox(commDialog, 12);
+    box = ItemBox(commDialog, CommItem::kShipInfo);
     p.Fill(box, UI::kBlack);
     p.Text(box.left, (box.top + 12), IndStringRaw(kGameStrList, 0xc3), grey);
     p.Text((box.left + 0x23), (box.top + 12), shipClassStr, white);
@@ -553,7 +554,7 @@ void CommDialogUpdate(void)
         p.Text((box.left + 0x23), (box.top + 0x28), IndStringRaw(kGameStrList, commShip->hired != 0 ? 0xa6 : 0xa8),
                { UI::Style::Small, brightGreen });
     }
-    box = ItemBox(commDialog, 10);
+    box = ItemBox(commDialog, CommItem::kResponse);
     InsetRect(&box, 1, 1);
     p.Fill(box, UI::kBlack);
     textBox = box;
@@ -692,13 +693,13 @@ void PlanetCommDialog::Hit(short item)
     short i;
     short n;
 
-    if (item == 1)
+    if (item == PlanetCommItem::kClose)
         done = 1;
-    if (item == 2 || item == 3) {
+    if (item == PlanetCommItem::kGreet || item == PlanetCommItem::kDemand) {
         PlanetCommButtons().DrawOnDialog(-1);
         LoadResponse(1);
         PlaySound(beepSnd[1], 1, gSoundVolume, gSoundVolume);
-        if (item == 2) {
+        if (item == PlanetCommItem::kGreet) {
             if (hatesPlayer
                 && stellarData[shipData->targetStellar].dominated == 0) {
                 if (willTakeBribe != 0) {
@@ -751,7 +752,7 @@ void PlanetCommDialog::Hit(short item)
                 RedrawDialog(commDialog);
             }
         }
-        if (item == 3) {
+        if (item == PlanetCommItem::kDemand) {
             if ((stellarData[shipData->targetStellar].flags2 & kSpobAlwaysDominated) == 0) {
                 if (stellarData[shipData->targetStellar].dominated != 0) {
                     if ((stellarData[shipData->targetStellar].flags & kSpobIsStation) != 0)
@@ -857,31 +858,31 @@ Boolean PlanetCommDialog::Filter(DialogPtr unused, const DialogEvent &ev, short 
     what = ev.what;
     if (what == DialogInput::Key) {
         if (ev.press.IsReturn() || ev.press.Shortcut('e') || ev.press.Is(Key::Escape)) {
-            *itemHit = 1;
+            *itemHit = PlanetCommItem::kClose;
             return 1;
         }
         if (ev.press.Shortcut('o') || ev.press.Shortcut('b')) {
             if (hatesPlayer != 0) {
-                *itemHit = 2;
+                *itemHit = PlanetCommItem::kGreet;
                 return 1;
             }
         }
         if (ev.press.Shortcut('g')) {
             if (hatesPlayer == 0) {
-                *itemHit = 2;
+                *itemHit = PlanetCommItem::kGreet;
                 return 1;
             }
         }
         if (ev.press.Shortcut('d') || ev.press.Shortcut('t')) {
             if (stellarData[shipData->targetStellar].dominated == 0) {
-                *itemHit = 3;
+                *itemHit = PlanetCommItem::kDemand;
                 return 1;
             }
         }
         if (ev.press.Shortcut('r')) {
             if (stellarData[shipData->targetStellar].dominated != 0 &&
                 (stellarData[shipData->targetStellar].flags2 & kSpobAlwaysDominated) == 0) {
-                *itemHit = 3;
+                *itemHit = PlanetCommItem::kDemand;
                 return 1;
             }
         }
@@ -922,13 +923,13 @@ void PlanetCommDialogUpdate(void)
     if (commBackgroundPic != NULL)
         p.Picture(commBackgroundPic, DialogPortBox(commDialog));
     PlanetCommButtons().Draw(p, -1);
-    box = ItemBox(commDialog, 4);
+    box = ItemBox(commDialog, PlanetCommItem::kResponse);
     InsetRect(&box, 1, 1);
     p.Fill(box, UI::kBlack);
     textBox = box;
     InsetRect(&textBox, 4, 2);
     p.TextBox(textBox, UpToNul(commResponseString), white, UI::kBlack);
-    box = ItemBox(commDialog, 5);
+    box = ItemBox(commDialog, PlanetCommItem::kPicture);
     for (i = 0; i < kStellarSprites; i++) {
         if (stellarSprite[i]->isVisible != 0 &&
             stellarSprite[i]->userData == shipData->targetStellar) {
@@ -950,7 +951,7 @@ void PlanetCommDialogUpdate(void)
         }
         p.Copy(UI::Surface(View::UIWork()), textBox, textBox);
     }
-    box = ItemBox(commDialog, 6);
+    box = ItemBox(commDialog, PlanetCommItem::kPlanetInfo);
     p.Text(box.left, (box.top + 12), FromPascal(stellarData[shipData->targetStellar].name), white);
     p.Text(box.left, (box.top + 0x1a), stellarTypeStr, grey);
     if (stellarData[shipData->targetStellar].flags & kSpobUninhabited) {
@@ -1194,8 +1195,6 @@ void LoadAdvice(void)
 #define kHaggleLower          2
 #define kHaggleChanceMax    100
 #define kHaggleRound        100
-#define kItemDone             1
-#define kItemHaggle           2
 
 namespace {
 
@@ -1244,13 +1243,13 @@ void HaggleDialog::Hit(short item)
 {
     int32_t conv;
 
-    if (item == kItemDone) {
+    if (item == HaggleItem::kAccept) {
         HaggleButtons().DrawOnDialog(-1);
         if (result != 2)
             result = 1;
         done = 1;
     }
-    if (item == kItemHaggle) {
+    if (item == HaggleItem::kCounter) {
         if (canHaggle != 0) {
             if (haggleMode == kHaggleRaise)
                 haggleVal *= 1.33;
@@ -1270,7 +1269,7 @@ void HaggleDialog::Hit(short item)
     }
 }
 
-constexpr KeyItem kHaggleKeys[] = { { 'a', 1 }, { 'l', 2 } };
+constexpr KeyItem kHaggleKeys[] = { { 'a', HaggleItem::kAccept }, { 'l', HaggleItem::kCounter } };
 
 // FUNCTION: EVNOVA 0x004825d0
 // MAC: _HaggleFilter i386 0x00091d9d ppc 0x0009d8e8
@@ -1280,7 +1279,7 @@ Boolean HaggleDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *ite
 
     if (ev.what == DialogInput::Key) {
         if (ev.press.IsReturn()) {
-            *itemHit = 1;
+            *itemHit = HaggleItem::kAccept;
             return 1;
         }
         if (KeyItemHit(ev.press, kHaggleKeys, itemHit))
@@ -1313,7 +1312,7 @@ void HaggleDialogUpdate(void)
     p.Fill(DialogPortBox(haggleDialog), UI::kBlack);
     if (haggleBackgroundPic != NULL)
         p.Picture(haggleBackgroundPic, DialogPortBox(haggleDialog));
-    box = ItemBox(haggleDialog, 3);
+    box = ItemBox(haggleDialog, HaggleItem::kText);
     p.Pen(box.left + kTextInsetH, box.top + kTextBaseline);
     if (haggleMode == kHaggleMission) {
         p.Text("The pay for having completed this mission is ", white);
@@ -1495,7 +1494,7 @@ void PlunderDialog::Hit(short item)
     std::string text;
     std::string initial;
 
-    if (item == 1) {
+    if (item == PlunderItem::kLeave) {
         risk = -1;
         risky = 0;
         PlunderDialogUpdate();
@@ -1512,7 +1511,7 @@ void PlunderDialog::Hit(short item)
         return;
     }
     risky = 0;
-    if (item == 2) {
+    if (item == PlunderItem::kCargo) {
         PlunderDialogUpdate();
         if (salvageType != -1) {
             if (salvageQty > TotalFleetHolds() - TotalCargo(shipData))
@@ -1540,7 +1539,7 @@ void PlunderDialog::Hit(short item)
             PlaySound(beepSnd[3], 1, gSoundVolume, gSoundVolume);
         }
     }
-    if (item == 3) {
+    if (item == PlunderItem::kCredits) {
         PlunderDialogUpdate();
         if (salvageCredits > 0) {
             PlaySound(beepSnd[2], 1, gSoundVolume, gSoundVolume);
@@ -1559,7 +1558,7 @@ void PlunderDialog::Hit(short item)
             PlaySound(beepSnd[3], 1, gSoundVolume, gSoundVolume);
         }
     }
-    if (item == 4) {
+    if (item == PlunderItem::kAmmo) {
         PlunderDialogUpdate();
         ShipStatsToSystemInfo();
         found = -1;
@@ -1610,7 +1609,7 @@ void PlunderDialog::Hit(short item)
             PlaySound(beepSnd[3], 1, gSoundVolume, gSoundVolume);
         }
     }
-    if (item == 6) {
+    if (item == PlunderItem::kFuel) {
         PlunderDialogUpdate();
         if (salvageFuelQty > 0) {
             PlaySound(beepSnd[2], 1, gSoundVolume, gSoundVolume);
@@ -1636,7 +1635,7 @@ void PlunderDialog::Hit(short item)
             PlaySound(beepSnd[3], 1, gSoundVolume, gSoundVolume);
         }
     }
-    if (item == 7) {
+    if (item == PlunderItem::kCapture) {
         PlunderDialogUpdate();
         govt = shipData[shipData->targetShip].govt;
         if (govt != -1 && (govtData[govt].flags & kGovtAlwaysDisabled) != 0)
@@ -1722,7 +1721,8 @@ void PlunderDialog::Hit(short item)
     }
 }
 
-constexpr short kPlunderSlotItems[] = { 1, 2, 3, 4, 6, 7 };
+constexpr short kPlunderSlotItems[] = { PlunderItem::kLeave, PlunderItem::kCargo, PlunderItem::kCredits,
+                                        PlunderItem::kAmmo, PlunderItem::kFuel, PlunderItem::kCapture };
 
 // FUNCTION: EVNOVA 0x00484c20
 // MAC: _PlunderFilter i386 0x00092f20 ppc 0x0009ee40
@@ -1732,7 +1732,7 @@ Boolean PlunderDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *it
 
     if (ev.what == DialogInput::Key) {
         if (ev.press.IsReturn() || ev.press.Is(Key::Escape)) {
-            *itemHit = 1;
+            *itemHit = PlunderItem::kLeave;
             return 1;
         }
     }
@@ -1906,7 +1906,7 @@ void PlunderDialogUpdate(void)
     p.Fill(DialogPortBox(plunderDialog), UI::kBlack);
     if (plunderBackgroundPic != NULL)
         p.Picture(plunderBackgroundPic, DialogPortBox(plunderDialog));
-    box = ItemBox(plunderDialog, 5);
+    box = ItemBox(plunderDialog, PlunderItem::kText);
     p.Fill(box, UI::kBlack);
     p.Text(box.left, (box.top + 12), IndStringRaw(kGameStrList, 0x6d), light);
     p.Text(box.left, (box.top + 0x1c), IndStringRaw(kGameStrList, 0x6e), light);
@@ -2054,9 +2054,9 @@ void EscortDialog::Run(ShipObj *ship)
 
 void EscortDialog::Hit(short item)
 {
-    if (item == 1) {
+    if (item == EscortItem::kClose) {
         done = 1;
-    } else if (item == 2) {
+    } else if (item == EscortItem::kRelease) {
         DestroyPartialFleetCargo(commShip->index);
         commShip->parentShip = -1;
         commShip->formerEscort = -1;
@@ -2066,13 +2066,13 @@ void EscortDialog::Hit(short item)
         AIMakeShipLeave(commShip);
         statusRedraw[kRedrawCargo] = 1;
         done = 1;
-    } else if (item == 3) {
+    } else if (item == EscortItem::kUpgrade) {
         if (canUpgradeEscort) {
             commShip->upgradeOnLanding = (commShip->upgradeOnLanding == 0);
             if (commShip->upgradeOnLanding)
                 commShip->sellOnLanding = 0;
         }
-    } else if (item == 4) {
+    } else if (item == EscortItem::kSell) {
         if (canSellEscort) {
             commShip->sellOnLanding = (commShip->sellOnLanding == 0);
             if (commShip->sellOnLanding)
@@ -2083,7 +2083,8 @@ void EscortDialog::Hit(short item)
     RedrawDialog(commDialog);
 }
 
-constexpr KeyItem kEscortKeys[] = { { 'u', 3 }, { 's', 4 }, { 'r', 2 }, { 'c', 1 } };
+constexpr KeyItem kEscortKeys[] = { { 'u', EscortItem::kUpgrade }, { 's', EscortItem::kSell },
+                                    { 'r', EscortItem::kRelease }, { 'c', EscortItem::kClose } };
 
 // FUNCTION: EVNOVA 0x00485840
 // MAC: _EscortFilter i386 0x000950e9 ppc 0x000a0d7c
@@ -2095,7 +2096,7 @@ Boolean EscortDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *ite
     what = ev.what;
     if (what == DialogInput::Key) {
         if (ev.press.IsReturn() || ev.press.Is(Key::Escape)) {
-            *itemHit = 1;
+            *itemHit = EscortItem::kClose;
             return 1;
         }
         if (KeyItemHit(ev.press, kEscortKeys, itemHit))
@@ -2132,9 +2133,9 @@ void EscortDialogUpdate(void)
     if (commBackgroundPic != NULL)
         p.Picture(commBackgroundPic, DialogPortBox(commDialog));
     EscortButtons().Draw(p, -1);
-    box = ItemBox(commDialog, 11);
+    box = ItemBox(commDialog, EscortItem::kPicture);
     p.Picture(commShipPic, box);
-    box = ItemBox(commDialog, 12);
+    box = ItemBox(commDialog, EscortItem::kShipInfo);
     p.Fill(box, UI::kBlack);
     p.Text(box.left, (box.top + 12), IndStringRaw(kGameStrList, commShip->hired != 0 ? 0xa6 : 0xa7), grey);
     p.Text(":", grey);
@@ -2142,7 +2143,7 @@ void EscortDialogUpdate(void)
     subtitle = FromNameField(shipClass[commShip->type].subtitle);
     if (!subtitle.empty())
         p.Text((box.left + 3), (box.top + 0x29), subtitle, white);
-    box = ItemBox(commDialog, 10);
+    box = ItemBox(commDialog, EscortItem::kStatus);
     p.Fill(box, UI::kBlack);
     if (canUpgradeEscort) {
         if (commShip->upgradeOnLanding != 0) {

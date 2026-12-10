@@ -29,5 +29,5 @@ private:
     ScrollRec **&list;
 };
 
-/* the briefing box (item 4) of either dialog: briefingTextPtr white on black for a selected mission, else black */
+/* the briefing box (kBriefing) of either dialog: briefingTextPtr white on black for a selected mission, else black */
 void DrawMissionBriefing(UI::Painter &p, DialogPtr dlg, bool selected);

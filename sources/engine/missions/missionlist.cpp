@@ -4,6 +4,7 @@
 #include "render.h"
 #include "dialog.h"
 #include "missionlist.h"
+#include "missionitems.h"
 #include "painter.h"
 
 static constexpr short kRowHeight = kListItemBaseHeight * 1.5;
@@ -101,7 +102,7 @@ void DrawMissionBriefing(UI::Painter &p, DialogPtr dlg, bool selected)
 {
     Rect box;
 
-    box = ItemBox(dlg, 4);
+    box = ItemBox(dlg, MissionItem::kBriefing);
     if (selected)
         p.TextBox(box, briefingTextPtr, strlen(briefingTextPtr), { UI::Style::Small, UI::kWhite }, UI::kBlack);
     else

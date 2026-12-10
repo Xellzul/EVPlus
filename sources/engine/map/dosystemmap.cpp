@@ -32,7 +32,7 @@ constexpr short kArrowScroll = 10;
 constexpr short kPickSlop = 10;
 /* the button bar's slots */
 constexpr short kMapSlotItems[] = {
-    kItemAccept, kMapZoomOutItem, kMapZoomInItem, kMapClearRouteItem, kMapBordersItem, kMapSearchItem,
+    MapItem::kDone, MapItem::kZoomOut, MapItem::kZoomIn, MapItem::kClearRoute, MapItem::kBorders, MapItem::kSearch,
 };
 
 namespace {
@@ -123,7 +123,7 @@ void MapDialog::Run()
         selSystem = shipData->curSystem;
     backdrop.Load(kMapPictID);
     FlushEvents(everyEvent - diskMask, 0);
-    box = ItemBox(mapDialog, kMapPictItem);
+    box = ItemBox(mapDialog, MapItem::kPicture);
     view = MapView(box, loadPort.port->pix, mapZoom);
     SetScroll(mapScroll.h, mapScroll.v);
     RevealGateDestinations();
@@ -208,23 +208,23 @@ void MapDialog::BuildBorders()
 
 void MapDialog::Hit(short itemHit)
 {
-    if (itemHit == kItemAccept)
+    if (itemHit == MapItem::kDone)
         done = 1;
-    if (itemHit == kMapCursorItem) {
+    if (itemHit == MapItem::kCursor) {
         cursorHidden = 0;
         ShowTheCursor();
     }
-    if (itemHit == kMapBordersItem)
+    if (itemHit == MapItem::kBorders)
         ToggleBorders();
-    if (itemHit == kMapZoomOutItem && canZoomOut != 0)
+    if (itemHit == MapItem::kZoomOut && canZoomOut != 0)
         Zoom(true);
-    if (itemHit == kMapZoomInItem && canZoomIn != 0)
+    if (itemHit == MapItem::kZoomIn && canZoomIn != 0)
         Zoom(false);
-    if (itemHit == kMapClearRouteItem)
+    if (itemHit == MapItem::kClearRoute)
         ClearRoute();
-    if (itemHit == kMapSearchItem && DoSystemSearch())
+    if (itemHit == MapItem::kSearch && DoSystemSearch())
         SetScroll(mapScroll.h, mapScroll.v);
-    if (itemHit == kMapPictItem)
+    if (itemHit == MapItem::kPicture)
         ClickMap();
 }
 
@@ -456,7 +456,7 @@ Boolean MapDialog::Filter(DialogPtr dlg, const DialogEvent &event, short *itemHi
     if (event.what == DialogInput::Click) {
         Point pt = event.where;
         if (PtInRect(pt.h, pt.v, &current->box) != 0) {
-            *itemHit = kMapPictItem;
+            *itemHit = MapItem::kPicture;
             return 1;
         }
         Update();
@@ -466,11 +466,11 @@ Boolean MapDialog::Filter(DialogPtr dlg, const DialogEvent &event, short *itemHi
         /* the wheel: one notch up presses + while it is lit, one notch down - */
         short notches = MouseTakeWheel();
         if (notches > 0 && canZoomIn != 0) {
-            *itemHit = kMapZoomInItem;
+            *itemHit = MapItem::kZoomIn;
             return 1;
         }
         if (notches < 0 && canZoomOut != 0) {
-            *itemHit = kMapZoomOutItem;
+            *itemHit = MapItem::kZoomOut;
             return 1;
         }
     }
@@ -483,7 +483,7 @@ bool MapDialog::Key(const DialogEvent &event, short *itemHit)
     const KeyPress &key = event.press;
 
     if (key.IsReturn() || key.Is(Key::Escape)) {
-        *itemHit = kItemAccept;
+        *itemHit = MapItem::kDone;
         return true;
     } else if ((key.Is(Key::Tab) || key.Shortcut('\\')) && onPlanet == 0) {
         if (hypergateMapMode != 0)
@@ -494,18 +494,18 @@ bool MapDialog::Key(const DialogEvent &event, short *itemHit)
         /* as the button: nothing while it is unlit (no jumps, or hypergate mode) */
         if (showClearRouteButton == 0)
             return true;
-        *itemHit = kMapClearRouteItem;
+        *itemHit = MapItem::kClearRoute;
         return true;
     } else if (key.Shortcut('b')) {
-        *itemHit = kMapBordersItem;
+        *itemHit = MapItem::kBorders;
         return true;
     } else if (key.Shortcut(' ')) {
         CenterOnCurrent();
     } else if (key.Shortcut('-')) {
-        *itemHit = kMapZoomOutItem;
+        *itemHit = MapItem::kZoomOut;
         return true;
     } else if (key.Shortcut('+') || key.Shortcut('=')) {
-        *itemHit = kMapZoomInItem;
+        *itemHit = MapItem::kZoomIn;
         return true;
     } else if (key.Is(Key::Left)) {
         Scroll(-kArrowScroll, 0);
@@ -516,11 +516,11 @@ bool MapDialog::Key(const DialogEvent &event, short *itemHit)
     } else if (key.Is(Key::Down)) {
         Scroll(0, kArrowScroll);
     } else if (key.Shortcut('f') || key.Shortcut('s')) {
-        *itemHit = kMapSearchItem;
+        *itemHit = MapItem::kSearch;
         return true;
     } else if (key.IsBinding(keyPrefs.map)) {
         /* the map key ends the map only when no key above matched */
-        *itemHit = kItemAccept;
+        *itemHit = MapItem::kDone;
         return true;
     }
     return false;

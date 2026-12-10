@@ -7,6 +7,7 @@
 #include "ships.h"
 #include "gamedialog.h"
 #include "buttons.h"
+#include "missionitems.h"
 #include "missionlist.h"
 #include "text.h"
 #include "painter.h"
@@ -17,11 +18,6 @@
 #define kMissionDlogID         1006
 #define kMissionPictID       0x2139
 #define kNameCopy             0x0fa   /* a mission name goes into the briefing buffer zero-padded to this */
-
-#define kItemDone                 7
-#define kItemMap                  6
-#define kItemMissionInfo         10
-#define kItemPlayerInfo           9
 
 namespace {
 
@@ -110,7 +106,7 @@ void MissionDialog::Run()
 
 void MissionDialog::Hit(short item)
 {
-    if (item == kItemAccept) {
+    if (item == MissionItem::kAccept) {
         FlushEvents(3, 0); /* BUG: event kinds passed as masks: the Mac flushes no key events */
         FlushEvents(5, 0);
         FlushEvents(1, 0);
@@ -134,11 +130,11 @@ void MissionDialog::Hit(short item)
         }
         MissionDialogUpdate();
     }
-    if (item == kItemDone) {
+    if (item == MissionItem::kDone) {
         reenterMissionDialog = 0;
         done = 1;
     }
-    if (item == kItemMap) {
+    if (item == MissionItem::kMap) {
         FlushEvents(3, 0); /* BUG: event kinds passed as masks: the Mac flushes no key events */
         FlushEvents(5, 0);
         FlushEvents(1, 0);
@@ -165,7 +161,7 @@ void MissionDialog::Hit(short item)
         DrawStatus();
         RedrawAfterSubDialog(missionDialog);
     }
-    if (item == kItemMissionInfo) {
+    if (item == MissionItem::kMissions) {
         FlushEvents(3, 0); /* BUG: event kinds passed as masks: the Mac flushes no key events */
         FlushEvents(5, 0);
         FlushEvents(1, 0);
@@ -181,7 +177,7 @@ void MissionDialog::Hit(short item)
         }
         RedrawAfterSubDialog(missionDialog);
     }
-    if (item == kItemPlayerInfo) {
+    if (item == MissionItem::kPlayerInfo) {
         FlushEvents(3, 0); /* BUG: event kinds passed as masks: the Mac flushes no key events */
         FlushEvents(5, 0);
         FlushEvents(1, 0);
@@ -190,7 +186,7 @@ void MissionDialog::Hit(short item)
     }
 }
 
-static constexpr short kMissionSlotItems[] = { kItemAccept, kItemDone };
+static constexpr short kMissionSlotItems[] = { MissionItem::kAccept, MissionItem::kDone };
 
 /* Loads the selected mission's briefing (pick also selects its row); redraws briefing and title if it changed. */
 void MissionDialog::ShowSelected(short old, bool pick)
@@ -231,21 +227,21 @@ Boolean MissionDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *it
     Point where;
     short old;
 
-    if (LeaveRequested(kItemDone, itemHit))
+    if (LeaveRequested(MissionItem::kDone, itemHit))
         return 1;
     if (ev.what == DialogInput::Key) {
-        if (QuickKeyHit(&ev.press, kItemMap, kItemPlayerInfo, kItemMissionInfo, itemHit))
+        if (QuickKeyHit(&ev.press, MissionItem::kMap, MissionItem::kPlayerInfo, MissionItem::kMissions, itemHit))
             return 1;
         if (ev.press.IsReturn() || ev.press.Is(Key::Escape)) {
-            *itemHit = kItemDone;
+            *itemHit = MissionItem::kDone;
             return 1;
         }
         if (ev.press.Shortcut('l')) {
-            *itemHit = kItemDone;
+            *itemHit = MissionItem::kDone;
             return 1;
         }
         if (ev.press.Shortcut('a') && selMissionListItem != -1) {
-            *itemHit = kItemAccept;
+            *itemHit = MissionItem::kAccept;
             return 1;
         }
         if (ev.press.Is(Key::Tab)) {
@@ -283,15 +279,15 @@ Boolean MissionDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *it
     }
     if (ev.what == DialogInput::Click) {
         where = ev.where;
-        box = ItemBox(missionDialog, 2);
+        box = ItemBox(missionDialog, MissionItem::kList);
         if (PtInRect(where.h, where.v, &box)) {
             LClick(where, ev.mods, missionList);
             old = selMissionListItem;
             selMissionListItem = list.Selected();
             ShowSelected(old, false);
         }
-        box = ItemBox(missionDialog, 3);
-        /* BUG: when the list fits it reaches into item 3; a click there moves the hilite but not the selection */
+        box = ItemBox(missionDialog, MissionItem::kScroll);
+        /* BUG: when the list fits it reaches into kScroll; a click there moves the hilite but not the selection */
         if (PtInRect(where.h, where.v, &box))
             LClick(where, ev.mods, missionList);
         MissionDialogUpdate();
@@ -326,11 +322,11 @@ void SetupMissionList(void)
             count++;
     }
 
-    box = ItemBox(missionDialog, 2);
+    box = ItemBox(missionDialog, MissionItem::kList);
 
     bool scrollBar = !MissionList::Fits(box, count);
     if (!scrollBar) {
-        box3 = ItemBox(missionDialog, 3);
+        box3 = ItemBox(missionDialog, MissionItem::kScroll);
         box.right = box3.right;
     }
     list.Create(missionDialog, box, count, scrollBar);
@@ -384,9 +380,9 @@ void MissionDialogUpdate(void)
     p.Fill(DialogPortBox(missionDialog), UI::kBlack);
     if (missionBackgroundPic[0] != NULL)
         p.Picture(missionBackgroundPic[0], DialogPortBox(missionDialog));
-    box = ItemBox(missionDialog, 8);
+    box = ItemBox(missionDialog, MissionItem::kCaption);
     p.Text(box.left, box.top + 12, IndStringRaw(kGameStrList, kListCaptionIdx), { UI::Style::Small, rgbLightGrey });
-    box = ItemBox(missionDialog, 5);
+    box = ItemBox(missionDialog, MissionItem::kTitle);
     short which = selMissionListItem != -1 ? dockedPortMissions[missionsOutside][selMissionListItem] : -1;
     if (which != -1) {
         CopyBriefingText(savedBriefing, briefingTextPtr);
@@ -400,7 +396,7 @@ void MissionDialogUpdate(void)
         p.Fill(box, UI::kBlack);
     }
     DrawMissionBriefing(p, missionDialog, which != -1);
-    box = ItemBox(missionDialog, 11);
+    box = ItemBox(missionDialog, MissionItem::kDate);
     p.Text(box.left, box.bottom, DateMedText(gameTime), { UI::Style::Small, rgbDarkGrey });
     MissionButtons().Draw(p, -1);
     MissionList(missionList).Present(p, missionDialog);
