@@ -188,19 +188,17 @@ void DoBarDialog(void)
 void BarDialogUpdate(void)
 {
     Rect box;
-    short itemType;
-    Handle item;
 
     UI::Painter p(UI::Surface::Load());
 
-    p.Fill(*GetDialogPortRect(barDialog), UI::kBlack);
+    p.Fill(DialogPortBox(barDialog), UI::kBlack);
     if (barBackgroundPic != NULL)
-        p.Picture(barBackgroundPic, *GetDialogPortRect(barDialog));
+        p.Picture(barBackgroundPic, DialogPortBox(barDialog));
     if (barPic != NULL) {
-        GetDialogItem(barDialog, kBarPortraitItem, &itemType, &item, &box);
+        box = ItemBox(barDialog, kBarPortraitItem);
         p.Picture(barPic, box);
     }
-    GetDialogItem(barDialog, kBarDescItem, &itemType, &item, &box);
+    box = ItemBox(barDialog, kBarDescItem);
     p.TextBox(box, barDescText, strlen(barDescText), { UI::Style::Small, UI::kWhite }, UI::kBlack);
     BarButtons().Draw(p, -1);
     LoadPageToDialog(barDialog);
@@ -301,7 +299,8 @@ Boolean NewsDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemH
     }
     if (ev.what == DialogInput::Click) {
         where = ev.where;
-        if (PtInRectPoint(where, GetDialogPortRect(newsDialog)) != 0) {
+        Rect port = DialogPortBox(newsDialog);
+        if (PtInRectPoint(where, &port) != 0) {
             *itemHit = kNewsDoneItem;
             return 1;
         }
@@ -321,20 +320,15 @@ void DoNewsDialog(void)
 void NewsDialogUpdate(void)
 {
     Rect box;
+    Rect port = DialogPortBox(newsDialog);
 
     UI::Painter p(UI::Surface::Load());
 
-    p.Fill(*GetDialogPortRect(newsDialog), UI::kBlack);
-    p.Picture(newsPic, *GetDialogPortRect(newsDialog));
-    SetRect(&box, GetDialogPortRect(newsDialog)->left + kTextInset,
-            GetDialogPortRect(newsDialog)->top + kTitleTop,
-            GetDialogPortRect(newsDialog)->right - kTextInset,
-            GetDialogPortRect(newsDialog)->top + kTitleBottom);
+    p.Fill(port, UI::kBlack);
+    p.Picture(newsPic, port);
+    SetRect(&box, port.left + kTextInset, port.top + kTitleTop, port.right - kTextInset, port.top + kTitleBottom);
     p.TextBox(box, sponsorString, { UI::Style::Small, UI::kWhite }, UI::kBlack);
-    SetRect(&box, GetDialogPortRect(newsDialog)->left + kTextInset,
-            GetDialogPortRect(newsDialog)->top + kBodyTop,
-            GetDialogPortRect(newsDialog)->right - kTextInset,
-            GetDialogPortRect(newsDialog)->bottom - kBodyMargin);
+    SetRect(&box, port.left + kTextInset, port.top + kBodyTop, port.right - kTextInset, port.bottom - kBodyMargin);
     p.TextBox(box, newsString, { UI::Style::Small, UI::kWhite }, UI::kBlack);
     LoadPageToDialog(newsDialog);
 }
@@ -589,9 +583,9 @@ void RaceDialogUpdate(void)
 {
     UI::Painter p(UI::Surface::Load());
 
-    p.Fill(*GetDialogPortRect(raceDialog), UI::kBlack);
+    p.Fill(DialogPortBox(raceDialog), UI::kBlack);
     if (raceBackgroundPic != NULL)
-        p.Picture(raceBackgroundPic, *GetDialogPortRect(raceDialog));
+        p.Picture(raceBackgroundPic, DialogPortBox(raceDialog));
     RaceButtons().Draw(p, -1);
     LoadPageToDialog(raceDialog);
 }

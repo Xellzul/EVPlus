@@ -42,8 +42,6 @@ unsigned char textInputString[256];
 
 namespace {
 
-// FUNCTION: EVNOVA 0x00492f30
-// MAC: _DoShipyardDialog i386 0x0005e679 ppc 0x00066438
 /* The shipyard: buying a new ship for the old one's trade-in, or (shipBuyMode) hiring an escort. */
 class ShipyardDialog final : public GameDialog {
 public:
@@ -59,10 +57,8 @@ private:
 
 void ShipyardDialog::Run()
 {
-    void *item;
     short halfHeight;
     Rect box;
-    short itemType;
     short weap;
     short n;
 
@@ -97,7 +93,7 @@ void ShipyardDialog::Run()
     Picture backdrop(shipyardBackgroundPic);
     Picture preview(previewPic);
     backdrop.Load(kShipyardPictID);
-    GetDialogItem(shipyardDialog, kGridItem, &itemType, (Handle *)&item, &box);
+    box = ItemBox(shipyardDialog, kGridItem);
     SetupListRects((Point *)&box);
     strncpy(dialogDescTextPtr, "", 3);
     FlushEvents(everyEvent - diskMask, 0);
@@ -105,15 +101,13 @@ void ShipyardDialog::Run()
     if (shipBuyMode == 0)
         OfferMissionFromPort(5);
     RedrawDialog(shipyardDialog);
-    GetDialogItem(shipyardDialog, kMovieItem, &itemType, (Handle *)&item, &box);
 
     Loop();
 
     if (shipBuyMode != 0) {
-        n = -((GetDialogPortRect(shipyardDialog)->right -
-                       GetDialogPortRect(shipyardDialog)->left) / 2);
-        halfHeight = -((GetDialogPortRect(shipyardDialog)->bottom -
-                        GetDialogPortRect(shipyardDialog)->top) / 2);
+        Rect port = DialogPortBox(shipyardDialog);
+        n = -((port.right - port.left) / 2);
+        halfHeight = -((port.bottom - port.top) / 2);
     }
     EndLoopingMovie();
     dialog.Close();
@@ -327,8 +321,6 @@ Boolean ShipyardDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *i
 {
     Rect box;
     Rect movieBox;
-    short itemType;
-    Handle item;
     Point where;
     Key c;
     short i;
@@ -426,8 +418,7 @@ Boolean ShipyardDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *i
                     EndLoopingMovie();
                     if (selShipyardItem != -1 &&
                         !shipMovieFilenames[selShipyardItem].empty()) {
-                        GetDialogItem(shipyardDialog, kMovieItem, &itemType,
-                                      &item, &movieBox);
+                        movieBox = ItemBox(shipyardDialog, kMovieItem);
                         StartLoopingMovie(shipMovieFilenames[selShipyardItem], shipyardDialog, movieBox);
                     }
                 } else {
@@ -443,7 +434,7 @@ Boolean ShipyardDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *i
     }
     if (ev.what == DialogInput::Click) {
         where = ev.where;
-        GetDialogItem(shipyardDialog, kGridItem, &itemType, &item, &box);
+        box = ItemBox(shipyardDialog, kGridItem);
         if (PtInRectPoint(where, &box)) {
             count = (where.h - box.left) / kGridCellWidth;
             row = (where.v - box.top) / kGridCellHeight;
@@ -473,8 +464,7 @@ Boolean ShipyardDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *i
                     EndLoopingMovie();
                     if (selShipyardItem != -1 &&
                         !shipMovieFilenames[selShipyardItem].empty()) {
-                        GetDialogItem(shipyardDialog, kMovieItem, &itemType,
-                                      &item, &movieBox);
+                        movieBox = ItemBox(shipyardDialog, kMovieItem);
                         StartLoopingMovie(shipMovieFilenames[selShipyardItem], shipyardDialog, movieBox);
                     }
                 }
@@ -537,8 +527,6 @@ void ShipyardDialogUpdate(void)
 {
     int c;
     short i;
-    Handle item;
-    short itemType;
     std::string line1;
     Rect box;
     std::string line2;
@@ -553,9 +541,9 @@ void ShipyardDialogUpdate(void)
     const UI::TextSpec white = { UI::Style::Small, UI::kWhite };
     const UI::TextSpec grey = { UI::Style::Small, rgbLessDarkGrey };
 
-    load.Fill(*GetDialogPortRect(shipyardDialog), UI::kBlack);
+    load.Fill(DialogPortBox(shipyardDialog), UI::kBlack);
     if (shipyardBackgroundPic != NULL)
-        load.Picture(shipyardBackgroundPic, *GetDialogPortRect(shipyardDialog));
+        load.Picture(shipyardBackgroundPic, DialogPortBox(shipyardDialog));
     skipped = 0;
     drawn = 0;
     for (i = shipyardScroll; i < kMaxShipTypes; i++) {
@@ -610,7 +598,7 @@ void ShipyardDialogUpdate(void)
         if (loopingMovie != NULL) {
             DrawLoopingMovie(load);
         } else {
-            GetDialogItem(shipyardDialog, kMovieItem, &itemType, &item, &box);
+            box = ItemBox(shipyardDialog, kMovieItem);
             if (previewPicID != shipClass[selShipyardItem].shipyardPictID) {
                 if (previewPic != NULL) {
                     QDReleaseResource(previewPic);
@@ -629,7 +617,7 @@ void ShipyardDialogUpdate(void)
                           white, UI::Align::Center);
             }
         }
-        GetDialogItem(shipyardDialog, 9, &itemType, &item, &box);
+        box = ItemBox(shipyardDialog, 9);
         if (shipBuyMode == 0 && selShipyardItem != shipData->type) {
             load.Text(box.left, (box.top + 12), IndStringRaw(kGameStrList, 0xe1), white);
             price = ApplyPriceAndTechnologyFlux(
@@ -678,7 +666,7 @@ void ShipyardDialogUpdate(void)
             load.Text(IndStringRaw(kGameStrList, 0x22), white);
         }
     }
-    GetDialogItem(shipyardDialog, 6, &itemType, &item, &box);
+    box = ItemBox(shipyardDialog, 6);
     load.TextBox(box, dialogDescTextPtr, strlen(dialogDescTextPtr), white, UI::kBlack);
     ShipyardButtons().Draw(load, -1);
     LoadPageToDialog(shipyardDialog);
@@ -744,8 +732,6 @@ void ShipDescDialog::Hit(short item)
 // MAC: _ShipDescFilter i386 0x000510e5 ppc 0x00059a0c
 Boolean ShipDescDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemHit)
 {
-    short itemType;
-    void *item;
     unsigned char label[256];
     Rect box;
     Point where;
@@ -762,7 +748,7 @@ Boolean ShipDescDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *i
     }
     if (ev.what == DialogInput::Click) {
         where = ev.where;
-        GetDialogItem(shipDescDialog, 1, &itemType, (Handle *)&item, &box);
+        box = ItemBox(shipDescDialog, 1);
         if (PtInRectPoint(where, &box)) {
             UI::Painter window(UI::Surface::Dialog(shipDescDialog));
 
@@ -1164,8 +1150,6 @@ void ShipDescDialogUpdate(void)
     std::string line;
     Str255 label;
     Rect box2;
-    Handle item;
-    short itemType;
     short i;
     short j;
     short stock;
@@ -1178,19 +1162,19 @@ void ShipDescDialogUpdate(void)
     const UI::TextSpec grey = { UI::Style::Small, rgbMedGrey };
     const UI::TextSpec title = { UI::Style::Title, UI::kWhite };
 
-    load.Fill(*GetDialogPortRect(shipDescDialog), UI::kBlack);
+    load.Fill(DialogPortBox(shipDescDialog), UI::kBlack);
     if (shipDescBackgroundPic != NULL)
-        load.Picture(shipDescBackgroundPic, *GetDialogPortRect(shipDescDialog));
+        load.Picture(shipDescBackgroundPic, DialogPortBox(shipDescDialog));
     if (descResourcePictId >= kFirstResourceID)
         hasPict = 1;
     else
         hasPict = 0;
-    GetDialogItem(shipDescDialog, 3, &itemType, &item, &box);
+    box = ItemBox(shipDescDialog, 3);
     if (hasPict)
         load.Text(box.left, box.right, box.top + 18, shipyardLongNames[selShipyardItem], title, UI::Align::Center);
     else
         load.Text(box.left, box.right, box.top + 18, ShipClassName(selShipyardItem), title, UI::Align::Center);
-    GetDialogItem(shipDescDialog, 5, &itemType, &item, &box);
+    box = ItemBox(shipDescDialog, 5);
     sel = selShipyardItem;
     stock = settings.shipyardCompare != 0 ? StockShipOf(sel) : -1;
     valueRight = box.right - 2;
@@ -1238,7 +1222,7 @@ void ShipDescDialogUpdate(void)
     }
     if (numWeapTypes == 0) {
         if (hasPict) {
-            GetDialogItem(shipDescDialog, 8, &itemType, &item, &box2);
+            box2 = ItemBox(shipDescDialog, 8);
             load.Text(box2.left, (box2.top + 12), IndStringRaw(kGameStrList, 242), white);
         } else {
             load.Text(box.left, (box.top + 108), IndStringRaw(kGameStrList, 242), white);
@@ -1247,7 +1231,7 @@ void ShipDescDialogUpdate(void)
         drawn = 0;
         if (hasPict) {
             line.clear();
-            GetDialogItem(shipDescDialog, 8, &itemType, &item, &box2);
+            box2 = ItemBox(shipDescDialog, 8);
             load.Text(box2.left, (box2.top + 12), IndStringRaw(kGameStrList, 241), white);
             box2.top += 16;
         } else {
@@ -1339,11 +1323,11 @@ void ShipDescDialogUpdate(void)
         load.Text((box.left + 130), (box.top + 84), IndStringRaw(kGameStrList, 237), grey);
         DrawStatLine(load, kStatCrew, sel, stock, box.left + 175, box.top + 84, valueRight);
     }
-    GetDialogItem(shipDescDialog, 1, &itemType, &item, &box);
+    box = ItemBox(shipDescDialog, 1);
     GetIndString(label, kButtonStrList, 5);
     DrawButton(load, box, label, 0, 0, NULL);
     if (bigShipPic != NULL) {
-        GetDialogItem(shipDescDialog, 7, &itemType, &item, &box);
+        box = ItemBox(shipDescDialog, 7);
         load.Picture(bigShipPic, box);
     }
     LoadPageToDialog(shipDescDialog);

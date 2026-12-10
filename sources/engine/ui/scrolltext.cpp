@@ -19,8 +19,6 @@ uint32_t lastTextScrollTime;
 void ScrollDialogText(DialogPtr dlg, short item, TEHandle hTE, short dv, Boolean force)
 {
     Rect box;
-    short type;
-    void *handle;
     short savedTop;
     short delta;
 
@@ -45,7 +43,7 @@ void ScrollDialogText(DialogPtr dlg, short item, TEHandle hTE, short dv, Boolean
     else if ((*hTE)->viewRect.bottom > (*hTE)->destRect.top)
         canScrollTextDown = 1;
 
-    GetDialogItem(dlg, item, &type, (Handle *)&handle, &box);
+    box = ItemBox(dlg, item);
     LoadPageToDialog(dlg, box);
 }
 
@@ -123,11 +121,9 @@ void ScrollingText::Hold(short dv, short slot, ButtonBar &buttons) const
 bool ScrollingText::Press(Point where, short *itemHit, ButtonBar &buttons) const
 {
     Rect box;
-    short itemType;
-    void *item;
 
     if (canScrollTextUp != 0) {
-        GetDialogItem(dlg, layout.upItem, &itemType, (Handle *)&item, &box);
+        box = ItemBox(dlg, layout.upItem);
         if (PtInRectPoint(where, &box) && canScrollTextUp != 0) {
             Hold(1, layout.upSlot, buttons);
             *itemHit = -1;
@@ -135,7 +131,7 @@ bool ScrollingText::Press(Point where, short *itemHit, ButtonBar &buttons) const
         }
     }
     if (canScrollTextDown != 0) {
-        GetDialogItem(dlg, layout.downItem, &itemType, (Handle *)&item, &box);
+        box = ItemBox(dlg, layout.downItem);
         if (PtInRectPoint(where, &box) && canScrollTextDown != 0) {
             Hold(-1, layout.downSlot, buttons);
             *itemHit = -1;

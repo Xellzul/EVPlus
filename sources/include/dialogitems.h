@@ -21,7 +21,7 @@ constexpr size_t kStr255Max = 255;
 /* what a focused item made of a key */
 enum class KeyResult : unsigned char { Ignored, Redraw, Hit };
 
-/* a dialog item, numbered from 1; GetDialogItem's Handle points at one */
+/* a dialog item, numbered from 1; DialogItemAt returns one */
 struct ControlRecord {
     int32_t kind = 0;           /* as built */
     int32_t itemNo = 0;

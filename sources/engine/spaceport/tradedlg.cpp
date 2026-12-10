@@ -242,10 +242,8 @@ constexpr short kTradeSlotItems[] = { 1, kBuyItem, kSellItem };
 Boolean TradeDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemHit)
 {
     Rect box;
-    short itemType;
     Point where;
     Point mouse;
-    Handle item;
     short j;
     short last;
     short i;
@@ -275,7 +273,7 @@ Boolean TradeDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *item
     if (ev.what == DialogInput::Click) {
         where = ev.where;
         for (i = kFirstRowItem; i <= kLastRowItem; i++) {
-            GetDialogItem(tradeDialog, i, &itemType, &item, &box);
+            box = ItemBox(tradeDialog, i);
             if (PtInRectPoint(where, &box) &&
                 tradePrice[i - kFirstRowItem] != 0) {
                 RedrawDialog(tradeDialog);
@@ -288,8 +286,7 @@ Boolean TradeDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *item
                     }
                     GetMouse(&mouse);
                     for (j = 0; j <= kLastRow; j++) {
-                        GetDialogItem(tradeDialog, j + kFirstRowItem, &itemType,
-                                      &item, &box);
+                        box = ItemBox(tradeDialog, j + kFirstRowItem);
                         if (PtInRectPoint(mouse, &box) &&
                             tradePrice[j] != 0) {
                             last = selTradeItem;
@@ -346,8 +343,6 @@ void TradeDialogTabKey(Boolean back)
 // MAC: _TradeDialogUpdate i386 0x0004ceea ppc 0x00055e5c
 void TradeDialogUpdate(void)
 {
-    void *item;
-    short itemType;
     short missionTons;
     short junkTons;
     short missionSlots;
@@ -374,11 +369,11 @@ void TradeDialogUpdate(void)
     const UI::TextSpec heading = { UI::Style::Small, rgbLightGrey };
     const UI::TextSpec plain = { UI::Style::Small, ldefColors[0] };
 
-    load.Fill(*GetDialogPortRect(tradeDialog), UI::kBlack);
+    load.Fill(DialogPortBox(tradeDialog), UI::kBlack);
     if (tradeBackgroundPic != NULL)
-        load.Picture(tradeBackgroundPic, *GetDialogPortRect(tradeDialog));
+        load.Picture(tradeBackgroundPic, DialogPortBox(tradeDialog));
 
-    GetDialogItem(tradeDialog, kHoldsItem, &itemType, (Handle *)&item, &box);
+    box = ItemBox(tradeDialog, kHoldsItem);
     load.Frame(box, rgbDarkGrey);
     load.Text(box.left + 7, box.top + 12, IndStringRaw(kGameStrList, 0xc5), heading);
     load.Text(box.right - 0x7b, box.top + 12,
@@ -386,7 +381,7 @@ void TradeDialogUpdate(void)
     load.Text(box.right - 0x46, box.top + 12, IndStringRaw(kGameStrList, 0xc8), heading);
 
     for (i = 0; i <= kLastRow; i++) {
-        GetDialogItem(tradeDialog, i + kFirstRowItem, &itemType, (Handle *)&item, &box);
+        box = ItemBox(tradeDialog, i + kFirstRowItem);
         insetBox = box;
         InsetRect(&insetBox, 1, 1);
         load.Fill(insetBox, i == selTradeItem ? ldefColors[2] : ldefColors[1]);
@@ -456,7 +451,7 @@ void TradeDialogUpdate(void)
         }
     }
 
-    GetDialogItem(tradeDialog, kCargoItem, &itemType, (Handle *)&item, &box);
+    box = ItemBox(tradeDialog, kCargoItem);
     insetBox = box;
     InsetRect(&insetBox, 5, 3);
     text.clear();
@@ -551,7 +546,7 @@ void TradeDialogUpdate(void)
     load.Frame(box, rgbDarkGrey);
     TradeButtons().Draw(load, -1);
 
-    GetDialogItem(tradeDialog, kNewsItem, &itemType, (Handle *)&item, &box);
+    box = ItemBox(tradeDialog, kNewsItem);
     for (p = 0; p < kMaxDisasters; p++) {
         if (disasterData[p].loaded != 0 && disasterData[p].countdown > 0 &&
             disasterData[p].stellarID == shipData->targetStellar) {

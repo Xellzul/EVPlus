@@ -327,15 +327,12 @@ PrefsDialog::~PrefsDialog()
 
 void PrefsDialog::setCheck(short item, bool on)
 {
-    SetControlValue((ControlPtr)dialog.Item(item), on);
+    SetControlValue(DialogItemAt(prefsDialog, item), on);
 }
 
 void PrefsDialog::setText(short item, const char *text)
 {
-    Handle h = dialog.Item(item);
-
-    if (h != NULL)
-        SetControlText((ControlPtr)h, text);
+    SetItemText(prefsDialog, item, text);
 }
 
 /* every item as the settings are now */
@@ -420,7 +417,7 @@ void PrefsDialogUpdate(void)
     Rect box;
     UI::Painter p(UI::Surface::Dialog(prefsDialog));
 
-    GetDialogItem(prefsDialog, gTitleItem, NULL, NULL, &box);
+    box = ItemBox(prefsDialog, gTitleItem);
     p.Fill(box, UI::kWhite);
     if (gameLoaded != 0 || gWind == NULL)
         p.Text(box.left, box.bottom - 10, IndStringRaw(kGameStrList, kPlainStrIdx), title);
@@ -428,21 +425,18 @@ void PrefsDialogUpdate(void)
     if (PlatVideoBrightness() == 0) {
         const UI::TextSpec greyed = { UI::Style::System, kGreyed, true };     /* as the dialog's static text */
         for (short item : { gBrightnessItems.label, gBrightnessItems.value }) {
-            Handle control = NULL;
-            char text[kDisplayTextMax];
-            GetDialogItem(prefsDialog, item, NULL, &control, &box);
-            if (control == NULL)
+            if (DialogItemAt(prefsDialog, item) == NULL)
                 continue;
-            GetControlText((ControlPtr)control, text);
-            p.TextBox(box, std::string(text), greyed, UI::kWhite);
+            box = ItemBox(prefsDialog, item);
+            p.TextBox(box, ItemText(prefsDialog, item), greyed, UI::kWhite);
         }
         for (short item : { gBrightnessItems.down, gBrightnessItems.up }) {
-            GetDialogItem(prefsDialog, item, NULL, NULL, &box);
+            box = ItemBox(prefsDialog, item);
             p.Fill(box, UI::kWhite);
         }
     }
     if (majorPrefsChange != 0 && gWind != NULL) {
-        GetDialogItem(prefsDialog, gNoticeItem, NULL, NULL, &box);
+        box = ItemBox(prefsDialog, gNoticeItem);
         p.Fill(box, UI::kWhite);
         p.Text(box.left, box.bottom - 5, IndStringRaw(kAlertStrList, kRestartStrIdx), notice);
     }

@@ -276,8 +276,6 @@ constexpr short kPortSlotItems[] = { 12, 4, 7, 8, 9, 10, 11 };
 Boolean PortDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemHit)
 {
     Rect box;
-    short itemType;
-    void *item;
     Point where;
     short button;
 
@@ -322,7 +320,7 @@ Boolean PortDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemH
         where = ev.where;
         PortDialogUpdate();
         button = PlanetButtons().Track(where);
-        GetDialogItem(portDialog, 5, &itemType, (Handle *)&item, &box);
+        box = ItemBox(portDialog, 5);
         if (PtInRectPoint(where, &box)) {
             *itemHit = 5;
             return 1;
@@ -344,22 +342,20 @@ void DoPortDialog(SpobRecord *spob, short stellar)
 void PortDialogUpdate(void)
 {
     Rect box;
-    short itemType;
-    Handle item;
 
     UI::Painter p(UI::Surface::Load());
 
-    p.Fill(*GetDialogPortRect(portDialog), UI::kBlack);
+    p.Fill(DialogPortBox(portDialog), UI::kBlack);
     if (portBackgroundPic != NULL)
-        p.Picture(portBackgroundPic, *GetDialogPortRect(portDialog));
-    GetDialogItem(portDialog, 3, &itemType, &item, &box);
+        p.Picture(portBackgroundPic, DialogPortBox(portDialog));
+    box = ItemBox(portDialog, 3);
     p.Fill(box, UI::kBlack);
     p.Text(box.left, box.right, box.top + kNameBaseline, FromPascal(dockedPort->name),
            { UI::Style::Title, UI::kWhite }, UI::Align::Center);
-    GetDialogItem(portDialog, 5, &itemType, &item, &box);
+    box = ItemBox(portDialog, 5);
     if (planetPic != NULL)
         p.Picture(planetPic, box);
-    GetDialogItem(portDialog, 6, &itemType, &item, &box);
+    box = ItemBox(portDialog, 6);
     p.TextBox(box, descTextPtr, strlen(descTextPtr), { UI::Style::Small, UI::kWhite }, UI::kBlack);
     PlanetButtons().Draw(p, -8);
     LoadPageToDialog(portDialog);

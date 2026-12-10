@@ -45,13 +45,10 @@ Boolean DoNewPilotNameDialog(char *strictPlay)
     short itemHit;
     Boolean result;
     Boolean done;
-    Rect box;
-    short type;
     Boolean strict;
     short n;
     Str255 savedName;
     Str255 rawDefaultName;
-    void *h;
     ControlPtr ctl;
     Dialog dialog;
     DialogPtr dlg;
@@ -87,16 +84,14 @@ Boolean DoNewPilotNameDialog(char *strictPlay)
     FrontWindow(dlg);
     DrawDialog(dlg);
 
-    GetDialogItem(dlg, kItemStrictPlay, &type, (Handle *)&h, &box);
-    ctl = (ControlPtr)h;
+    ctl = DialogItemAt(dlg, kItemStrictPlay);
     if (strict != 0)
         SetControlValue(ctl, 1);
     else
         SetControlValue(ctl, 0);
 
     for (i = 0, p = newPlayerName[0]; i < kNameFieldCount; i++) {
-        GetDialogItem(dlg, i + kItemFirstNameField, &type, (Handle *)&h, &box);
-        SetDialogItemText((Handle)h, p);
+        SetItemText(dlg, i + kItemFirstNameField, FromPascal(p));
         p += kNameFieldStride;
     }
     SelectDialogItemText(dlg, kItemFirstNameField, 0, kSelectAllNameText);
@@ -105,8 +100,7 @@ Boolean DoNewPilotNameDialog(char *strictPlay)
     /* the pop-up starts on the default character */
     GetDefaultCharResourceName(rawDefaultName);
     std::string defaultName = FromPascalToNul(rawDefaultName);
-    GetDialogItem(dlg, kItemCharPopup, &type, (Handle *)&h, &box);
-    ctl = (ControlPtr)h;
+    ctl = DialogItemAt(dlg, kItemCharPopup);
     selected = 1;
     if (!defaultName.empty()) {
         for (idx = 1; idx <= CountMenuItems(ctl); idx++) {
@@ -126,8 +120,7 @@ Boolean DoNewPilotNameDialog(char *strictPlay)
             result = 1;
             done = 1;
             for (n = 0; n < kNameFieldCount; n++) {
-                GetDialogItem(dlg, n + kItemFirstNameField, &type, (Handle *)&h, &box);
-                GetDialogItemText((Handle)h, savedName);
+                ToStr255(ItemText(dlg, n + kItemFirstNameField), savedName);
                 PtoCstr(savedName);
                 if (strlen((char *)savedName) > kMaxPilotNameLen
                         || (n == 0 && strpbrk((char *)savedName, ":/\\") != NULL)) {
@@ -145,8 +138,7 @@ Boolean DoNewPilotNameDialog(char *strictPlay)
                 strict = 0;
             else
                 strict = 1;
-            GetDialogItem(dlg, kItemStrictPlay, &type, (Handle *)&h, &box);
-            ctl = (ControlPtr)h;
+            ctl = DialogItemAt(dlg, kItemStrictPlay);
             if (strict != 0)
                 SetControlValue(ctl, 1);
             else
@@ -160,14 +152,13 @@ Boolean DoNewPilotNameDialog(char *strictPlay)
 
     if (result != 0) {
         for (i = 0, p = newPlayerName[0]; i < kNameFieldCount; i++) {
-            GetDialogItem(dlg, i + kItemFirstNameField, &type, (Handle *)&h, &box);
-            GetDialogItemText((Handle)h, p);
+            ToStr255(ItemText(dlg, i + kItemFirstNameField), p);
             p += kNameFieldStride;
         }
         *strictPlay = strict;
-        GetDialogItem(dlg, kItemCharPopup, NULL, (Handle *)&ctl, NULL);
+        ctl = DialogItemAt(dlg, kItemCharPopup);
         GetMenuItemText(ctl, GetControlValue(ctl), newPilotPopupChoice[0]);
-        GetDialogItem(dlg, kItemGenderPopup, NULL, (Handle *)&ctl, NULL);
+        ctl = DialogItemAt(dlg, kItemGenderPopup);
         GetMenuItemText(ctl, GetControlValue(ctl), newPilotPopupChoice[1]);
     }
     dialog.Close();

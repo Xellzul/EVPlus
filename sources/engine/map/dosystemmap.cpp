@@ -123,9 +123,7 @@ void MapDialog::Run()
         selSystem = shipData->curSystem;
     backdrop.Load(kMapPictID);
     FlushEvents(everyEvent - diskMask, 0);
-    short itemType;
-    Handle item;
-    GetDialogItem(mapDialog, kMapPictItem, &itemType, &item, &box);
+    box = ItemBox(mapDialog, kMapPictItem);
     view = MapView(box, loadPort.port->pix, mapZoom);
     SetScroll(mapScroll.h, mapScroll.v);
     RevealGateDestinations();
@@ -133,8 +131,9 @@ void MapDialog::Run()
     RedrawDialog(mapDialog);
     Update();
     Loop();
-    short halfW = (GetDialogPortRect(mapDialog)->right - GetDialogPortRect(mapDialog)->left) / 2;
-    short halfH = (GetDialogPortRect(mapDialog)->bottom - GetDialogPortRect(mapDialog)->top) / 2;
+    Rect port = DialogPortBox(mapDialog);
+    short halfW = (port.right - port.left) / 2;
+    short halfH = (port.bottom - port.top) / 2;
     while (KeyCheck(keyPrefs.map))
         BusyIdle();
     dialog.Close();
@@ -352,9 +351,9 @@ void MapDialog::EditRoute(short sys)
     {
         UI::Painter load(UI::Surface::Load());
 
-        load.Fill(*GetDialogPortRect(mapDialog), UI::kBlack);
+        load.Fill(DialogPortBox(mapDialog), UI::kBlack);
         if (mapBackgroundPic != NULL)
-            load.Picture(mapBackgroundPic, *GetDialogPortRect(mapDialog));
+            load.Picture(mapBackgroundPic, DialogPortBox(mapDialog));
     }
     MapButtons().DrawOnDialog(-1);
     selSystem = sys;
@@ -594,9 +593,9 @@ void MapDialog::Draw()
 {
     UI::Painter load(UI::Surface::Load());
 
-    load.Fill(*GetDialogPortRect(mapDialog), UI::kBlack);
+    load.Fill(DialogPortBox(mapDialog), UI::kBlack);
     if (mapBackgroundPic != NULL)
-        load.Picture(mapBackgroundPic, *GetDialogPortRect(mapDialog));
+        load.Picture(mapBackgroundPic, DialogPortBox(mapDialog));
     UpdateZoomFlags();
     DrawMap(load);
     MapInfoPanel(load).Draw();

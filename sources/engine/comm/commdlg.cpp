@@ -514,9 +514,7 @@ short DoShipCommPayment(void)
 // MAC: _CommDialogUpdate i386 0x000903f5 ppc 0x0009c014
 void CommDialogUpdate(void)
 {
-    Handle item;
     unsigned char text[256];
-    short itemType;
     Rect box;
     Rect textBox;
     const UI::TextSpec grey = { UI::Style::Small, rgbMedGrey };
@@ -524,14 +522,14 @@ void CommDialogUpdate(void)
 
     UI::Painter p(UI::Surface::Load());
 
-    p.Fill(*GetDialogPortRect(commDialog), UI::kBlack);
+    p.Fill(DialogPortBox(commDialog), UI::kBlack);
     if (commBackgroundPic != NULL)
-        p.Picture(commBackgroundPic, *GetDialogPortRect(commDialog));
+        p.Picture(commBackgroundPic, DialogPortBox(commDialog));
     CommButtons().Draw(p, -1);
-    GetDialogItem(commDialog, 11, &itemType, &item, &box);
+    box = ItemBox(commDialog, 11);
     if (commShipPic != NULL)
         p.Picture(commShipPic, box);
-    GetDialogItem(commDialog, 12, &itemType, &item, &box);
+    box = ItemBox(commDialog, 12);
     p.Fill(box, UI::kBlack);
     p.Text(box.left, (box.top + 12), IndStringRaw(kGameStrList, 0xc3), grey);
     p.Text((box.left + 0x23), (box.top + 12), shipClassStr, white);
@@ -549,7 +547,7 @@ void CommDialogUpdate(void)
         p.Text((box.left + 0x23), (box.top + 0x28), IndStringRaw(kGameStrList, commShip->hired != 0 ? 0xa6 : 0xa8),
                { UI::Style::Small, brightGreen });
     }
-    GetDialogItem(commDialog, 10, &itemType, &item, &box);
+    box = ItemBox(commDialog, 10);
     pstrcpy(text, commResponseString);
     PtoCstr(text);
     InsetRect(&box, 1, 1);
@@ -912,9 +910,7 @@ void DoPlanetCommDialog(short stellar)
 // MAC: _PlanetCommDialogUpdate i386 0x00090a98 ppc 0x0009c618
 void PlanetCommDialogUpdate(void)
 {
-    Handle item;
     unsigned char text[256];
-    short itemType;
     Rect box;
     Rect textBox;
     RGBColor rgbGold;
@@ -928,11 +924,11 @@ void PlanetCommDialogUpdate(void)
 
     UI::Painter p(UI::Surface::Load());
 
-    p.Fill(*GetDialogPortRect(commDialog), UI::kBlack);
+    p.Fill(DialogPortBox(commDialog), UI::kBlack);
     if (commBackgroundPic != NULL)
-        p.Picture(commBackgroundPic, *GetDialogPortRect(commDialog));
+        p.Picture(commBackgroundPic, DialogPortBox(commDialog));
     PlanetCommButtons().Draw(p, -1);
-    GetDialogItem(commDialog, 4, &itemType, &item, &box);
+    box = ItemBox(commDialog, 4);
     pstrcpy(text, commResponseString);
     PtoCstr(text);
     InsetRect(&box, 1, 1);
@@ -940,7 +936,7 @@ void PlanetCommDialogUpdate(void)
     textBox = box;
     InsetRect(&textBox, 4, 2);
     p.TextBox(textBox, text, strlen((char *)text), white, UI::kBlack);
-    GetDialogItem(commDialog, 5, &itemType, &item, &box);
+    box = ItemBox(commDialog, 5);
     for (i = 0; i < kStellarSprites; i++) {
         if (stellarSprite[i]->isVisible != 0 &&
             stellarSprite[i]->userData == shipData->targetStellar) {
@@ -962,7 +958,7 @@ void PlanetCommDialogUpdate(void)
         }
         p.Copy(UI::Surface(View::UIWork()), textBox, textBox);
     }
-    GetDialogItem(commDialog, 6, &itemType, &item, &box);
+    box = ItemBox(commDialog, 6);
     p.Text(box.left, (box.top + 12), FromPascal(stellarData[shipData->targetStellar].name), white);
     p.Text(box.left, (box.top + 0x1a), FromPascal(stellarTypeStr), grey);
     if (stellarData[shipData->targetStellar].flags & kSpobUninhabited) {
@@ -1325,16 +1321,14 @@ short DoHaggleDialog(Boolean raise, short chance)
 void HaggleDialogUpdate(void)
 {
     Rect box;
-    short itemType;
-    Handle item;
     const UI::TextSpec white = { UI::Style::Small, UI::kWhite };
 
     UI::Painter p(UI::Surface::Load());
 
-    p.Fill(*GetDialogPortRect(haggleDialog), UI::kBlack);
+    p.Fill(DialogPortBox(haggleDialog), UI::kBlack);
     if (haggleBackgroundPic != NULL)
-        p.Picture(haggleBackgroundPic, *GetDialogPortRect(haggleDialog));
-    GetDialogItem(haggleDialog, 3, &itemType, &item, &box);
+        p.Picture(haggleBackgroundPic, DialogPortBox(haggleDialog));
+    box = ItemBox(haggleDialog, 3);
     p.Pen(box.left + kTextInsetH, box.top + kTextBaseline);
     if (haggleMode == kHaggleMission) {
         p.Text("The pay for having completed this mission is ", white);
@@ -1919,8 +1913,6 @@ void SetPlunderValues(void)
 // MAC: _PlunderDialogUpdate i386 0x000928b4 ppc 0x0009e884
 void PlunderDialogUpdate(void)
 {
-    short itemType;
-    Handle item;
     Rect box;
     std::string text;
     short i;
@@ -1932,10 +1924,10 @@ void PlunderDialogUpdate(void)
 
     UI::Painter p(UI::Surface::Load());
 
-    p.Fill(*GetDialogPortRect(plunderDialog), UI::kBlack);
+    p.Fill(DialogPortBox(plunderDialog), UI::kBlack);
     if (plunderBackgroundPic != NULL)
-        p.Picture(plunderBackgroundPic, *GetDialogPortRect(plunderDialog));
-    GetDialogItem(plunderDialog, 5, &itemType, &item, &box);
+        p.Picture(plunderBackgroundPic, DialogPortBox(plunderDialog));
+    box = ItemBox(plunderDialog, 5);
     p.Fill(box, UI::kBlack);
     p.Text(box.left, (box.top + 12), IndStringRaw(kGameStrList, 0x6d), light);
     p.Text(box.left, (box.top + 0x1c), IndStringRaw(kGameStrList, 0x6e), light);
@@ -2150,8 +2142,6 @@ void DoEscortDialog(ShipObj *ship)
 void EscortDialogUpdate(void)
 {
     std::string subtitle;
-    short itemType;
-    Handle item;
     Rect box;
     const UI::TextSpec light = { UI::Style::Small, rgbLightGrey };
     const UI::TextSpec grey = { UI::Style::Small, rgbMedGrey };
@@ -2159,13 +2149,13 @@ void EscortDialogUpdate(void)
 
     UI::Painter p(UI::Surface::Load());
 
-    p.Fill(*GetDialogPortRect(commDialog), UI::kBlack);
+    p.Fill(DialogPortBox(commDialog), UI::kBlack);
     if (commBackgroundPic != NULL)
-        p.Picture(commBackgroundPic, *GetDialogPortRect(commDialog));
+        p.Picture(commBackgroundPic, DialogPortBox(commDialog));
     EscortButtons().Draw(p, -1);
-    GetDialogItem(commDialog, 11, &itemType, &item, &box);
+    box = ItemBox(commDialog, 11);
     p.Picture(commShipPic, box);
-    GetDialogItem(commDialog, 12, &itemType, &item, &box);
+    box = ItemBox(commDialog, 12);
     p.Fill(box, UI::kBlack);
     p.Text(box.left, (box.top + 12), IndStringRaw(kGameStrList, commShip->hired != 0 ? 0xa6 : 0xa7), grey);
     p.Text(":", grey);
@@ -2173,7 +2163,7 @@ void EscortDialogUpdate(void)
     subtitle = FromNameField(shipClass[commShip->type].subtitle);
     if (!subtitle.empty())
         p.Text((box.left + 3), (box.top + 0x29), subtitle, white);
-    GetDialogItem(commDialog, 10, &itemType, &item, &box);
+    box = ItemBox(commDialog, 10);
     p.Fill(box, UI::kBlack);
     if (canUpgradeEscort) {
         if (commShip->upgradeOnLanding != 0) {

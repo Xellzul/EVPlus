@@ -46,8 +46,6 @@ static ScrollingText OfferText()
 
 namespace {
 
-// FUNCTION: EVNOVA 0x00442510
-// MAC: _OfferOneMission i386 0x000a21ac ppc 0x000adfd8
 /* A mission briefing to accept or, unless the mission says otherwise, refuse. */
 class SingleMissionDialog final : public GameDialog {
 public:
@@ -70,9 +68,6 @@ short SingleMissionDialog::Run(short offered)
 {
     Rect box;
     int32_t missionResID;
-    void *itemHandle;
-    short itemType;
-    Rect *wr;
     short i;
     short itemHeight;
     short shift;
@@ -143,7 +138,7 @@ short SingleMissionDialog::Run(short offered)
 
     MungeBriefing(1, mission);
 
-    GetDialogItem(missionDialog, kItemBriefText, &itemType, (Handle *)&itemHandle, &box);
+    box = ItemBox(missionDialog, kItemBriefText);
     offerTextHandle = TENew(&box, &box);
     if (offerTextHandle != NULL) {
         UI::Painter(UI::Surface::Dialog(missionDialog))
@@ -155,11 +150,7 @@ short SingleMissionDialog::Run(short offered)
             if (descResourcePictId < 128) {
                 shown = shown < kMinTextHeight
                              ? (short)kMinTextHeight : shown;
-                wr = GetDialogPortRect(missionDialog);
-                box.top = wr->top;
-                box.left = wr->left;
-                box.bottom = wr->bottom;
-                box.right = wr->right;
+                box = DialogPortBox(missionDialog);
                 shift = itemHeight - shown - kTextMargin;
                 box.bottom -= shift;
                 SizeDialogWindow(missionDialog, box.right - box.left,
@@ -168,34 +159,15 @@ short SingleMissionDialog::Run(short offered)
                 floatZero += shift * 0.3;
                 OffsetDialogWindow(missionDialog, 0, floatZero, 1);
 
-                GetDialogItem(missionDialog, kItemAccept, &itemType,
-                              (Handle *)&itemHandle, &box);
-                OffsetRect(&box, 0, -shift);
-                SetDialogItem(missionDialog, kItemAccept, itemType,
-                              itemHandle, &box);
-
-                GetDialogItem(missionDialog, kItemRefuse, &itemType,
-                              (Handle *)&itemHandle, &box);
-                OffsetRect(&box, 0, -shift);
-                SetDialogItem(missionDialog, kItemRefuse, itemType,
-                              itemHandle, &box);
-
-                GetDialogItem(missionDialog, kItemDivider, &itemType,
-                              (Handle *)&itemHandle, &box);
-                OffsetRect(&box, 0, -shift);
-                SetDialogItem(missionDialog, kItemDivider, itemType,
-                              itemHandle, &box);
-
-                GetDialogItem(missionDialog, kItemBriefText, &itemType,
-                              (Handle *)&itemHandle, &box);
+                MoveItem(missionDialog, kItemAccept, 0, -shift);
+                MoveItem(missionDialog, kItemRefuse, 0, -shift);
+                MoveItem(missionDialog, kItemDivider, 0, -shift);
+                box = ItemBox(missionDialog, kItemBriefText);
                 box.bottom -= shift;
-                SetDialogItem(missionDialog, kItemBriefText, itemType,
-                              itemHandle, &box);
+                SetItemBox(missionDialog, kItemBriefText, box);
             }
-            GetDialogItem(missionDialog, kItemBriefText, &itemType,
-                          (Handle *)&itemHandle, &(*offerTextHandle)->destRect);
-            GetDialogItem(missionDialog, kItemBriefText, &itemType,
-                          (Handle *)&itemHandle, &(*offerTextHandle)->viewRect);
+            (*offerTextHandle)->destRect = ItemBox(missionDialog, kItemBriefText);
+            (*offerTextHandle)->viewRect = ItemBox(missionDialog, kItemBriefText);
             UI::Painter(UI::Surface::Dialog(missionDialog)).EditMeasure(offerTextHandle, UI::Style::Small);
         }
     }
@@ -248,18 +220,18 @@ short SingleMissionDialog::Run(short offered)
     if (otherWidth < kMinButtonWidth)
         otherWidth = kMinButtonWidth;
 
-    GetDialogItem(missionDialog, kItemAccept, &itemType, (Handle *)&itemHandle, &box);
+    box = ItemBox(missionDialog, kItemAccept);
     box.right = box.left + otherWidth;
-    SetDialogItem(missionDialog, kItemAccept, itemType, itemHandle, &box);
+    SetItemBox(missionDialog, kItemAccept, box);
 
-    GetDialogItem(missionDialog, kItemRefuse, &itemType, (Handle *)&itemHandle, &box);
+    box = ItemBox(missionDialog, kItemRefuse);
     box.left = box.right - otherWidth;
-    SetDialogItem(missionDialog, kItemRefuse, itemType, itemHandle, &box);
+    SetItemBox(missionDialog, kItemRefuse, box);
 
-    GetDialogItem(missionDialog, kItemDivider, &itemType, (Handle *)&itemHandle, &box);
+    box = ItemBox(missionDialog, kItemDivider);
     box.left = box.right = (box.left + box.right) / 2;
     InsetRect(&box, -otherWidth / 2, 0);
-    SetDialogItem(missionDialog, kItemDivider, itemType, itemHandle, &box);
+    SetItemBox(missionDialog, kItemDivider, box);
 
     lastTextScrollTime = ReadTick();
     OfferText().ProbeRange();
@@ -478,23 +450,21 @@ void SingleMissionDialogUpdate(void)
 {
     PicHandle loaded;
     Rect r;
-    short itemType;
-    void *item;
     UI::Painter p(UI::Surface::Load());
 
-    p.Fill(*GetDialogPortRect(missionDialog), UI::kBlack);
-    DrawDialogBackground(p, missionBackgroundPic, *GetDialogPortRect(missionDialog),
+    p.Fill(DialogPortBox(missionDialog), UI::kBlack);
+    DrawDialogBackground(p, missionBackgroundPic, DialogPortBox(missionDialog),
                          descResourcePictId >= kFirstResourceID);
     SingleMissionButtons().Draw(p, -1);
     if (descResourcePictId >= kFirstResourceID) {
-        GetDialogItem(missionDialog, 8, &itemType, (Handle *)&item, &r);
+        r = ItemBox(missionDialog, 8);
         loaded = GetPicture(descResourcePictId);
         if (loaded != NULL) {
             p.Picture(loaded, r);
             QDReleaseResource(loaded);
         }
     }
-    GetDialogItem(missionDialog, kItemBriefText, &itemType, (Handle *)&item, &r);
+    r = ItemBox(missionDialog, kItemBriefText);
     p.EditDraw(offerTextHandle, r, { UI::Style::Small, UI::kWhite }, UI::kBlack);
     LoadPageToDialog(missionDialog);
 }

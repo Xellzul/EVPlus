@@ -49,16 +49,11 @@ static void PaintIntroBlack()
                                                          /* 0x004d1a30 (mac _MoveWindow) */
 
 /* on mac ShowTextDialog paints gWind through GetWindowPortRect and invalidates items itself */
-// FUNCTION: EVNOVA 0x004982a0
-// MAC: _ShowTextDialog i386 0x0005a752 ppc 0x000628d4
 void ShowTextDialog(Boolean allowMap, Boolean showMovie)
 {
     Rect box;
     short itemHit;
-    short itemType;
-    Handle item;
     Boolean savedUp;
-    Rect *win;
     Boolean savedDown;
     Point pt;
     Boolean done;
@@ -117,7 +112,7 @@ void ShowTextDialog(Boolean allowMap, Boolean showMovie)
         for (i = 0; i < 3; i++)
             backdrops[i].Load(kTextDlgBackdropPictID + i);
     }
-    GetDialogItem(textDialog, 3, &itemType, &item, &box);
+    box = ItemBox(textDialog, 3);
     textDialogTextHandle = TENew(&box, &box);
     {
         UI::Painter p(UI::Surface::Dialog(textDialog));
@@ -125,15 +120,14 @@ void ShowTextDialog(Boolean allowMap, Boolean showMovie)
         textHeight = p.WrappedHeight((*textDialogTextHandle)->text, (*textDialogTextHandle)->textLength,
                                      box.right - box.left, UI::Style::Small);
     }
-    GetDialogItem(textDialog, 3, &itemType, &item, &box);
+    box = ItemBox(textDialog, 3);
     viewHeight = box.bottom - box.top;
     if (textHeight < viewHeight && descResourcePictId < kFirstResourceID) {
         if (textHeight >= kTextDlgMinHeight)
             minHeight = textHeight;
         else
             minHeight = kTextDlgMinHeight;
-        win = GetDialogPortRect(textDialog);
-        box = *win;
+        box = DialogPortBox(textDialog);
         slack = viewHeight - minHeight - kTextDlgSlackMargin;
         box.bottom -= slack;
         SizeDialogWindow(textDialog, (box.right - box.left),
@@ -142,22 +136,14 @@ void ShowTextDialog(Boolean allowMap, Boolean showMovie)
         pt.h = 0;
         pt.v += slack * kTextDlgRecentre;
         OffsetDialogWindow(textDialog, pt.h, pt.v, 1);
-        GetDialogItem(textDialog, 1, &itemType, &item, &box);
-        OffsetRect(&box, 0, -slack);
-        SetDialogItem(textDialog, 1, itemType, item, &box);
-        GetDialogItem(textDialog, 5, &itemType, &item, &box);
-        OffsetRect(&box, 0, -slack);
-        SetDialogItem(textDialog, 5, itemType, item, &box);
-        GetDialogItem(textDialog, 6, &itemType, &item, &box);
-        OffsetRect(&box, 0, -slack);
-        SetDialogItem(textDialog, 6, itemType, item, &box);
-        GetDialogItem(textDialog, 3, &itemType, &item, &box);
+        MoveItem(textDialog, 1, 0, -slack);
+        MoveItem(textDialog, 5, 0, -slack);
+        MoveItem(textDialog, 6, 0, -slack);
+        box = ItemBox(textDialog, 3);
         box.bottom -= slack;
-        SetDialogItem(textDialog, 3, itemType, item, &box);
-        GetDialogItem(textDialog, 3, &itemType, &item,
-                      &(*textDialogTextHandle)->destRect);
-        GetDialogItem(textDialog, 3, &itemType, &item,
-                      &(*textDialogTextHandle)->viewRect);
+        SetItemBox(textDialog, 3, box);
+        (*textDialogTextHandle)->destRect = ItemBox(textDialog, 3);
+        (*textDialogTextHandle)->viewRect = ItemBox(textDialog, 3);
         UI::Painter(UI::Surface::Dialog(textDialog)).EditMeasure(textDialogTextHandle, UI::Style::Small);
     }
     UpdateAllPortDialogs();
@@ -325,23 +311,21 @@ void TextDialogUpdate(void)
 {
     PicHandle loaded;
     Rect r;
-    short itemType;
-    Handle item;
     UI::Painter p(UI::Surface::Load());
 
-    p.Fill(*GetDialogPortRect(textDialog), UI::kBlack);
-    DrawDialogBackground(p, textDialogBackgroundPic, *GetDialogPortRect(textDialog),
+    p.Fill(DialogPortBox(textDialog), UI::kBlack);
+    DrawDialogBackground(p, textDialogBackgroundPic, DialogPortBox(textDialog),
                          descResourcePictId >= kFirstResourceID);
     TextButtons().Draw(p, -1);
     if (descResourcePictId >= kFirstResourceID) {
         loaded = GetPicture(descResourcePictId);
         if (loaded != NULL) {
-            GetDialogItem(textDialog, 2, &itemType, &item, &r);
+            r = ItemBox(textDialog, 2);
             p.Picture(loaded, r);
             QDReleaseResource(loaded);
         }
     }
-    GetDialogItem(textDialog, 3, &itemType, &item, &r);
+    r = ItemBox(textDialog, 3);
     p.EditDraw(textDialogTextHandle, r, { UI::Style::Small, UI::kWhite }, UI::kBlack);
     LoadPageToDialog(textDialog);
 }

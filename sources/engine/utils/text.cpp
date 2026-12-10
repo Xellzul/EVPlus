@@ -61,6 +61,14 @@ void ToPascal(const std::string &text, unsigned char (&out)[256])
         out[len + 1] = 0;
 }
 
+void ToStr255(const std::string &from, unsigned char *text)
+{
+    size_t length = from.size() < 255 ? from.size() : 255;
+
+    text[0] = (unsigned char)length;
+    memcpy(text + 1, from.data(), length);
+}
+
 std::string FromPascalToNul(const unsigned char *p)
 {
     return std::string((const char *)p + 1, strnlen((const char *)p + 1, p[0]));

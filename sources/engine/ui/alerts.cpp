@@ -5,6 +5,7 @@
 #include "ai.h"
 #include "dialog.h"
 #include "platform.h"
+#include "text.h"
 
 DialogPtr alertDialog;
 DialogPtr qtyDialog;
@@ -17,10 +18,7 @@ DialogPtr qtyDialog;
 void EVNoteAlert(const unsigned char *text)
 {
     Boolean done;
-    Rect box;
     short itemHit;
-    short itemType;
-    Handle item;
 
     done = 0;
     Dialog dialog;
@@ -35,8 +33,7 @@ void EVNoteAlert(const unsigned char *text)
     }
     SetDialogDefaultItem(alertDialog, 1);
     DrawDialog(alertDialog);
-    GetDialogItem(alertDialog, 3, &itemType, &item, &box);
-    SetDialogItemText((Handle)item,text);
+    SetItemText(alertDialog, 3, FromPascal(text));
     FlushEvents(everyEvent - diskMask, 0);
     ShowTheCursor();
     do {
@@ -53,10 +50,7 @@ Boolean EVYesNoDialog(unsigned char *text)
 {
     Boolean done;
     Boolean result;
-    Rect box;
     short itemHit;
-    short itemType;
-    Handle item;
 
     done = 0;
     Dialog dialog;
@@ -64,8 +58,7 @@ Boolean EVYesNoDialog(unsigned char *text)
     if (!dialog.IsOpen())
         return 0;
     SetDialogDefaultItem(alertDialog, 1);
-    GetDialogItem(alertDialog, 3, &itemType, &item, &box);
-    SetDialogItemText((Handle)item,text);
+    SetItemText(alertDialog, 3, FromPascal(text));
     FlushEvents(everyEvent - diskMask, 0);
     ShowTheCursor();
     do {
@@ -91,9 +84,6 @@ Boolean EVTextInputDialog(const unsigned char *prompt, const unsigned char *init
     Boolean done;
     Str255 text;
     short itemHit;
-    Rect box;
-    Handle item;
-    short itemType;
 
     done = 0;
     Dialog dialog;
@@ -101,18 +91,15 @@ Boolean EVTextInputDialog(const unsigned char *prompt, const unsigned char *init
     if (!dialog.IsOpen())
         return 0;
     SetDialogDefaultItem(alertDialog, 1);
-    GetDialogItem(alertDialog, 3, &itemType, &item, &box);
-    SetDialogItemText((Handle)item,prompt);
-    GetDialogItem(alertDialog, 5, &itemType, &item, &box);
-    SetDialogItemText((Handle)item,initial);
+    SetItemText(alertDialog, 3, FromPascal(prompt));
+    SetItemText(alertDialog, 5, FromPascal(initial));
     SelectDialogItemText(alertDialog, 5, 0, 254);
     FlushEvents(everyEvent - diskMask, 0);
     ShowTheCursor();
     do {
         itemHit = dialog.Modal();
         if (itemHit == 1) {
-            GetDialogItem(alertDialog, 5, &itemType, &item, &box);
-            GetDialogItemText((Handle)item,text);
+            ToStr255(ItemText(alertDialog, 5), text);
             if (text[0] <= maxLen) {
                 result = 1;
                 done = 1;
@@ -126,8 +113,7 @@ Boolean EVTextInputDialog(const unsigned char *prompt, const unsigned char *init
             done = 1;
         }
     } while (done == 0);
-    GetDialogItem(alertDialog, 5, &itemType, &item, &box);
-    GetDialogItemText((Handle)item,textInputString);
+    ToStr255(ItemText(alertDialog, 5), textInputString);
     dialog.Close();
     return result;
 }
@@ -141,13 +127,10 @@ Boolean EVTextInputDialog(const unsigned char *prompt, const unsigned char *init
 // MAC: _DoQuantityDialog i386 0x00056d5b ppc 0x0005f1e4
 int32_t DoQuantityDialog(int32_t maxCount, short mode)
 {
-    Handle item;
     short itemHit;
     int32_t value;
     Boolean done;
     short i;
-    Rect box;
-    short itemType;
     Str255 text;
     Str255 digits;
     Boolean allDigits;
@@ -161,24 +144,21 @@ int32_t DoQuantityDialog(int32_t maxCount, short mode)
 
     SelectDialogItemText(qtyDialog, kQtyTextItem, 0, 0x7fff);
 
-    GetDialogItem(qtyDialog, kQtyPromptItem, &itemType, &item, &box);
     if (mode == 1)
-        SetControlTitle((ControlRef)item,buttonLabel[kSellButtonLabel]);
+        SetButtonTitle(qtyDialog, kQtyPromptItem, FromPascal(buttonLabel[kSellButtonLabel]));
     else if (mode == 2)
-        SetControlTitle((ControlRef)item,buttonLabel[kBetButtonLabel]);
+        SetButtonTitle(qtyDialog, kQtyPromptItem, FromPascal(buttonLabel[kBetButtonLabel]));
     else
-        SetControlTitle((ControlRef)item,buttonLabel[kBuyButtonLabel]);
+        SetButtonTitle(qtyDialog, kQtyPromptItem, FromPascal(buttonLabel[kBuyButtonLabel]));
     if (mode == 2)
         GetIndString(text, kGameStrList, 0x174);
     else
         GetIndString(text, kGameStrList, 0x173);
 
-    GetDialogItem(qtyDialog, kQtyMaxItem, &itemType, &item, &box);
-    SetDialogItemText((Handle)item,text);
+    SetItemText(qtyDialog, kQtyMaxItem, FromPascal(text));
 
-    GetDialogItem(qtyDialog, kQtyTextItem, &itemType, &item, &box);
     NumToString(maxCount, text);
-    SetDialogItemText((Handle)item,text);
+    SetItemText(qtyDialog, kQtyTextItem, FromPascal(text));
 
     done = 0;
     result = 0;
@@ -187,8 +167,7 @@ int32_t DoQuantityDialog(int32_t maxCount, short mode)
         if (itemHit == 4) {
             done = 1;
         } else if (itemHit == 1) {
-            GetDialogItem(qtyDialog, kQtyTextItem, &itemType, &item, &box);
-            GetDialogItemText((Handle)item,text);
+            ToStr255(ItemText(qtyDialog, kQtyTextItem), text);
             if (text[0] != 0) {
                 allDigits = 1;
                 digits[0] = 0;
@@ -213,17 +192,17 @@ int32_t DoQuantityDialog(int32_t maxCount, short mode)
                             NumToString(0, text);
                         else
                             NumToString(maxCount, text);
-                        SetDialogItemText((Handle)item,text);
+                        SetItemText(qtyDialog, kQtyTextItem, FromPascal(text));
                         SelectDialogItemText(qtyDialog, kQtyTextItem, 0, 0x7fff);
                     }
                 } else {
                     SysBeep(0);
-                    SetDialogItemText((Handle)item,digits);
+                    SetItemText(qtyDialog, kQtyTextItem, FromPascal(digits));
                     SelectDialogItemText(qtyDialog, kQtyTextItem, 0, 0x7fff);
                 }
             } else {
                 SysBeep(0);
-                SetControlText((ControlPtr)item, "");
+                SetItemText(qtyDialog, kQtyTextItem, "");
                 SelectDialogItemText(qtyDialog, kQtyTextItem, 0, 0x7fff);
             }
         }

@@ -175,43 +175,66 @@ void DisposeDialog(DialogPtr dlg)
     ScreenEndScene();
 }
 
-/* an absent item: zeros and a NULL handle */
-// FUNCTION: EVNOVA 0x004cf960
-void GetDialogItem(DialogPtr dlg, int32_t item, short *type, Handle *handle,
-                   Rect *box)
+ControlPtr DialogItemAt(DialogPtr dlg, int32_t item)
 {
-    ControlRecord *rec;
-
-    rec = (ControlRecord *)nv_GetDialogItemRecord(dlg, item);
-    if (type != NULL)
-        *type = rec != NULL ? rec->kind : 0;
-    if (handle != NULL)
-        *handle = (Handle)rec;
-    if (box != NULL) {
-        box->top = rec != NULL ? rec->box.top : 0;
-        box->left = rec != NULL ? rec->box.left : 0;
-        box->bottom = rec != NULL ? rec->box.bottom : 0;
-        box->right = rec != NULL ? rec->box.right : 0;
-    }
+    return dlg->items->At(item);
 }
 
-/* only the box is stored; type and handle are set when the item is built */
-// FUNCTION: EVNOVA 0x004cf9f0
-void SetDialogItem(DialogPtr dlg, int32_t item, short type, void *handle,
-                   const Rect *box)
+Rect ItemBox(DialogPtr dlg, int32_t item)
 {
-    ControlRecord *rec;
+    ControlPtr rec = DialogItemAt(dlg, item);
 
-    rec = (ControlRecord *)nv_GetDialogItemRecord(dlg, item);
+    return rec != NULL ? rec->box : Rect{};
+}
+
+void SetItemBox(DialogPtr dlg, int32_t item, const Rect &box)
+{
+    ControlPtr rec = DialogItemAt(dlg, item);
+
     if (rec == NULL)
         return;
-    if (box != NULL) {
-        rec->box.top = box->top;
-        rec->box.left = box->left;
-        rec->box.bottom = box->bottom;
-        rec->box.right = box->right;
-        rec->owner->needsUpdate = 1;
-    }
+    rec->box = box;
+    rec->owner->needsUpdate = 1;
+}
+
+/* a zero move still redraws */
+void MoveItem(DialogPtr dlg, int32_t item, int dh, int dv)
+{
+    ControlPtr rec = DialogItemAt(dlg, item);
+
+    if (rec == NULL)
+        return;
+    OffsetRect(&rec->box, dh, dv);
+    rec->owner->needsUpdate = 1;
+}
+
+std::string ItemText(DialogPtr dlg, int32_t item)
+{
+    ControlPtr rec = DialogItemAt(dlg, item);
+
+    return rec != NULL && rec->ShowsText() ? rec->text : std::string();
+}
+
+/* through c_str(), so the text ends at its first NUL */
+void SetItemText(DialogPtr dlg, int32_t item, const std::string &text)
+{
+    ControlPtr rec = DialogItemAt(dlg, item);
+
+    if (rec != NULL)
+        SetControlText(rec, text.c_str());
+}
+
+void SetButtonTitle(DialogPtr dlg, int32_t item, const std::string &text)
+{
+    ControlPtr rec = DialogItemAt(dlg, item);
+
+    if (rec != NULL && (rec->kind == kButtonItem || rec->kind == kCheckBoxItem))
+        SetControlText(rec, text.c_str());
+}
+
+Rect DialogPortBox(DialogPtr dlg)
+{
+    return dlg->portRect;
 }
 
 // FUNCTION: EVNOVA 0x004cfa40
@@ -244,15 +267,6 @@ void GetMenuItemCText(ControlPtr ctl, int index, char *text)
         strcpy(text, AsPopUp(ctl)->entries[index - 1].c_str());
 }
 
-/* a Pascal string of up to kStr255Max bytes from a string */
-static void ToStr255(const std::string &from, unsigned char *text)
-{
-    size_t length = std::min(from.size(), kStr255Max);
-
-    text[0] = (unsigned char)length;
-    memcpy(text + 1, from.data(), length);
-}
-
 /* the entry as a Str255 */
 // FUNCTION: EVNOVA 0x004cfac0
 void GetMenuItemText(ControlPtr ctl, int index, unsigned char *text)
@@ -283,45 +297,6 @@ void SetControlText(ControlPtr ctl, const char *text)
     }
 }
 
-// FUNCTION: EVNOVA 0x004cfb90
-void SetDialogItemText(Handle item, const unsigned char *text)
-{
-    SetControlText((ControlPtr)item, FromPascal(text).c_str());
-}
-
-/* the whole text ("" for none, a picture or an icon) */
-// FUNCTION: EVNOVA 0x004cfbe0
-void GetControlText(ControlPtr ctl, char *text)
-{
-    if (ctl != NULL && ctl->ShowsText())
-        strcpy(text, ctl->text.c_str());
-    else
-        *text = 0;
-}
-
-/* the text as a Str255 */
-// FUNCTION: EVNOVA 0x004cfc10
-void GetDialogItemText(Handle item, unsigned char *text)
-{
-    ControlPtr ctl = (ControlPtr)item;
-
-    if (ctl != NULL && ctl->ShowsText())
-        ToStr255(ctl->text, text);
-    else
-        text[0] = 0;
-}
-
-void SetControlTitle(ControlPtr ctl, const unsigned char *text)
-{
-    if (ctl == NULL)
-        return;
-    switch (ctl->kind) {
-    case kButtonItem:
-    case kCheckBoxItem:
-        SetDialogItemText((Handle)ctl, text);
-    }
-}
-
 /* the range kept to the text; any item becomes the focus */
 // FUNCTION: EVNOVA 0x004cfca0
 void SelectDialogItemText(DialogPtr dlg, int32_t item, int32_t start, int32_t end)
@@ -348,13 +323,6 @@ void SelectDialogItemText(DialogPtr dlg, int32_t item, int32_t start, int32_t en
         dlg->editItem = rec->itemNo;
         dlg->needsUpdate = 1;
     }
-}
-
-
-// FUNCTION: EVNOVA 0x004cfd30
-Rect *GetDialogPortRect(DialogPtr dlg)
-{
-    return &dlg->portRect;
 }
 
 /* clamped to the control's range: a pop-up's to its entries (1 with none), an edit field's to its selection */

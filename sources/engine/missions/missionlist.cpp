@@ -101,7 +101,7 @@ void DrawMissionBriefing(UI::Painter &p, DialogPtr dlg, bool selected)
 {
     Rect box;
 
-    GetDialogItem(dlg, 4, NULL, NULL, &box);
+    box = ItemBox(dlg, 4);
     if (selected)
         p.TextBox(box, briefingTextPtr, strlen(briefingTextPtr), { UI::Style::Small, UI::kWhite }, UI::kBlack);
     else

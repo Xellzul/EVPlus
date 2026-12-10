@@ -70,7 +70,6 @@ public:
     void Close();
 
     bool IsOpen() const { return dlg != nullptr; }
-    Handle Item(short item) const;
     short Modal();                  /* the item hit */
     void GuardInput();              /* input ignored for the player's Dialog Delay (GuardDialogInput) */
 

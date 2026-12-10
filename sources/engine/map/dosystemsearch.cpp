@@ -6,6 +6,7 @@
 #include "dialogs.h"
 #include "dialog.h"
 #include "stellar.h"
+#include "text.h"
 
 /* the map object's globals */
 Image_t *redMapArrow;
@@ -29,9 +30,6 @@ DialogPtr mapDialog;
 bool DoSystemSearch(void)
 {
     short itemHit;
-    short itemType;
-    Handle item;
-    Rect box;
     Dialog dialog;
     DialogPtr dlg;
     Boolean searchNow;
@@ -53,8 +51,7 @@ bool DoSystemSearch(void)
 
     SetDialogDefaultItem(dlg, 1);
 
-    GetDialogItem(dlg, kSearchTextItem, &itemType, &item, &box);
-    SetControlText((ControlPtr)item, "");
+    SetItemText(dlg, kSearchTextItem, "");
     SelectDialogItemText(dlg, kSearchTextItem, 0, 1);
     FlushEvents(everyEvent - diskMask, 0);
     ShowTheCursor();
@@ -64,8 +61,7 @@ bool DoSystemSearch(void)
     do {
         itemHit = dialog.Modal();
         if (itemHit == 1) {
-            GetDialogItem(dlg, kSearchTextItem, &itemType, &item, &box);
-            GetDialogItemText((Handle)item, rawText);
+            ToStr255(ItemText(dlg, kSearchTextItem), rawText);
             searchNow = 1;
         }
         if (itemHit == 3) {

@@ -13,7 +13,7 @@ void Picture::Release()
 
 void LoadPageToDialog(DialogPtr dlg)
 {
-    LoadPageToDialog(dlg, *GetDialogPortRect(dlg));
+    LoadPageToDialog(dlg, DialogPortBox(dlg));
 }
 
 void LoadPageToDialog(DialogPtr dlg, const Rect &box)
@@ -50,14 +50,6 @@ void Dialog::Close()
     dlg = nullptr;
     if (global != nullptr)
         *global = NULL;
-}
-
-Handle Dialog::Item(short item) const
-{
-    Handle h;
-
-    GetDialogItem(dlg, item, NULL, &h, NULL);
-    return h;
 }
 
 void Dialog::GuardInput()

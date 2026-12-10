@@ -30,6 +30,8 @@ std::string FromNameField(const C (&field)[N])
 std::string FromField(const char *field, size_t fieldSize);
 /* text as a Pascal string, cut to 255 bytes */
 void ToPascal(const std::string &text, unsigned char (&out)[256]);
+/* text as a Pascal string of up to 255 bytes; unlike ToPascal it writes no NUL after the text */
+void ToStr255(const std::string &from, unsigned char *text);
 /* the p[0] bytes after the length byte, up to the first NUL */
 std::string FromPascalToNul(const unsigned char *p);
 /* the bytes before text's first NUL, at most maxLen */

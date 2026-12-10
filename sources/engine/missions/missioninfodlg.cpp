@@ -28,8 +28,6 @@ void SetupMissionInfoList(void)
     char nameBuf[256];
     short i;
     short count;
-    short itemType;
-    void *itemHandle;
     Rect box;
     Point rowPt;
     int32_t len;
@@ -46,7 +44,7 @@ void SetupMissionInfoList(void)
         }
     }
 
-    GetDialogItem(missionInfoDialog, 2, &itemType, (Handle *)&itemHandle, &box);
+    box = ItemBox(missionInfoDialog, 2);
 
     bool scrollBar = !MissionList::Fits(box, count);
     if (scrollBar)
@@ -262,9 +260,7 @@ void MissionInfoDialog::Step(short dir)
 Boolean MissionInfoDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemHit)
 {
     Rect box;
-    short itemType;
     Point where;
-    void *item;
     short old;
 
     if (ev.what == DialogInput::Key) {
@@ -281,7 +277,7 @@ Boolean MissionInfoDialog::Filter(DialogPtr unused, const DialogEvent &ev, short
     }
     if (ev.what == DialogInput::Click) {
         where = ev.where;
-        GetDialogItem(missionInfoDialog, 2, &itemType, (Handle *)&item, &box);
+        box = ItemBox(missionInfoDialog, 2);
         if (PtInRect(where.h, where.v, &box)) {
             LClick(where, ev.mods, missionInfoList);
             old = selMissionInfoListItem;
@@ -305,20 +301,18 @@ void DoMissionInfoDialog(void)
 // MAC: _MissionInfoDialogUpdate i386 0x00098508 ppc 0x000a42a0
 void MissionInfoDialogUpdate(void)
 {
-    short itemType;
-    void *item;
     std::string date;
     Rect box;
 
     UI::Painter p(UI::Surface::Load());
 
-    p.Fill(*GetDialogPortRect(missionInfoDialog), UI::kBlack);
+    p.Fill(DialogPortBox(missionInfoDialog), UI::kBlack);
     if (missionInfoBackgroundPic != NULL)
-        p.Picture(missionInfoBackgroundPic, *GetDialogPortRect(missionInfoDialog));
-    GetDialogItem(missionInfoDialog, 3, &itemType, (Handle *)&item, &box);
+        p.Picture(missionInfoBackgroundPic, DialogPortBox(missionInfoDialog));
+    box = ItemBox(missionInfoDialog, 3);
     p.Text(box.left, box.bottom, IndStringRaw(kGameStrList, kDateCaptionIdx), { UI::Style::Small, rgbMedGrey });
     date = DateMedText(gameTime);
-    GetDialogItem(missionInfoDialog, 7, &itemType, (Handle *)&item, &box);
+    box = ItemBox(missionInfoDialog, 7);
     p.Text(box.left, box.right, box.top + smallTextSize, date, { UI::Style::Small, rgbDarkGrey }, UI::Align::Center);
     DrawMissionBriefing(p, missionInfoDialog, selMissionInfoListItem != -1);
     MissionInfoButtons().Draw(p, -1);

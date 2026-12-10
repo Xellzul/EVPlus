@@ -8,7 +8,7 @@ ButtonBar::Button &ButtonBar::Set(short slot, short item, unsigned char *label, 
 {
     Rect box;
 
-    GetDialogItem(dialog, item, NULL, NULL, &box);
+    box = ItemBox(dialog, item);
     return SetBox(slot, box, label, look);
 }
 

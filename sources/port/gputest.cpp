@@ -902,7 +902,6 @@ void DropTestDialog(TestDialog &test)
 /* the dialog with its port at the scale, drawn through its GPU canvas */
 bool MakeTestDialog(TestDialog &test, double scale)
 {
-    Handle item;
     Rect box;
     Rect rows;
     Point cellSize;
@@ -926,8 +925,7 @@ bool MakeTestDialog(TestDialog &test, double scale)
         DropTestDialog(test);
         return false;
     }
-    GetDialogItem(test.dlg, 2, NULL, &item, NULL);
-    SetControlValue((ControlPtr)item, 1);
+    SetControlValue(DialogItemAt(test.dlg, 2), 1);
     SelectDialogItemText(test.dlg, kEditItem, 0, 4);
     SetRect(&box, 140, 40, 412, 100);
     test.edit = TENew(&box, &box);

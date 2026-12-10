@@ -251,8 +251,6 @@ void KeyDialog::Hit(short item)
 Boolean KeyDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemHit)
 {
     Rect box;
-    short itemType;
-    void *item;
     short v;
     short h;
     int i;
@@ -264,8 +262,7 @@ Boolean KeyDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemHi
         *itemHit = -1;
         i = 0;
         do {
-            GetDialogItem(keyDialog, (short)i + kFirstBindingItem, &itemType,
-                          (Handle *)&item, &box);
+            box = ItemBox(keyDialog, (short)i + kFirstBindingItem);
             if (PtInRect(h, v, &box) != 0) {
                 *itemHit = (short)i + kFirstBindingItem;
                 return 1;
@@ -299,15 +296,13 @@ void DoKeyDialog(void)
 // MAC: _KeyDialogUpdate i386 0x00017199 ppc 0x0001adf8
 void KeyDialogUpdate(void)
 {
-    short itemType;
-    Handle item;
     Rect itemBox;
     Rect fill;
     Str255 name;
     Rect picBox;
     short i;
 
-    GetDialogItem(keyDialog, kPanelItem, &itemType, &item, &picBox);
+    picBox = ItemBox(keyDialog, kPanelItem);
     {
         UI::Painter work{UI::Surface(View::UIWork())};
 
@@ -316,7 +311,7 @@ void KeyDialogUpdate(void)
         for (i = 0; i < kBindingCount; i++) {
             UI::TextSpec key = { UI::Style::System, UI::kBlack };
 
-            GetDialogItem(keyDialog, i + kFirstBindingItem, &itemType, &item, &itemBox);
+            itemBox = ItemBox(keyDialog, i + kFirstBindingItem);
             if (keyDialogSel == i) {
                 fill = itemBox;
                 InsetRect(&fill, 1, 1);

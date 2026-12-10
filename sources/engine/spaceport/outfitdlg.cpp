@@ -614,8 +614,6 @@ private:
 
 void OutfitDialog::Run()
 {
-    short itemType;
-    void *item;
     short count;
     Rect box;
     short i;
@@ -670,7 +668,7 @@ void OutfitDialog::Run()
     Picture backdrop(outfitBackgroundPic);
     Picture preview(previewPic);
     backdrop.Load(kOutfitPictID);
-    GetDialogItem(outfitDialog, kGridItem, &itemType, (Handle *)&item, &box);
+    box = ItemBox(outfitDialog, kGridItem);
     SetupListRects((Point *)&box);
     strncpy(dialogDescTextPtr, "", 3);
     FlushEvents(everyEvent - diskMask, 0);
@@ -1100,8 +1098,6 @@ constexpr short kOutfitSlotItems[] = { 1, 7, 4, 10, 11 };
 Boolean OutfitDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemHit)
 {
     Rect box;
-    short itemType;
-    Handle item;
     Point where;
     Key c;
     short i;
@@ -1223,7 +1219,7 @@ Boolean OutfitDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *ite
     if (ev.what == DialogInput::Click) {
         RedrawDialog(outfitDialog);
         where = ev.where;
-        GetDialogItem(outfitDialog, kGridItem, &itemType, &item, &box);
+        box = ItemBox(outfitDialog, kGridItem);
         if (PtInRectPoint(where, &box)) {
             count = (where.h - box.left) / kGridCellWidth;
             row = (where.v - box.top) / kGridCellHeight;
@@ -1271,7 +1267,7 @@ Boolean OutfitDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *ite
            scroll up (10) or down (11) while that button is lit */
         wheel = MouseTakeWheel();
         if (wheel != 0 && descMaxScroll > 0) {
-            GetDialogItem(outfitDialog, 6, &itemType, &item, &box);
+            box = ItemBox(outfitDialog, 6);
             if (PtInRectPoint(ev.where, &box)) {
                 oldScroll = descScroll;
                 descScroll -= wheel * descLineHeight;
@@ -1316,8 +1312,6 @@ void OutfitDialogUpdate(void)
 {
     int c;
     short skipped;
-    Handle item;
-    short itemType;
     std::string line1;
     Rect box;
     std::string line2;
@@ -1331,9 +1325,9 @@ void OutfitDialogUpdate(void)
     const UI::TextSpec white = { UI::Style::Small, UI::kWhite };
     const UI::TextSpec grey = { UI::Style::Small, rgbLessDarkGrey };
 
-    load.Fill(*GetDialogPortRect(outfitDialog), UI::kBlack);
+    load.Fill(DialogPortBox(outfitDialog), UI::kBlack);
     if (outfitBackgroundPic != NULL)
-        load.Picture(outfitBackgroundPic, *GetDialogPortRect(outfitDialog));
+        load.Picture(outfitBackgroundPic, DialogPortBox(outfitDialog));
     skipped = 0;
     drawn = 0;
     for (i = outfitScroll; i < kMaxOutfits; i++) {
@@ -1387,7 +1381,7 @@ void OutfitDialogUpdate(void)
     if (selOutfitListItem != -1)
         load.Frame(listScreenRect[selOutfitListItem], shopGridColor[0]);
     if (selOutfitListItem != -1) {
-        GetDialogItem(outfitDialog, 8, &itemType, &item, &box);
+        box = ItemBox(outfitDialog, 8);
         if (previewPicID != selOutfitItem + kOutfitPictBase) {
             if (previewPic != NULL) {
                 QDReleaseResource(previewPic);
@@ -1405,7 +1399,7 @@ void OutfitDialogUpdate(void)
             load.Text(box.left, box.right, ((box.bottom + box.top) / 2 + 6), IndString(kGameStrList, 0xd6), white,
                       UI::Align::Center);
         }
-        GetDialogItem(outfitDialog, 9, &itemType, &item, &box);
+        box = ItemBox(outfitDialog, 9);
         load.Text(box.left, (box.top + 12), IndStringRaw(kGameStrList, 0xd7), white);
         ApplyPriceAndTechnologyFlux(outfitSystem[selOutfitItem].cost, priceFluxMult[0],
                         outfitSystem[selOutfitItem].techLevel,
@@ -1455,7 +1449,7 @@ void OutfitDialogUpdate(void)
             }
         }
     }
-    GetDialogItem(outfitDialog, 6, &itemType, &item, &box);
+    box = ItemBox(outfitDialog, 6);
     if (selOutfitItem != descScrollOutfit) {
         descScroll = 0;
         descScrollOutfit = selOutfitItem;

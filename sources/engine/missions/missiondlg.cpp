@@ -230,9 +230,7 @@ Boolean MissionDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *it
 {
     MissionList list(missionList);
     Rect box;
-    short itemType;
     Point where;
-    void *item;
     short old;
 
     if (LeaveRequested(kItemDone, itemHit))
@@ -287,14 +285,14 @@ Boolean MissionDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *it
     }
     if (ev.what == DialogInput::Click) {
         where = ev.where;
-        GetDialogItem(missionDialog, 2, &itemType, (Handle *)&item, &box);
+        box = ItemBox(missionDialog, 2);
         if (PtInRect(where.h, where.v, &box)) {
             LClick(where, ev.mods, missionList);
             old = selMissionListItem;
             selMissionListItem = list.Selected();
             ShowSelected(old, false);
         }
-        GetDialogItem(missionDialog, 3, &itemType, (Handle *)&item, &box);
+        box = ItemBox(missionDialog, 3);
         /* BUG: when the list fits it reaches into item 3; a click there moves the hilite but not the selection */
         if (PtInRect(where.h, where.v, &box))
             LClick(where, ev.mods, missionList);
@@ -321,8 +319,6 @@ void SetupMissionList(void)
     int32_t len;
     Rect box3;
     Rect box;
-    short itemType;
-    Handle itemHandle;
     Str255 buf;
     Point rowPt;
 
@@ -334,11 +330,11 @@ void SetupMissionList(void)
             count++;
     }
 
-    GetDialogItem(missionDialog, 2, &itemType, &itemHandle, &box);
+    box = ItemBox(missionDialog, 2);
 
     bool scrollBar = !MissionList::Fits(box, count);
     if (!scrollBar) {
-        GetDialogItem(missionDialog, 3, &itemType, &itemHandle, &box3);
+        box3 = ItemBox(missionDialog, 3);
         box.right = box3.right;
     }
     list.Create(missionDialog, box, count, scrollBar);
@@ -389,19 +385,17 @@ static void TruncateTextToWidth(UI::Painter &p, char *text, short width, UI::Sty
 void MissionDialogUpdate(void)
 {
     char savedBriefing[kLongTextSize];
-    void *item;
-    short itemType;
     char text[256];
     Rect box;
 
     UI::Painter p(UI::Surface::Load());
 
-    p.Fill(*GetDialogPortRect(missionDialog), UI::kBlack);
+    p.Fill(DialogPortBox(missionDialog), UI::kBlack);
     if (missionBackgroundPic[0] != NULL)
-        p.Picture(missionBackgroundPic[0], *GetDialogPortRect(missionDialog));
-    GetDialogItem(missionDialog, 8, &itemType, (Handle *)&item, &box);
+        p.Picture(missionBackgroundPic[0], DialogPortBox(missionDialog));
+    box = ItemBox(missionDialog, 8);
     p.Text(box.left, box.top + 12, IndStringRaw(kGameStrList, kListCaptionIdx), { UI::Style::Small, rgbLightGrey });
-    GetDialogItem(missionDialog, 5, &itemType, (Handle *)&item, &box);
+    box = ItemBox(missionDialog, 5);
     short which = selMissionListItem != -1 ? dockedPortMissions[missionsOutside][selMissionListItem] : -1;
     if (which != -1) {
         strncpy((char *)text, (char *)missionName[which], 0xfa);
@@ -418,7 +412,7 @@ void MissionDialogUpdate(void)
         p.Fill(box, UI::kBlack);
     }
     DrawMissionBriefing(p, missionDialog, which != -1);
-    GetDialogItem(missionDialog, 11, &itemType, (Handle *)&item, &box);
+    box = ItemBox(missionDialog, 11);
     p.Text(box.left, box.bottom, DateMedText(gameTime), { UI::Style::Small, rgbDarkGrey });
     MissionButtons().Draw(p, -1);
     MissionList(missionList).Present(p, missionDialog);

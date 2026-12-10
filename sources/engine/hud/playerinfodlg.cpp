@@ -128,8 +128,6 @@ static void DrawPlayerInfoBackground(UI::Painter &p, const Rect &port)
 
 namespace {
 
-// FUNCTION: EVNOVA 0x00499c10
-// MAC: _DoPlayerInfoDialog i386 0x0005a00a ppc 0x00062244
 /* The player info dialog: the pilot's record in pages, picked by the page buttons or Tab. */
 class PlayerInfoDialog final : public GameDialog {
 public:
@@ -142,10 +140,7 @@ private:
 
 void PlayerInfoDialog::Run()
 {
-    Handle item;
     Rect r;
-    Rect buttonBox[2];
-    short itemType;
     Rect saved;
     Rect box6;
     short delta;
@@ -175,10 +170,8 @@ void PlayerInfoDialog::Run()
         backdrops[i].Load(kPlayerInfoFirstPictID + i);
     }
     SetupPlayerInfoText();
-    saved = *GetDialogPortRect(infoDialog);
-    GetDialogItem(infoDialog, 6, &itemType, &item, &box6);
-    GetDialogItem(infoDialog, 1, &itemType, &item, &buttonBox[0]);
-    GetDialogItem(infoDialog, 7, &itemType, &item, &buttonBox[1]);
+    saved = DialogPortBox(infoDialog);
+    box6 = ItemBox(infoDialog, 6);
     measured = TENew(&box6, &box6);
     tallest = -1;
     {
@@ -203,18 +196,11 @@ void PlayerInfoDialog::Run()
         dv = 0;
         dv -= delta * 0.5;
         OffsetDialogWindow(infoDialog, 0, dv, 1);
-        r = buttonBox[0];
-        OffsetRect(&r, 0, delta);
-        GetDialogItem(infoDialog, 1, &itemType, &item, &buttonBox[0]);
-        SetDialogItem(infoDialog, 1, itemType, item, &r);
-        r = buttonBox[1];
-        GetDialogItem(infoDialog, 7, &itemType, &item, &buttonBox[1]);
-        OffsetRect(&r, 0, delta);
-        SetDialogItem(infoDialog, 7, itemType, item, &r);
+        MoveItem(infoDialog, 1, 0, delta);
+        MoveItem(infoDialog, 7, 0, delta);
         r = box6;
         r.bottom += delta;
-        GetDialogItem(infoDialog, 6, &itemType, &item, &box6);
-        SetDialogItem(infoDialog, 6, itemType, item, &r);
+        SetItemBox(infoDialog, 6, r);
     }
     FlushEvents(everyEvent - diskMask, 0);
     RedrawDialog(infoDialog);
@@ -299,8 +285,6 @@ void PlayerInfoDialogUpdate(void)
 {
     Rect box;
     Rect box2;
-    short itemType;
-    void *itemHandle;
     std::string text;
     short i;
     int32_t stellarWorth;
@@ -314,11 +298,11 @@ void PlayerInfoDialogUpdate(void)
 
     UI::Painter p(UI::Surface::Load());
 
-    p.Fill(*GetDialogPortRect(infoDialog), UI::kBlack);
+    p.Fill(DialogPortBox(infoDialog), UI::kBlack);
 
-    DrawPlayerInfoBackground(p, *GetDialogPortRect(infoDialog));
+    DrawPlayerInfoBackground(p, DialogPortBox(infoDialog));
 
-    GetDialogItem(infoDialog, 6, &itemType, (Handle *)&itemHandle, &box);
+    box = ItemBox(infoDialog, 6);
 
     if (selPlayerInfoMode == 1) {
         /* --- left column --- */

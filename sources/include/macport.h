@@ -308,7 +308,6 @@ extern void DisposeClonedSprite(SpritePtr *p);
 extern void FlushEvents(unsigned short whichMask, unsigned short stopMask);
 extern CWindowPtr FrontWindow(void *window);
 extern Image_t *GetCIcon(short iconID);
-extern Rect *GetDialogPortRect(DialogPtr dlg);
 #define kMinFontSize 10                     /* GetFont makes a smaller font this size */
 struct FontSpec;
 extern int GetFont(short fontID, short size, short style, struct FontSpec *spec);
@@ -430,8 +429,6 @@ extern void SWSetSpriteLocation(SpritePtr srcSpriteP, short horizLoc,
                                 short vertLoc);
 extern void SWSetSpriteVisible(SpritePtr srcSpriteP, unsigned char isVisible);
 
-extern void SetDialogItemText(Handle item, const unsigned char *pstr);
-extern void GetDialogItemText(Handle item, unsigned char *pstr);
 extern void SetDialogVisible(DialogPtr dlg, unsigned char value);
 extern void SizeDialogWindow(DialogPtr dlg, short width, short height,
                          Boolean update);
@@ -443,15 +440,18 @@ extern void ModalDialog(short *itemHit);
 extern void GuardDialogInput(DialogPtr dlg, short ms);
 extern bool DialogInputGuarded(DialogPtr dlg);
 extern void DisposeDialog(DialogPtr dlg);
-extern void GetDialogItem(DialogPtr dlg, int32_t item, short *type, Handle *handle,
-                          Rect *box);
-void GetControlText(ControlPtr ctl, char *text);
 extern CGrafPtr GetDialogPort(DialogPtr dlg);
 void SetControlText(ControlPtr ctl, const char *text);
 extern void SetControlValue(ControlPtr ctl, int32_t value);
-extern void SetDialogItem(DialogPtr dlg, int32_t item, short type, void *handle,
-                          const Rect *box);
-extern void SetControlTitle(ControlPtr ctl, const unsigned char *text);
+/* a dialog's items by number (from 1); an absent item reads as nullptr, a zero box or "" and ignores writes */
+ControlPtr DialogItemAt(DialogPtr dlg, int32_t item);
+Rect ItemBox(DialogPtr dlg, int32_t item);
+void SetItemBox(DialogPtr dlg, int32_t item, const Rect &box);
+void MoveItem(DialogPtr dlg, int32_t item, int dh, int dv);
+std::string ItemText(DialogPtr dlg, int32_t item);           /* "" when not a text item; not cut */
+void SetItemText(DialogPtr dlg, int32_t item, const std::string &text);
+void SetButtonTitle(DialogPtr dlg, int32_t item, const std::string &text);    /* buttons and check boxes only */
+Rect DialogPortBox(DialogPtr dlg);
 
 extern Boolean gameLoaded;
 extern Boolean gameInProgress;

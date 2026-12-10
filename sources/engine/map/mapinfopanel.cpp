@@ -209,13 +209,11 @@ bool IsPort(short stellar)
 /* draws the selected system's panel and the route panel */
 void MapInfoPanel::Draw()
 {
-    Handle item;
-    short itemType;
     Rect info;
     Rect route;
 
-    GetDialogItem(mapDialog, kMapInfoItem, &itemType, &item, &info);
-    GetDialogItem(mapDialog, kMapRouteItem, &itemType, &item, &route);
+    info = ItemBox(mapDialog, kMapInfoItem);
+    route = ItemBox(mapDialog, kMapRouteItem);
     load.Line(route.left + 1, info.top, route.right - 2, info.top, UI::kBlack);
     short sel = selSystem;
     if (hypergateMapMode != 0
