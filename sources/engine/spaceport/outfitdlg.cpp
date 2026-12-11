@@ -1008,18 +1008,9 @@ void OutfitDialog::Hit(short item)
                         canBuy = canSell = 0;
                         strncpy(dialogDescTextPtr, "", 3);
                         RedrawDialog(outfitDialog);
-                        k = 0;
-                        // BUG (all versions): reuses the outer sell loop's `count', so after the item list
-                        // changes the sell loop runs a wrong number of passes; they sell nothing, as nothing
-                        // is selected
-                        for (count = 0; count < kMaxOutfits; count++) {
-                            if (dockedPortItems[count] != -1) {
-                                k++;
-                                break;
-                            }
-                        }
-                        if (k == 0)
+                        if (OutfitGrid().Count() == 0)
                             done = 1;
+                        break; // the outfit list changed, so nothing is selected: stop the quantity sale
                     }
                 }
             }
