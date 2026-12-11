@@ -306,10 +306,8 @@ typedef Boolean (*DialogEventProc)(DialogPtr dlg, const DialogEvent &ev, short *
 class DialogItems;                          /* dialogitems.h */
 typedef struct DialogRecord {
     CGrafPtr port;
-    Rect portBounds;
     Rect bounds;
     Rect portRect;
-    int32_t itemCount;
     int32_t editItem;
     int32_t defaultItem;
     DialogItems *items;             /* owned; deleted by DisposeDialog */

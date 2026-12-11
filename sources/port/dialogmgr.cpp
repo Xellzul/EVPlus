@@ -64,7 +64,6 @@ DialogPtr NewDialogFromLayout(const DialogLayout &layout, DialogUpdateProc updat
     DialogPtr dlg;
 
     dlg = (DialogPtr)AllocAPointer(sizeof(DialogRecord));
-    dlg->itemCount = 0;
     dlg->editItem = 0;
     dlg->defaultItem = 0;
     dlg->updateProc = updateProc;
@@ -79,7 +78,7 @@ DialogPtr NewDialogFromLayout(const DialogLayout &layout, DialogUpdateProc updat
     dlg->portRect.bottom = dlg->bounds.bottom;
     dlg->portRect.right = dlg->bounds.right;
     OffsetRect(&dlg->portRect, -dlg->bounds.left, -dlg->bounds.top);
-    CreateTargetContainer((TargetContainer *)dlg, dlg->portRect);
+    dlg->port = UI::Canvas::NewTargetPort(dlg->portRect);
     UI::Painter(UI::Surface::Dialog(dlg)).Fill(dlg->portRect, dlg->items->colours.paper);
     gDialogStack.push_back(dlg);
     gCurDialog = dlg;
@@ -165,7 +164,7 @@ void DisposeDialog(DialogPtr dlg)
     }
     delete dlg->items;
     dlg->items = NULL;
-    DisposeTargetContainer((TargetContainer *)dlg);
+    DisposePort(dlg->port);
     DeallocAPointer(dlg);
     gCurDialog = gDialogStack.empty() ? NULL : gDialogStack.back();
     if (gCurDialog != NULL && gCurDialog->inputGuardMs != 0)
@@ -837,8 +836,6 @@ void SizeDialogWindow(DialogPtr dlg, short width, short height, char update)
     dlg->port->pix.bounds.bottom = dlg->port->pix.bounds.top + height;
     dlg->port->pix.width = width;
     dlg->port->pix.height = height;
-    dlg->portBounds.right = dlg->portBounds.left + width;
-    dlg->portBounds.bottom = dlg->portBounds.top + height;
     UI::ScaleUIPort(dlg->port);
     UI::Canvas::MakeNewTarget(dlg->port);
     if (update)

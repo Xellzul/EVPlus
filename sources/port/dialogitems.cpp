@@ -346,9 +346,7 @@ ControlRecord *MakeItem(DialogPtr dlg, const LayoutItem &entry)
         item->text = entry.text;
         item->hasText = true;
     }
-    ControlRecord *added = dlg->items->Add(std::move(item));
-    dlg->itemCount = dlg->items->Count();
-    return added;
+    return dlg->items->Add(std::move(item));
 }
 
 namespace DialogItem {
