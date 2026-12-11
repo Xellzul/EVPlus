@@ -301,9 +301,7 @@ void MissionInfoDialogUpdate(void)
 
     UI::Painter p(UI::Surface::Load());
 
-    p.Fill(DialogPortBox(missionInfoDialog), UI::kBlack);
-    if (missionInfoBackgroundPic != NULL)
-        p.Picture(missionInfoBackgroundPic, DialogPortBox(missionInfoDialog));
+    BeginDialogPage(p, missionInfoDialog, missionInfoBackgroundPic);
     box = ItemBox(missionInfoDialog, MissionInfoItem::kCaption);
     p.Text(box.left, box.bottom, IndStringRaw(kGameStrList, kDateCaptionIdx), { UI::Style::Small, rgbMedGrey });
     date = DateMedText(gameTime);

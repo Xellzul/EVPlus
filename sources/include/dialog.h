@@ -1,7 +1,12 @@
-/* dialog.h -- a modal dialog and the PICTs it draws, both released when they go out of scope; the copy that ends
-   an update proc; the items of a dialog built in code */
+/* dialog.h -- a modal dialog and the PICTs it draws, both released when they go out of scope; the start and the
+   copy of an update proc; the items of a dialog built in code */
 #pragma once
+#include <initializer_list>
 #include "dialoglayout.h"
+
+namespace UI {
+class Painter;
+}
 
 /* A PICT kept in the global an update proc draws from; released and cleared when destroyed. */
 class Picture {
@@ -19,6 +24,9 @@ public:
 private:
     PicHandle *slot = nullptr;
 };
+
+/* The start of an update proc: the dialog's area of the load page black, then the backdrop (if any) over it. */
+void BeginDialogPage(UI::Painter &p, DialogPtr dlg, PicHandle backdrop);
 
 /* The end of an update proc: what was drawn on the load page copied onto the dialog (whole port or one box). */
 void LoadPageToDialog(DialogPtr dlg);
@@ -71,6 +79,7 @@ public:
 
     bool IsOpen() const { return dlg != nullptr; }
     short Modal();                  /* the item hit */
+    short ModalUntil(std::initializer_list<short> items);  /* Modal until one of items is hit; that item */
     void GuardInput();              /* input ignored for the player's Dialog Delay (GuardDialogInput) */
 
 private:

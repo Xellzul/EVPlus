@@ -377,9 +377,7 @@ void MissionDialogUpdate(void)
 
     UI::Painter p(UI::Surface::Load());
 
-    p.Fill(DialogPortBox(missionDialog), UI::kBlack);
-    if (missionBackgroundPic[0] != NULL)
-        p.Picture(missionBackgroundPic[0], DialogPortBox(missionDialog));
+    BeginDialogPage(p, missionDialog, missionBackgroundPic[0]);
     box = ItemBox(missionDialog, MissionItem::kCaption);
     p.Text(box.left, box.top + 12, IndStringRaw(kGameStrList, kListCaptionIdx), { UI::Style::Small, rgbLightGrey });
     box = ItemBox(missionDialog, MissionItem::kTitle);

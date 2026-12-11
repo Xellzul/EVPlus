@@ -1326,9 +1326,7 @@ void OutfitDialogUpdate(void)
     const UI::TextSpec white = { UI::Style::Small, UI::kWhite };
     const UI::TextSpec grey = { UI::Style::Small, rgbLessDarkGrey };
 
-    load.Fill(DialogPortBox(outfitDialog), UI::kBlack);
-    if (outfitBackgroundPic != NULL)
-        load.Picture(outfitBackgroundPic, DialogPortBox(outfitDialog));
+    BeginDialogPage(load, outfitDialog, outfitBackgroundPic);
     skipped = 0;
     drawn = 0;
     for (i = outfitScroll; i < kMaxOutfits; i++) {

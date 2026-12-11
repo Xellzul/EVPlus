@@ -1,4 +1,4 @@
-/* dialog.cpp -- Dialog, Picture and LoadPageToDialog */
+/* dialog.cpp -- Dialog, Picture, BeginDialogPage and LoadPageToDialog */
 #include "dialog.h"
 #include "painter.h"
 #include "player.h"
@@ -9,6 +9,13 @@ void Picture::Release()
         QDReleaseResource(*slot);
         *slot = NULL;
     }
+}
+
+void BeginDialogPage(UI::Painter &p, DialogPtr dlg, PicHandle backdrop)
+{
+    p.Fill(DialogPortBox(dlg), UI::kBlack);
+    if (backdrop != NULL)
+        p.Picture(backdrop, DialogPortBox(dlg));
 }
 
 void LoadPageToDialog(DialogPtr dlg)
@@ -63,4 +70,16 @@ short Dialog::Modal()
 
     ModalDialog(&hit);
     return hit;
+}
+
+/* gQuit is not checked: no caller ends on it */
+short Dialog::ModalUntil(std::initializer_list<short> items)
+{
+    while (true) {
+        short hit = Modal();
+        for (short item : items) {
+            if (hit == item)
+                return hit;
+        }
+    }
 }

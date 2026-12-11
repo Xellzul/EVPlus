@@ -18,10 +18,6 @@ DialogPtr qtyDialog;
 // MAC: _EVNoteAlert i386 0x00055710 ppc 0x0005d994
 void EVNoteAlert(const std::string &text)
 {
-    Boolean done;
-    short itemHit;
-
-    done = 0;
     Dialog dialog;
     dialog.Open(3000, NULL, NULL, &alertDialog);
     if (!dialog.IsOpen()) {
@@ -33,11 +29,7 @@ void EVNoteAlert(const std::string &text)
     SetItemText(alertDialog, AlertItem::kText, text);
     FlushEvents(everyEvent - diskMask, 0);
     ShowTheCursor();
-    do {
-        itemHit = dialog.Modal();
-        if (itemHit == AlertItem::kOk)
-            done = 1;
-    } while (done == 0);
+    dialog.ModalUntil({ AlertItem::kOk });
     dialog.Close();
 }
 
@@ -45,11 +37,7 @@ void EVNoteAlert(const std::string &text)
 // MAC: _EVYesNoDialog i386 0x0005558c ppc 0x0005d84c
 Boolean EVYesNoDialog(const std::string &prompt)
 {
-    Boolean done;
     Boolean result;
-    short itemHit;
-
-    done = 0;
     Dialog dialog;
     dialog.Open(3002, NULL, NULL, &alertDialog);
     if (!dialog.IsOpen())
@@ -58,17 +46,7 @@ Boolean EVYesNoDialog(const std::string &prompt)
     SetItemText(alertDialog, YesNoItem::kText, prompt);
     FlushEvents(everyEvent - diskMask, 0);
     ShowTheCursor();
-    do {
-        itemHit = dialog.Modal();
-        if (itemHit == YesNoItem::kOk) {
-            result = 1;
-            done = 1;
-        }
-        if (itemHit == YesNoItem::kCancel) {
-            result = 0;
-            done = 1;
-        }
-    } while (done == 0);
+    result = dialog.ModalUntil({ YesNoItem::kOk, YesNoItem::kCancel }) == YesNoItem::kOk;
     dialog.Close();
     return result;
 }
@@ -78,11 +56,9 @@ Boolean EVYesNoDialog(const std::string &prompt)
 Boolean EVTextInputDialog(const std::string &prompt, const std::string &initial, short maxLen)
 {
     Boolean result;
-    Boolean done;
     Str255 text;
     short itemHit;
 
-    done = 0;
     Dialog dialog;
     dialog.Open(3001, NULL, NULL, &alertDialog);
     if (!dialog.IsOpen())
@@ -93,23 +69,22 @@ Boolean EVTextInputDialog(const std::string &prompt, const std::string &initial,
     SelectDialogItemText(alertDialog, InputItem::kField, 0, 254);
     FlushEvents(everyEvent - diskMask, 0);
     ShowTheCursor();
-    do {
+    while (true) {
         itemHit = dialog.Modal();
         if (itemHit == InputItem::kOk) {
             ToStr255(ItemText(alertDialog, InputItem::kField), text);
             if (text[0] <= maxLen) {
                 result = 1;
-                done = 1;
-            } else {
-                SysBeep(0);
-                SelectDialogItemText(alertDialog, InputItem::kField, 0, maxLen - 1);
+                break;
             }
+            SysBeep(0);
+            SelectDialogItemText(alertDialog, InputItem::kField, 0, maxLen - 1);
         }
         if (itemHit == InputItem::kCancel) {
             result = 0;
-            done = 1;
+            break;
         }
-    } while (done == 0);
+    }
     textInputString = ItemText(alertDialog, InputItem::kField);
     dialog.Close();
     return result;
@@ -123,7 +98,6 @@ int32_t DoQuantityDialog(int32_t maxCount, short mode)
 {
     short itemHit;
     int32_t value;
-    Boolean done;
     short i;
     Str255 text;
     Str255 digits;
@@ -154,12 +128,11 @@ int32_t DoQuantityDialog(int32_t maxCount, short mode)
     NumToString(maxCount, text);
     SetItemText(qtyDialog, QtyItem::kField, FromPascal(text));
 
-    done = 0;
     result = 0;
-    do {
+    while (true) {
         itemHit = dialog.Modal();
         if (itemHit == QtyItem::kCancel) {
-            done = 1;
+            break;
         } else if (itemHit == QtyItem::kOk) {
             ToStr255(ItemText(qtyDialog, QtyItem::kField), text);
             if (text[0] != 0) {
@@ -179,7 +152,7 @@ int32_t DoQuantityDialog(int32_t maxCount, short mode)
                     StringToNum(text, &value);
                     if (value >= 0 && value <= maxCount) {
                         result = value;
-                        done = 1;
+                        break;
                     } else {
                         SysBeep(0);
                         if (value < 0)
@@ -200,7 +173,7 @@ int32_t DoQuantityDialog(int32_t maxCount, short mode)
                 SelectDialogItemText(qtyDialog, QtyItem::kField, 0, 0x7fff);
             }
         }
-    } while (!done);
+    }
 
     dialog.Close();
     return result;

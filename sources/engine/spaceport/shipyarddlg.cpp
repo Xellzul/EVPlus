@@ -539,9 +539,7 @@ void ShipyardDialogUpdate(void)
     const UI::TextSpec white = { UI::Style::Small, UI::kWhite };
     const UI::TextSpec grey = { UI::Style::Small, rgbLessDarkGrey };
 
-    load.Fill(DialogPortBox(shipyardDialog), UI::kBlack);
-    if (shipyardBackgroundPic != NULL)
-        load.Picture(shipyardBackgroundPic, DialogPortBox(shipyardDialog));
+    BeginDialogPage(load, shipyardDialog, shipyardBackgroundPic);
     skipped = 0;
     drawn = 0;
     for (i = shipyardScroll; i < kMaxShipTypes; i++) {
@@ -1160,9 +1158,7 @@ void ShipDescDialogUpdate(void)
     const UI::TextSpec grey = { UI::Style::Small, rgbMedGrey };
     const UI::TextSpec title = { UI::Style::Title, UI::kWhite };
 
-    load.Fill(DialogPortBox(shipDescDialog), UI::kBlack);
-    if (shipDescBackgroundPic != NULL)
-        load.Picture(shipDescBackgroundPic, DialogPortBox(shipDescDialog));
+    BeginDialogPage(load, shipDescDialog, shipDescBackgroundPic);
     if (descResourcePictId >= kFirstResourceID)
         hasPict = 1;
     else

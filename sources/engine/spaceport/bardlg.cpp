@@ -182,9 +182,7 @@ void BarDialogUpdate(void)
 
     UI::Painter p(UI::Surface::Load());
 
-    p.Fill(DialogPortBox(barDialog), UI::kBlack);
-    if (barBackgroundPic != NULL)
-        p.Picture(barBackgroundPic, DialogPortBox(barDialog));
+    BeginDialogPage(p, barDialog, barBackgroundPic);
     if (barPic != NULL) {
         box = ItemBox(barDialog, BarItem::kPortrait);
         p.Picture(barPic, box);
@@ -311,8 +309,7 @@ void NewsDialogUpdate(void)
 
     UI::Painter p(UI::Surface::Load());
 
-    p.Fill(port, UI::kBlack);
-    p.Picture(newsPic, port);
+    BeginDialogPage(p, newsDialog, newsPic);
     SetRect(&box, port.left + kTextInset, port.top + kTitleTop, port.right - kTextInset, port.top + kTitleBottom);
     p.TextBox(box, sponsorString, { UI::Style::Small, UI::kWhite }, UI::kBlack);
     SetRect(&box, port.left + kTextInset, port.top + kBodyTop, port.right - kTextInset, port.bottom - kBodyMargin);
@@ -570,9 +567,7 @@ void RaceDialogUpdate(void)
 {
     UI::Painter p(UI::Surface::Load());
 
-    p.Fill(DialogPortBox(raceDialog), UI::kBlack);
-    if (raceBackgroundPic != NULL)
-        p.Picture(raceBackgroundPic, DialogPortBox(raceDialog));
+    BeginDialogPage(p, raceDialog, raceBackgroundPic);
     RaceButtons().Draw(p, -1);
     LoadPageToDialog(raceDialog);
 }

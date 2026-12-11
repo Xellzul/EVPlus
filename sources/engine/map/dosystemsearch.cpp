@@ -29,10 +29,8 @@ DialogPtr mapDialog;
 // MAC: _DoSystemSearch i386 0x00011c86 ppc 0x000156dc
 bool DoSystemSearch(void)
 {
-    short itemHit;
     Dialog dialog;
     DialogPtr dlg;
-    Boolean searchNow;
     unsigned char rawText[256];
     unsigned char typedText[256];
     unsigned char candText[256];
@@ -57,17 +55,8 @@ bool DoSystemSearch(void)
     ShowTheCursor();
 
     rawText[0] = 0;
-    searchNow = 0;
-    do {
-        itemHit = dialog.Modal();
-        if (itemHit == SearchItem::kFind) {
-            ToStr255(ItemText(dlg, SearchItem::kField), rawText);
-            searchNow = 1;
-        }
-        if (itemHit == SearchItem::kCancel) {
-            searchNow = 1;
-        }
-    } while (!searchNow);
+    if (dialog.ModalUntil({ SearchItem::kFind, SearchItem::kCancel }) == SearchItem::kFind)
+        ToStr255(ItemText(dlg, SearchItem::kField), rawText);
 
     dialog.Close();
     RedrawDialog(mapDialog);

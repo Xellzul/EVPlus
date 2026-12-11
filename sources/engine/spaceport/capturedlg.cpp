@@ -98,9 +98,7 @@ void CapturedAssignmentDialogUpdate(void)
     Rect box;
     UI::Painter p(UI::Surface::Load());
 
-    p.Fill(DialogPortBox(captureDialog), UI::kBlack);
-    if (captureBackgroundPic != NULL)
-        p.Picture(captureBackgroundPic, DialogPortBox(captureDialog));
+    BeginDialogPage(p, captureDialog, captureBackgroundPic);
     box = ItemBox(captureDialog, CaptureItem::kText);
     p.TextBox(box, IndString(kGameStrList, kCaptureStrIdx), { UI::Style::Small, UI::kWhite }, UI::kBlack);
     CapAssignButtons().Draw(p, -1);

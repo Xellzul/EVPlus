@@ -525,9 +525,7 @@ void CommDialogUpdate(void)
 
     UI::Painter p(UI::Surface::Load());
 
-    p.Fill(DialogPortBox(commDialog), UI::kBlack);
-    if (commBackgroundPic != NULL)
-        p.Picture(commBackgroundPic, DialogPortBox(commDialog));
+    BeginDialogPage(p, commDialog, commBackgroundPic);
     CommButtons().Draw(p, -1);
     box = ItemBox(commDialog, CommItem::kPicture);
     if (commShipPic != NULL)
@@ -915,9 +913,7 @@ void PlanetCommDialogUpdate(void)
 
     UI::Painter p(UI::Surface::Load());
 
-    p.Fill(DialogPortBox(commDialog), UI::kBlack);
-    if (commBackgroundPic != NULL)
-        p.Picture(commBackgroundPic, DialogPortBox(commDialog));
+    BeginDialogPage(p, commDialog, commBackgroundPic);
     PlanetCommButtons().Draw(p, -1);
     box = ItemBox(commDialog, PlanetCommItem::kResponse);
     InsetRect(&box, 1, 1);
@@ -1305,9 +1301,7 @@ void HaggleDialogUpdate(void)
 
     UI::Painter p(UI::Surface::Load());
 
-    p.Fill(DialogPortBox(haggleDialog), UI::kBlack);
-    if (haggleBackgroundPic != NULL)
-        p.Picture(haggleBackgroundPic, DialogPortBox(haggleDialog));
+    BeginDialogPage(p, haggleDialog, haggleBackgroundPic);
     box = ItemBox(haggleDialog, HaggleItem::kText);
     p.Pen(box.left + kTextInsetH, box.top + kTextBaseline);
     if (haggleMode == kHaggleMission) {
@@ -1899,9 +1893,7 @@ void PlunderDialogUpdate(void)
 
     UI::Painter p(UI::Surface::Load());
 
-    p.Fill(DialogPortBox(plunderDialog), UI::kBlack);
-    if (plunderBackgroundPic != NULL)
-        p.Picture(plunderBackgroundPic, DialogPortBox(plunderDialog));
+    BeginDialogPage(p, plunderDialog, plunderBackgroundPic);
     box = ItemBox(plunderDialog, PlunderItem::kText);
     p.Fill(box, UI::kBlack);
     p.Text(box.left, (box.top + 12), IndStringRaw(kGameStrList, 0x6d), light);
@@ -2125,9 +2117,7 @@ void EscortDialogUpdate(void)
 
     UI::Painter p(UI::Surface::Load());
 
-    p.Fill(DialogPortBox(commDialog), UI::kBlack);
-    if (commBackgroundPic != NULL)
-        p.Picture(commBackgroundPic, DialogPortBox(commDialog));
+    BeginDialogPage(p, commDialog, commBackgroundPic);
     EscortButtons().Draw(p, -1);
     box = ItemBox(commDialog, EscortItem::kPicture);
     p.Picture(commShipPic, box);

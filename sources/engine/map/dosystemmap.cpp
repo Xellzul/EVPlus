@@ -351,9 +351,7 @@ void MapDialog::EditRoute(short sys)
     {
         UI::Painter load(UI::Surface::Load());
 
-        load.Fill(DialogPortBox(mapDialog), UI::kBlack);
-        if (mapBackgroundPic != NULL)
-            load.Picture(mapBackgroundPic, DialogPortBox(mapDialog));
+        BeginDialogPage(load, mapDialog, mapBackgroundPic);
     }
     MapButtons().DrawOnDialog(-1);
     selSystem = sys;
@@ -593,9 +591,7 @@ void MapDialog::Draw()
 {
     UI::Painter load(UI::Surface::Load());
 
-    load.Fill(DialogPortBox(mapDialog), UI::kBlack);
-    if (mapBackgroundPic != NULL)
-        load.Picture(mapBackgroundPic, DialogPortBox(mapDialog));
+    BeginDialogPage(load, mapDialog, mapBackgroundPic);
     UpdateZoomFlags();
     DrawMap(load);
     MapInfoPanel(load).Draw();

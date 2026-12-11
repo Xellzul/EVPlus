@@ -347,9 +347,7 @@ void PortDialogUpdate(void)
 
     UI::Painter p(UI::Surface::Load());
 
-    p.Fill(DialogPortBox(portDialog), UI::kBlack);
-    if (portBackgroundPic != NULL)
-        p.Picture(portBackgroundPic, DialogPortBox(portDialog));
+    BeginDialogPage(p, portDialog, portBackgroundPic);
     box = ItemBox(portDialog, PortItem::kName);
     p.Fill(box, UI::kBlack);
     p.Text(box.left, box.right, box.top + kNameBaseline, FromPascal(dockedPort->name),

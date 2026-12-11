@@ -361,9 +361,7 @@ void TradeDialogUpdate(void)
     const UI::TextSpec heading = { UI::Style::Small, rgbLightGrey };
     const UI::TextSpec plain = { UI::Style::Small, ldefColors[0] };
 
-    load.Fill(DialogPortBox(tradeDialog), UI::kBlack);
-    if (tradeBackgroundPic != NULL)
-        load.Picture(tradeBackgroundPic, DialogPortBox(tradeDialog));
+    BeginDialogPage(load, tradeDialog, tradeBackgroundPic);
 
     box = ItemBox(tradeDialog, TradeItem::kHeader);
     load.Frame(box, rgbDarkGrey);
