@@ -91,7 +91,7 @@ short ButtonBar::Track(Point where)
     down = drawn;
     if (drawn != -1) {
         Draw(p, drawn);
-        nv_UpdateDialogWindow(0);
+        ShowDialogs(false);
         while (StillDown() != 0) {
             BusyIdle();
             GetMouse(&mouse);
@@ -101,7 +101,7 @@ short ButtonBar::Track(Point where)
                 over = -1;
             if (over != drawn) {
                 Draw(p, over);
-                nv_UpdateDialogWindow(0);
+                ShowDialogs(false);
             }
             drawn = over;
         }

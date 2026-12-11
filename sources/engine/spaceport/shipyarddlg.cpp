@@ -656,7 +656,7 @@ Boolean ShipDescDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *i
 
             GetIndString(label, kLabelStrList, kLabelStrIdx);
             DrawButton(window, box, label, 0, 1, NULL);
-            nv_UpdateDialogWindow(0);
+            ShowDialogs(false);
             lastHit = 1;
             while (StillDown()) {
                 BusyIdle();
@@ -670,7 +670,7 @@ Boolean ShipDescDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *i
                         DrawButton(window, box, label, 0, 1, NULL);
                     else
                         DrawButton(window, box, label, 0, 0, NULL);
-                    nv_UpdateDialogWindow(0);
+                    ShowDialogs(false);
                 }
                 lastHit = hit;
             }

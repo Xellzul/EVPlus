@@ -533,7 +533,7 @@ void Painter::EditScroll(TEHandle te, short dv, const TextSpec &spec, const RGBC
         return;
     TEPinScroll(0, dv, te);
     EditDraw(te, (*te)->viewRect, spec, background);
-    nv_UpdateDialogWindow(0);
+    ShowDialogs(false);
 }
 
 void Painter::List(ScrollRec **list)

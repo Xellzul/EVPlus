@@ -118,7 +118,7 @@ void LoopingMovieIdle(void)
             UI::Painter p(UI::Surface::Dialog(loopingDialog));
             DrawLoopingMovie(p);
         }
-        nv_UpdateDialogWindow(0);
+        ShowDialogs(false);
     }
 }
 

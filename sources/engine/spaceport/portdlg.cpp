@@ -379,7 +379,7 @@ void UpdateAllPortDialogs(void)
     }
     if (portDialog != NULL || shipyardDialog != NULL || outfitDialog != NULL
             || missionDialog != NULL)
-        nv_UpdateDialogWindow(1);
+        ShowDialogs(true);
 }
 
 void RedrawAfterSubDialog(DialogPtr self)

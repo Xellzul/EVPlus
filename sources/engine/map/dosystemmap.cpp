@@ -419,7 +419,7 @@ void MapDialog::Drag()
                 DrawMap(load);
             }
             LoadPageToDialog(mapDialog, box);
-            nv_UpdateDialogWindow(0);
+            ShowDialogs(false);
             lastH = h;
             lastV = v;
         }

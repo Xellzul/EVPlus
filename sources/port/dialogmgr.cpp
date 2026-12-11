@@ -22,17 +22,11 @@ static void DrawDialogs(void);
 DialogPtr gCurDialog;
 static std::vector<DialogPtr> gDialogStack;      /* open dialogs, the frontmost last */
 int32_t gBlinkTick;
-uint32_t gClickTime;
-void *gClickDialog;
-void *gClickItem;
+static uint32_t gClickTime;
+static DialogPtr gClickDialog;
+static ControlRecord *gClickItem;
 
 int32_t gCaretPhase = 1;                             /* 0x00576130 (name invented) */
-
-// FUNCTION: EVNOVA 0x004cea90
-void *nv_GetDialogItemRecord(DialogPtr dlg, int32_t item)
-{
-    return dlg->items->At(item);
-}
 
 /* makes the layout's items in order; the first focusable one becomes the dialog's editItem */
 static void AddLayoutItems(DialogPtr dlg, const DialogLayout &layout)
@@ -177,6 +171,7 @@ void DisposeDialog(DialogPtr dlg)
     ScreenEndScene();
 }
 
+// FUNCTION: EVNOVA 0x004cea90
 ControlPtr DialogItemAt(DialogPtr dlg, int32_t item)
 {
     return dlg->items->At(item);
@@ -306,7 +301,7 @@ void SelectDialogItemText(DialogPtr dlg, int32_t item, int32_t start, int32_t en
     ControlRecord *rec;
     int32_t len;
 
-    rec = (ControlRecord *)nv_GetDialogItemRecord(dlg, item);
+    rec = DialogItemAt(dlg, item);
     if (rec != NULL) {
         rec->minValue = start;
         rec->maxValue = end;
@@ -752,12 +747,12 @@ static void DrawDialogs(void)
 }
 
 // FUNCTION: EVNOVA 0x004d16f0
-void nv_UpdateDialogWindow(int all)
+void ShowDialogs(bool all)
 {
     DialogPtr dlg;
     DialogPtr cur;
 
-    if (all != 0) {
+    if (all) {
         for (size_t i = 0; i < gDialogStack.size(); i++) {
             dlg = gDialogStack[i];
             if (dlg->visible != 0)

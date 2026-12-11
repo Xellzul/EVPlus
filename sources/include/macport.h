@@ -45,7 +45,7 @@ typedef struct TargetContainer {
 } TargetContainer;
 
 extern void GetIndString(unsigned char *str, int strListID, int index);
-extern void nv_UpdateDialogWindow(int all);
+extern void ShowDialogs(bool all);
 extern void SelectDialogItemText(DialogPtr dlg, int32_t item, int32_t start, int32_t end);
 extern void GetFNum(const unsigned char *name, short *familyID);
 #if EVPLUS_TEST_PAGES
@@ -397,9 +397,6 @@ extern int32_t gCaretPhase;
 extern int32_t gBlinkTick;
 extern SWFrameRec *floatingEscortMenuFrame;
 extern SWFrameRec *floatingMapFrame;
-extern void *gClickDialog;
-extern void *gClickItem;
-extern uint32_t gClickTime;
 extern DialogPtr gCurDialog;
 extern SpriteWorldPtr gSpriteWorld;
 
