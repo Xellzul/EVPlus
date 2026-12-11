@@ -69,9 +69,6 @@ void CommDialogUpdate(void);
 extern void MissionListDefinition(short lMessage, Boolean lSelect, Rect *lRect, Point *lCell,
                          int32_t lDataOffset, int32_t lDataLen, ScrollRec **lHandle);
 extern Boolean reenterMissionDialog;
-extern short adviceDisasterRandom;
-extern short commDialogMode;
-extern Boolean shipyardEgg;
 extern void DisposeButtons(void);
 extern void DoBarDialog(void);
 /* what the player makes of a captured ship; None when the game quits during the choice */
@@ -201,7 +198,6 @@ extern DialogPtr missionDialog;
 extern short missionsOutside;
 extern uint32_t missionOfferTime;
 extern Boolean multiArrowsOnSingleSystem;
-extern short nextPortMission;
 extern DialogPtr outfitDialog;
 extern short outfitScroll;
 extern Boolean portBuysNoOutfits;

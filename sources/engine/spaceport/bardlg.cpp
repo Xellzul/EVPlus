@@ -64,10 +64,6 @@ void BarDialog::Run()
     RandomizeNewsDialog();
     missionsOutside = 1;
     offeringFromShip = 0;
-    if (dockedPortMissions[kBarVenue][0] == -1)
-        nextPortMission = -1;
-    else
-        nextPortMission = 0;
     missionOfferTime = ReadTick() + 0xf;
     lastRaceWinner = -1;
     strncpy(barDescText, "", 3);

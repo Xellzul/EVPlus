@@ -93,16 +93,6 @@ void RandomizeMissionData(void)
             best = next;
         } while (n > 0);
     }
-
-    n = 0;
-    for (i = 0; i < kMaxMissions; i++) {
-        if (dockedPortMissions[1][i] != -1)
-            n++;
-    }
-    if (n > 0)
-        nextPortMission = 0;
-    else
-        nextPortMission = -1;
 }
 
 /*

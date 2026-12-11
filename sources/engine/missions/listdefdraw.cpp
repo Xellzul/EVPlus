@@ -21,7 +21,6 @@ short missionsOutside;
 short selMissionListItem;
 short offeringShipIndex;
 short tempMissions[kMaxMissions];
-short nextPortMission;
 short lastPortMissionLoc;
 DialogPtr missionDialog = NULL;
 DialogPtr missionInfoDialog;

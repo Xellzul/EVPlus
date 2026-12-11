@@ -29,7 +29,6 @@ float priceFluxMult[2];
 static PicHandle bigShipPic;
 static PicHandle shipyardBackgroundPic;
 static PicHandle shipDescBackgroundPic;
-Boolean shipyardEgg;
 std::string textInputString;
 
 #define kShipDescBase 13000    /* desc ID of ship 0's shipyard blurb */
@@ -106,7 +105,6 @@ void ShipyardDialog::Run()
     }
     EndLoopingMovie();
     dialog.Close();
-    shipyardEgg = 0;
     backdrop.Release();
     preview.Release();
     if (shipBuyMode != 0) {

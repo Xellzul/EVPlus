@@ -28,7 +28,6 @@ DialogPtr plunderDialog;
 short haggleMode;
 static short responseRandom;
 short adviceRandom;
-short adviceDisasterRandom;
 short salvageType;
 static short salvageQty;
 SalvageAmmo salvageAmmoType;
@@ -57,7 +56,6 @@ static std::string adviceString;
 static std::string stellarTypeStr;
 static std::string shipClassStr;
 static std::string shipGovtStr;
-short commDialogMode;
 
 #define kCommDlgID2      0x3ef
 #define kCommPictID2     0x213f
@@ -234,7 +232,6 @@ void CommDialog::Run(short shipIndex)
     if (commShip->govt != -1
         && (govtData[commShip->govt].flags2 & kGovtRoadsideAssistance) != 0)
         canAskHelp = 1;
-    commDialogMode = 0;
     backdrop.Load(kCommPictID2);
     FlushEvents(1, 0); /* BUG: event kinds passed as masks: the Mac flushes no key events */
     FlushEvents(2, 0);
@@ -603,7 +600,7 @@ void PlanetCommDialog::Run()
         return;
     }
     responseRandom = Rand(5);
-    adviceRandom = adviceDisasterRandom = -1;
+    adviceRandom = -1;
     commShip = NULL;
     n = (shipData->credits * 0.000001);
     if (n <= 0)
@@ -661,7 +658,6 @@ void PlanetCommDialog::Run()
         commResponseString = UpToNul(commResponseString) + SpobName(shipData->targetStellar) + ".";
     } else
         LoadResponse(2);
-    commDialogMode = 1;
     backdrop.Load(kCommPictID);
     FlushEvents(1, 0); /* BUG: event kinds passed as masks: the Mac flushes no key events */
     FlushEvents(2, 0);
@@ -2007,8 +2003,6 @@ void EscortDialog::Run(ShipObj *ship)
         if (EvalMissionBitTestString(shipClass[shipClass[commShip->type].upgradeTo].availability))
             canUpgradeEscort = 1;
     }
-
-    commDialogMode = 2;
 
     FlushEvents(everyEvent - diskMask, 0);
     RedrawDialog(commDialog);
