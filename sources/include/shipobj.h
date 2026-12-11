@@ -211,7 +211,7 @@ typedef struct ShotObj {
     short                  frame;
     short                  subDepth;
     short                  glow[4];
-    short                  energy;
+    short                  durability;     /* damage it can still take; a hit at 0 or less destroys it */
     short                  hitRoll;
     unsigned char          disableOnly;
     char pad45[3];

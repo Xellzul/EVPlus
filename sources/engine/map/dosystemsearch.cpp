@@ -51,8 +51,8 @@ bool DoSystemSearch(void)
 
     SetDialogDefaultItem(dlg, SearchItem::kFind);
 
-    SetItemText(dlg, SearchItem::kText, "");
-    SelectDialogItemText(dlg, SearchItem::kText, 0, 1);
+    SetItemText(dlg, SearchItem::kField, "");
+    SelectDialogItemText(dlg, SearchItem::kField, 0, 1);
     FlushEvents(everyEvent - diskMask, 0);
     ShowTheCursor();
 
@@ -61,7 +61,7 @@ bool DoSystemSearch(void)
     do {
         itemHit = dialog.Modal();
         if (itemHit == SearchItem::kFind) {
-            ToStr255(ItemText(dlg, SearchItem::kText), rawText);
+            ToStr255(ItemText(dlg, SearchItem::kField), rawText);
             searchNow = 1;
         }
         if (itemHit == SearchItem::kCancel) {

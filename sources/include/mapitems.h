@@ -17,5 +17,5 @@ constexpr short kSearch = 10;
 namespace SearchItem {              /* DITL 3005 */
 constexpr short kFind = 1;
 constexpr short kCancel = 3;
-constexpr short kText = 5;          /* the edit field */
+constexpr short kField = 5;         /* the edit field */
 }

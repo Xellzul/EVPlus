@@ -416,7 +416,7 @@ Boolean ShipyardDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *i
                     EndLoopingMovie();
                     if (selShipyardItem != -1 &&
                         !shipMovieFilenames[selShipyardItem].empty()) {
-                        movieBox = ItemBox(shipyardDialog, ShipyardItem::kMovie);
+                        movieBox = ItemBox(shipyardDialog, ShipyardItem::kPicture);
                         StartLoopingMovie(shipMovieFilenames[selShipyardItem], shipyardDialog, movieBox);
                     }
                 } else {
@@ -462,7 +462,7 @@ Boolean ShipyardDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *i
                     EndLoopingMovie();
                     if (selShipyardItem != -1 &&
                         !shipMovieFilenames[selShipyardItem].empty()) {
-                        movieBox = ItemBox(shipyardDialog, ShipyardItem::kMovie);
+                        movieBox = ItemBox(shipyardDialog, ShipyardItem::kPicture);
                         StartLoopingMovie(shipMovieFilenames[selShipyardItem], shipyardDialog, movieBox);
                     }
                 }
@@ -596,7 +596,7 @@ void ShipyardDialogUpdate(void)
         if (loopingMovie != NULL) {
             DrawLoopingMovie(load);
         } else {
-            box = ItemBox(shipyardDialog, ShipyardItem::kMovie);
+            box = ItemBox(shipyardDialog, ShipyardItem::kPicture);
             if (previewPicID != shipClass[selShipyardItem].shipyardPictID) {
                 if (previewPic != NULL) {
                     QDReleaseResource(previewPic);

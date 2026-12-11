@@ -9,7 +9,7 @@ constexpr short kText = 3;
 namespace InputItem {               /* DITL 3001 */
 constexpr short kOk = 1;
 constexpr short kPrompt = 3;
-constexpr short kText = 5;          /* the edit field */
+constexpr short kField = 5;         /* the edit field */
 constexpr short kCancel = 6;
 }
 
@@ -22,6 +22,6 @@ constexpr short kCancel = 5;
 namespace QtyItem {                 /* DITL 1003 */
 constexpr short kOk = 1;            /* titled Buy, Sell or Bet */
 constexpr short kCaption = 2;       /* "how many" */
-constexpr short kText = 3;          /* the edit field */
+constexpr short kField = 3;         /* the edit field */
 constexpr short kCancel = 4;
 }

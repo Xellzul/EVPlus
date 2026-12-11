@@ -1311,9 +1311,9 @@ void HandleStellarWeapons(void)
             shotData[j].curSystem = shipData->curSystem;
             shotData[j].guidanceState = 0;
             if (weaponStats[shotData[j].weapType].durability > 0)
-                shotData[j].energy = weaponStats[shotData[j].weapType].durability;
+                shotData[j].durability = weaponStats[shotData[j].weapType].durability;
             else
-                shotData[j].energy = 0;
+                shotData[j].durability = 0;
             shotData[j].angle = CalcSpobLeadAngle(&stellarData[stel], &shipData[target]);
             if (weaponStats[shotData[j].weapType].inaccuracy > 0) {
                 shotData[j].angle += Rand(weaponStats[shotData[j].weapType].inaccuracy * 2)
@@ -1788,8 +1788,8 @@ void HandleBeams(unsigned char advance)
                                 massDmg *= 2;
                                 energyDmg *= 2;
                             }
-                            if (shotData[beamData[i].target].energy > 0)
-                                shotData[beamData[i].target].energy -= massDmg + energyDmg;
+                            if (shotData[beamData[i].target].durability > 0)
+                                shotData[beamData[i].target].durability -= massDmg + energyDmg;
                             else {
                                 shotData[beamData[i].target].life = 0;
                                 SWSetSpriteVisible(shotData[beamData[i].target].sprite, 0);
@@ -4063,8 +4063,8 @@ void PointDefenseCollisionHandler(SpriteRec *shotSpr, SpriteRec *otherSpr, Rect 
     if (otherSpr->parentSpriteLayerP == guidedShotLayer) {
         shot2 = &shotData[otherSpr->userData];
         shot1->life = 0;
-        if (shot2->energy > 0) {
-            shot2->energy -= weaponStats[shot1->weapType].damage[0] + weaponStats[shot1->weapType].damage[1] / 2;
+        if (shot2->durability > 0) {
+            shot2->durability -= weaponStats[shot1->weapType].damage[0] + weaponStats[shot1->weapType].damage[1] / 2;
         } else {
             shot2->life = 0;
             SWSetSpriteVisible(otherSpr, 0);

@@ -44,6 +44,6 @@ constexpr short kCargo = 2;
 constexpr short kCredits = 3;
 constexpr short kAmmo = 4;
 constexpr short kText = 5;
-constexpr short kFuel = 6;          /* labelled Energy */
+constexpr short kFuel = 6;
 constexpr short kCapture = 7;
 }

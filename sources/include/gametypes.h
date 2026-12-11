@@ -636,7 +636,7 @@ extern std::string govtTargStrings[256];
 #define kPlunderCargoButtonLabel    39      /* "Cargo", the plunder dialog's */
 #define kCreditsButtonLabel         40
 #define kAmmoButtonLabel            41
-#define kEnergyButtonLabel          42
+#define kFuelButtonLabel            42      /* the plunder dialog's fuel button */
 #define kCaptureShipButtonLabel     43
 #define kDemandTributeButtonLabel   44
 #define kUseAsEscortButtonLabel     45

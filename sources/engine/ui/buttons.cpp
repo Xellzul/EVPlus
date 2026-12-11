@@ -203,7 +203,7 @@ void PlunderButtons::Update(short)
     static constexpr short kItems[6] = { PlunderItem::kLeave, PlunderItem::kCargo, PlunderItem::kCredits,
                                          PlunderItem::kAmmo, PlunderItem::kFuel, PlunderItem::kCapture };
     static constexpr short kLabels[6] = { kAbortButtonLabel, kPlunderCargoButtonLabel, kCreditsButtonLabel,
-                                          kAmmoButtonLabel, kEnergyButtonLabel, kCaptureShipButtonLabel };
+                                          kAmmoButtonLabel, kFuelButtonLabel, kCaptureShipButtonLabel };
     bool enabled[6] = { true, salvageType != -1, salvageCredits > 0, (short)salvageAmmoType != -1,
                         salvageFuelQty > 0, captureOdds > 0 };
 

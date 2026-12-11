@@ -2582,10 +2582,10 @@ short SpawnShot(short ship, short target, short weapType, Boolean flag)
     }
 
     if (weaponStats[weapType].durability > 0) {
-        shotData[slot].energy = weaponStats[weapType].durability;
+        shotData[slot].durability = weaponStats[weapType].durability;
     }
     else {
-        shotData[slot].energy = 0;
+        shotData[slot].durability = 0;
     }
 
     /* where the round actually starts */

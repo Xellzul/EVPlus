@@ -932,7 +932,7 @@ static void LoadShipClasses(unsigned char *name)
             shipClass[i].accel = res->accel / 10000.0;
             shipClass[i].maxSpeed = res->speed / 100.0;
             shipClass[i].turnRate = res->turn * 0.1;
-            shipClass[i].fuel = res->energy;
+            shipClass[i].fuel = res->fuel;
             shipClass[i].freeMass = res->freeSpace;
             shipClass[i].armor = res->armor;
             shipClass[i].maxGuns = res->maxGun;

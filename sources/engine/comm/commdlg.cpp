@@ -62,10 +62,6 @@ short commDialogMode;
 #define kCommDlgID2      0x3ef
 #define kCommPictID2     0x213f
 
-/* the fields this dialog reads of the 0x8e6-byte mission record */
-
-/* the fields this dialog reads of the 0x120-byte rank record */
-
 /* plug-in STR id loaded over text: a resource shorter than its length byte keeps text's later bytes */
 static Boolean LoadPluginStringOver(short id, std::string &text)
 {

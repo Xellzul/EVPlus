@@ -626,7 +626,7 @@ typedef struct ShipRes {
     short accel;
     short speed;
     short turn;
-    short energy;
+    short fuel;
     short freeSpace;
     short armor;
     short shieldRe;
