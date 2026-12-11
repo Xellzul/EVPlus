@@ -9,6 +9,7 @@
 
 namespace UI {
 class Painter;
+struct TextSpec;
 }
 
 /* desc-resource display flags */
@@ -43,6 +44,21 @@ struct ShopGrid {
     short ScrollRow(short rows);                    /* scrolls rows (-1 or 1); the cell follows its item while on
                                                        the page, else none; the item now in it */
     bool WheelHit(int wheel, short upItem, short downItem, short *itemHit) const;
+};
+/* A shop description box's wheel scroll in pixel rows: back to the top when its owner (the selected item) changes */
+struct DescScroll {
+    int scroll = 0;
+    short owner = -1;
+    int max = 0;            /* from the last Draw: the overflow rounded up to whole lines, 0 when the text fits */
+    int lineHeight = 0;     /* from the last Draw */
+
+    void Reset();
+    /* the box filled black and text drawn wrapped in it, scrolled; owner is the item the text describes */
+    void Draw(UI::Painter &p, const Rect &box, const void *text, uint32_t length, const UI::TextSpec &spec,
+              const TextSpan *spans, int spanCount, short owner);
+    /* over dialog's item box, a notch scrolls an overflowing text a line (the dialog is redrawn when it moved)
+       and *wheel becomes 0 */
+    void Wheel(int *wheel, Point where, DialogPtr dialog, short item);
 };
 bool IsGridKey(Key k);
 short GridCellAt(Point where, const Rect &grid);   /* the cell under where, -1 when none */

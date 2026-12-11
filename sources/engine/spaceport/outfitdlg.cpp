@@ -55,11 +55,7 @@ constexpr int kDetailsSize = sizeof(dialogDescTextPtr) + 4096;
 constexpr int kMaxSpans = 32;
 constexpr int kMaxNamesListed = 4;
 
-/* the description box's scroll in pixel rows, and its limit and step from the last draw */
-int descScroll;
-short descScrollOutfit = -1;
-int descMaxScroll;
-int descLineHeight;
+DescScroll outfitDesc;     /* the description box's wheel scroll */
 
 /* the characters a 64-byte Pascal name holds */
 int NameLength(const unsigned char *name)
@@ -638,9 +634,7 @@ void OutfitDialog::Run()
     selOutfitItem = -1;
     selOutfitListItem = -1;
     outfitScroll = 0;
-    descScroll = 0;
-    descScrollOutfit = -1;
-    descMaxScroll = 0;
+    outfitDesc.Reset();
     boughtMap = boughtID = 0;
     canBuy = canSell = 0;
     ShipStatsToSystemInfo();
@@ -1042,14 +1036,12 @@ constexpr short kOutfitSlotItems[] = { OutfitItem::kDone, OutfitItem::kBuy, Outf
 // MAC: _OutfitFilter i386 0x00058039 ppc 0x00060298
 Boolean OutfitDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemHit)
 {
-    Rect box;
     Point where;
     Key c;
     short at;
     short old;
     short oldPos;
     int wheel;
-    int oldScroll;
 
     if (LeaveRequested(OutfitItem::kDone, itemHit))
         return 1;
@@ -1107,20 +1099,7 @@ Boolean OutfitDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *ite
         /* the wheel: over an overflowing description one notch scrolls it a line, else it presses
            OutfitItem::kScrollUp or kScrollDown while that button is lit */
         wheel = MouseTakeWheel();
-        if (wheel != 0 && descMaxScroll > 0) {
-            box = ItemBox(outfitDialog, OutfitItem::kDesc);
-            if (PtInRectPoint(ev.where, &box)) {
-                oldScroll = descScroll;
-                descScroll -= wheel * descLineHeight;
-                if (descScroll < 0)
-                    descScroll = 0;
-                if (descScroll > descMaxScroll)
-                    descScroll = descMaxScroll;
-                if (descScroll != oldScroll)
-                    RedrawDialog(outfitDialog);
-                wheel = 0;
-            }
-        }
+        outfitDesc.Wheel(&wheel, ev.where, outfitDialog, OutfitItem::kDesc);
         if (OutfitGrid().WheelHit(wheel, OutfitItem::kScrollUp, OutfitItem::kScrollDown, itemHit))
             return 1;
     }
@@ -1276,27 +1255,14 @@ void OutfitDialogUpdate(void)
         }
     }
     box = ItemBox(outfitDialog, OutfitItem::kDesc);
-    if (selOutfitItem != descScrollOutfit) {
-        descScroll = 0;
-        descScrollOutfit = selOutfitItem;
-    }
     static OutfitDetails details;
 
     if (selOutfitListItem != -1 && selOutfitItem >= 0 && selOutfitItem < kMaxOutfits)
         details.Build(selOutfitItem);
     else
         details.Plain(dialogDescTextPtr);
-    descLineHeight = load.LineHeight(UI::Style::Small);
-    descMaxScroll = load.SpansHeight(box, details.Text(), details.Length(), UI::Style::Small)
-        - (box.bottom - box.top);
-    if (descMaxScroll < 0)
-        descMaxScroll = 0;
-    else if (descLineHeight > 0)
-        descMaxScroll = (descMaxScroll + descLineHeight - 1) / descLineHeight * descLineHeight;
-    if (descScroll > descMaxScroll)
-        descScroll = descMaxScroll;
-    load.Fill(box, UI::kBlack);
-    load.TextSpans(box, details.Text(), details.Length(), white, descScroll, details.Spans(), details.SpanCount());
+    outfitDesc.Draw(load, box, details.Text(), details.Length(), white, details.Spans(), details.SpanCount(),
+                    selOutfitItem);
     OutfitButtons().Draw(load, -1);
     LoadPageToDialog(outfitDialog);
 }

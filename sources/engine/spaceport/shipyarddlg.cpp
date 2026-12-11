@@ -42,6 +42,8 @@ std::string textInputString;
 
 namespace {
 
+DescScroll shipyardDesc;     /* the description box's wheel scroll */
+
 /* The shipyard: buying a new ship for the old one's trade-in, or (shipBuyMode) hiring an escort. */
 class ShipyardDialog final : public GameDialog {
 public:
@@ -71,6 +73,7 @@ void ShipyardDialog::Run()
     selShipListItem = -1;
     lastClickItem = -1;
     shipyardScroll = 0;
+    shipyardDesc.Reset();
     canBuy = 0;
     savedTargetStellar = shipData->targetStellar;
     savedUnk6A = shipData->navTargetKind;
@@ -393,7 +396,10 @@ Boolean ShipyardDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *i
         return ButtonItemHit(ShipyardButtons().Track(where), kShipyardSlotItems, itemHit);
     }
     if (ev.what == DialogInput::Idle) {
+        /* the wheel: over an overflowing description one notch scrolls it a line, else it presses
+           ShipyardItem::kScrollUp or kScrollDown while that button is lit */
         wheel = MouseTakeWheel();
+        shipyardDesc.Wheel(&wheel, ev.where, shipyardDialog, ShipyardItem::kDesc);
         if (ShipyardGrid().WheelHit(wheel, ShipyardItem::kScrollUp, ShipyardItem::kScrollDown, itemHit))
             return 1;
     }
@@ -562,7 +568,7 @@ void ShipyardDialogUpdate(void)
         }
     }
     box = ItemBox(shipyardDialog, ShipyardItem::kDesc);
-    load.TextBox(box, dialogDescTextPtr, strlen(dialogDescTextPtr), white, UI::kBlack);
+    shipyardDesc.Draw(load, box, dialogDescTextPtr, strlen(dialogDescTextPtr), white, NULL, 0, selShipyardItem);
     ShipyardButtons().Draw(load, -1);
     LoadPageToDialog(shipyardDialog);
 }

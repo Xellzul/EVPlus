@@ -165,6 +165,53 @@ bool ShopGrid::WheelHit(int wheel, short upItem, short downItem, short *itemHit)
     return false;
 }
 
+void DescScroll::Reset()
+{
+    scroll = 0;
+    owner = -1;
+    max = 0;
+}
+
+void DescScroll::Draw(UI::Painter &p, const Rect &box, const void *text, uint32_t length, const UI::TextSpec &spec,
+                      const TextSpan *spans, int spanCount, short newOwner)
+{
+    if (newOwner != owner) {
+        scroll = 0;
+        owner = newOwner;
+    }
+    lineHeight = p.LineHeight(spec.style);
+    max = p.SpansHeight(box, text, length, spec.style) - (box.bottom - box.top);
+    if (max < 0)
+        max = 0;
+    else if (lineHeight > 0)
+        max = (max + lineHeight - 1) / lineHeight * lineHeight;
+    if (scroll > max)
+        scroll = max;
+    p.Fill(box, UI::kBlack);
+    p.TextSpans(box, text, length, spec, scroll, spans, spanCount);
+}
+
+void DescScroll::Wheel(int *wheel, Point where, DialogPtr dialog, short item)
+{
+    Rect box;
+    int old;
+
+    if (*wheel == 0 || max <= 0)
+        return;
+    box = ItemBox(dialog, item);
+    if (!PtInRectPoint(where, &box))
+        return;
+    old = scroll;
+    scroll -= *wheel * lineHeight;
+    if (scroll < 0)
+        scroll = 0;
+    if (scroll > max)
+        scroll = max;
+    if (scroll != old)
+        RedrawDialog(dialog);
+    *wheel = 0;
+}
+
 bool IsGridKey(Key k)
 {
     return k == kGridLeftKey || k == kGridRightKey || k == kGridUpKey || k == kGridDownKey || k == kGridPageUpKey ||
