@@ -59,18 +59,10 @@ void ShipyardDialog::Run()
 {
     short halfHeight;
     Rect box;
-    short weap;
     short n;
 
     SetupPortAvailableShipTypes(dockedPort);
-    done = 1;
-    for (weap = 0; weap < kMaxShipTypes; weap++) {
-        if (dockedPortShipTypes[weap] != -1) {
-            done = 0;
-            break;
-        }
-    }
-    if (done) {
+    if (ShipyardGrid().Count() == 0) {
         SetShowText(IndString(kGameStrList, shipBuyMode == 0 ? 0xdf : 0xe0));
         ShowTextDialog(0, 0);
         return;
@@ -94,7 +86,7 @@ void ShipyardDialog::Run()
     Picture preview(previewPic);
     backdrop.Load(kShipyardPictID);
     box = ItemBox(shipyardDialog, ShipyardItem::kGrid);
-    SetupListRects((Point *)&box);
+    SetupListRects(box);
     strncpy(dialogDescTextPtr, "", 3);
     FlushEvents(everyEvent - diskMask, 0);
     ShipyardDialogUpdate();
@@ -285,26 +277,19 @@ void ShipyardDialog::Hit(short item)
         DoShipyardDescription();
         RedrawDialog(shipyardDialog);
     }
-    if (item == ShipyardItem::kScrollUp && shipyardScroll >= kGridCols) {
+    if (item == ShipyardItem::kScrollUp && ShipyardGrid().CanScrollUp()) {
         shipyardScroll -= kGridCols;
         selShipyardItem = selShipListItem = -1;
         strncpy(dialogDescTextPtr, "", 3);
         EndLoopingMovie();
         RedrawDialog(shipyardDialog);
     }
-    if (item == ShipyardItem::kScrollDown) {
-        n = 0;
-        for (weap = 0; weap < kMaxShipTypes; weap++) {
-            if (dockedPortShipTypes[weap] != -1)
-                n++;
-        }
-        if (shipyardScroll < n - kGridCells) {
-            shipyardScroll += kGridCols;
-            selShipyardItem = selShipListItem = -1;
-            strncpy(dialogDescTextPtr, "", 3);
-            EndLoopingMovie();
-            RedrawDialog(shipyardDialog);
-        }
+    if (item == ShipyardItem::kScrollDown && ShipyardGrid().CanScrollDown()) {
+        shipyardScroll += kGridCols;
+        selShipyardItem = selShipListItem = -1;
+        strncpy(dialogDescTextPtr, "", 3);
+        EndLoopingMovie();
+        RedrawDialog(shipyardDialog);
     }
     if (item == ShipyardItem::kDone)
         done = 1;
@@ -317,15 +302,12 @@ constexpr short kShipyardSlotItems[] = { ShipyardItem::kDone, ShipyardItem::kBuy
 // MAC: _ShipyardFilter i386 0x00060449 ppc 0x00068154
 Boolean ShipyardDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemHit)
 {
-    Rect box;
     Rect movieBox;
     Point where;
     Key c;
-    short i;
-    short count;
+    short at;
     short old;
     short oldPos;
-    short row;
     int wheel;
 
     if (LeaveRequested(ShipyardItem::kDone, itemHit))
@@ -347,62 +329,9 @@ Boolean ShipyardDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *i
             return 1;
         }
         c = ev.press.kind == PressKind::Key ? ev.press.key : Key::None;
-        if (c == kGridLeftKey || c == kGridRightKey || c == kGridUpKey ||
-            c == kGridDownKey || c == kGridPageUpKey || c == kGridPageDownKey) {
+        if (IsGridKey(c)) {
             old = selShipyardItem;
-            if (selShipListItem != -1) {
-                count = 0;
-                for (i = 0; i < 512; i++) { /* BUG: not kMaxShipTypes: with over 512 ships for sale the keys stop scrolling early */
-                    if (dockedPortShipTypes[i] != -1)
-                        count++;
-                }
-                if (c == kGridRightKey) {
-                    if (selShipListItem < kGridCells - 1) {
-                        if (dockedPortShipTypes[shipyardScroll + selShipListItem
-                                                + 1] != -1)
-                            selShipListItem++;
-                    } else if (shipyardScroll < count - kGridCells) {
-                        shipyardScroll += kGridCols;
-                        selShipListItem -= kGridCols - 1;
-                    }
-                } else if (c == kGridLeftKey) {
-                    if (selShipListItem > 0) {
-                        selShipListItem--;
-                    } else if (shipyardScroll > 0) {
-                        shipyardScroll -= kGridCols;
-                        selShipListItem += kGridCols - 1;
-                    }
-                } else if (c == kGridUpKey || c == kGridPageUpKey) {
-                    if (selShipListItem >= kGridCols)
-                        selShipListItem -= kGridCols;
-                    else if (shipyardScroll > 0)
-                        shipyardScroll -= kGridCols;
-                } else if (c == kGridDownKey || c == kGridPageDownKey) {
-                    if (selShipListItem < kGridCells - kGridCols) {
-                        if (dockedPortShipTypes[shipyardScroll + selShipListItem
-                                                + kGridCols] != -1)
-                            selShipListItem += kGridCols;
-                    } else if (shipyardScroll < count - kGridCells) {
-                        shipyardScroll += kGridCols;
-                    }
-                }
-                selShipyardItem = dockedPortShipTypes[shipyardScroll + selShipListItem];
-                while (selShipyardItem == -1 && selShipListItem > 0) {
-                    selShipListItem--;
-                    selShipyardItem = dockedPortShipTypes[shipyardScroll + selShipListItem];
-                }
-            } else {
-                if (c == kGridRightKey || c == kGridDownKey ||
-                    c == kGridPageDownKey)
-                    selShipListItem = 0;
-                else
-                    selShipListItem = kGridCells - 1;
-                selShipyardItem = dockedPortShipTypes[shipyardScroll + selShipListItem];
-                while (selShipyardItem == -1 && selShipListItem > 0) {
-                    selShipListItem--;
-                    selShipyardItem = dockedPortShipTypes[shipyardScroll + selShipListItem];
-                }
-            }
+            selShipyardItem = ShipyardGrid().Move(c);
             if (selShipyardItem != old) {
                 if (selShipyardItem != -1) {
                     if (shipBuyMode != 0)
@@ -432,49 +361,38 @@ Boolean ShipyardDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *i
     }
     if (ev.what == DialogInput::Click) {
         where = ev.where;
-        box = ItemBox(shipyardDialog, ShipyardItem::kGrid);
-        if (PtInRectPoint(where, &box)) {
-            count = (where.h - box.left) / kGridCellWidth;
-            row = (where.v - box.top) / kGridCellHeight;
-            if (count >= 0 && count <= kGridCols - 1 && row >= 0 &&
-                row <= kGridCells / kGridCols - 1) {
-                oldPos = selShipListItem;
-                selShipListItem = row * kGridCols + count;
-                if (dockedPortShipTypes[selShipListItem + shipyardScroll] == -1) {
-                    selShipyardItem = selShipListItem = -1;
+        at = GridCellAt(where, ItemBox(shipyardDialog, ShipyardItem::kGrid));
+        if (at != -1) {
+            oldPos = selShipListItem;
+            selShipyardItem = ShipyardGrid().Pick(at);
+            if (selShipListItem != oldPos) {
+                RedrawDialog(shipyardDialog);
+                if (selShipListItem != -1) {
+                    if (shipBuyMode != 0)
+                        LoadDescription(dialogDescTextPtr,
+                                        (selShipyardItem + kHireDescBase));
+                    else
+                        LoadDescription(dialogDescTextPtr,
+                                        (selShipyardItem + kShipDescBase));
                 } else {
-                    selShipyardItem =
-                        dockedPortShipTypes[selShipListItem + shipyardScroll];
+                    strncpy(dialogDescTextPtr, "", 3);
                 }
-                if (selShipListItem != oldPos) {
-                    RedrawDialog(shipyardDialog);
-                    if (selShipListItem != -1) {
-                        if (shipBuyMode != 0)
-                            LoadDescription(dialogDescTextPtr,
-                                            (selShipyardItem + kHireDescBase));
-                        else
-                            LoadDescription(dialogDescTextPtr,
-                                            (selShipyardItem + kShipDescBase));
-                    } else {
-                        strncpy(dialogDescTextPtr, "", 3);
-                    }
-                    CalcShipCanBuy();
-                    EndLoopingMovie();
-                    if (selShipyardItem != -1 &&
-                        !shipMovieFilenames[selShipyardItem].empty()) {
-                        movieBox = ItemBox(shipyardDialog, ShipyardItem::kPicture);
-                        StartLoopingMovie(shipMovieFilenames[selShipyardItem], shipyardDialog, movieBox);
-                    }
+                CalcShipCanBuy();
+                EndLoopingMovie();
+                if (selShipyardItem != -1 &&
+                    !shipMovieFilenames[selShipyardItem].empty()) {
+                    movieBox = ItemBox(shipyardDialog, ShipyardItem::kPicture);
+                    StartLoopingMovie(shipMovieFilenames[selShipyardItem], shipyardDialog, movieBox);
                 }
-                if (selShipListItem == lastClickItem && selShipListItem != -1 &&
-                    ev.when - lastClickTime <= 15) {
-                    ShipyardDialogUpdate();
-                    DoShipyardDescription();
-                    RedrawDialog(shipyardDialog);
-                }
-                lastClickItem = selShipListItem;
-                lastClickTime = ev.when;
             }
+            if (selShipListItem == lastClickItem && selShipListItem != -1 &&
+                ev.when - lastClickTime <= 15) {
+                ShipyardDialogUpdate();
+                DoShipyardDescription();
+                RedrawDialog(shipyardDialog);
+            }
+            lastClickItem = selShipListItem;
+            lastClickTime = ev.when;
         }
         ShipyardDialogUpdate();
         return ButtonItemHit(ShipyardButtons().Track(where), kShipyardSlotItems, itemHit);
@@ -482,21 +400,8 @@ Boolean ShipyardDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *i
     if (ev.what == DialogInput::Idle) {
         /* the wheel: one notch presses ShipyardItem::kScrollUp or kScrollDown while that button is lit */
         wheel = MouseTakeWheel();
-        if (wheel > 0 && shipyardScroll >= kGridCols) {
-            *itemHit = ShipyardItem::kScrollUp;
+        if (ShipyardGrid().WheelHit(wheel, ShipyardItem::kScrollUp, ShipyardItem::kScrollDown, itemHit))
             return 1;
-        }
-        if (wheel < 0) {
-            count = 0;
-            for (i = 0; i < kMaxShipTypes; i++) {
-                if (dockedPortShipTypes[i] != -1)
-                    count++;
-            }
-            if (shipyardScroll < count - kGridCells) {
-                *itemHit = ShipyardItem::kScrollDown;
-                return 1;
-            }
-        }
     }
     if (shipBuyMode == 0)
         return OfferDue(ShipyardItem::kOffer, itemHit);

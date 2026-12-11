@@ -54,7 +54,7 @@ Boolean RetrieveMenuIcon(short picID, const UI::Surface &dest, Rect *destRect)
 
 // FUNCTION: EVNOVA 0x00499150
 // MAC: _SetupListRects i386 0x00051a2c ppc 0x0005a340
-void SetupListRects(Point *where)
+void SetupListRects(const Rect &grid)
 {
     int i;
     Rect *cell;
@@ -62,8 +62,8 @@ void SetupListRects(Point *where)
 
     for (i = 0; i < kGridCells; i++) {
         cell = &listScreenRect[i];
-        cell->left = i % kGridCols * kGridCellWidth + where->h;
-        cell->top = i / kGridCols * kGridCellHeight + where->v;
+        cell->left = i % kGridCols * kGridCellWidth + grid.left;
+        cell->top = i / kGridCols * kGridCellHeight + grid.top;
         cell->right = cell->left + kGridCellWidth + 1;
         cell->bottom = cell->top + kGridCellHeight + 1;
         icon = &listPicScreenRect[i];
@@ -72,6 +72,115 @@ void SetupListRects(Point *where)
         icon->right = icon->left + kGridThumbSize;
         icon->top = icon->bottom - kGridThumbSize;
     }
+}
+
+short ShopGrid::Count(short limit) const
+{
+    short count = 0;
+
+    for (short i = 0; i < limit; i++)
+        if (list[i] != -1)
+            count++;
+    return count;
+}
+
+short ShopGrid::Move(Key k)
+{
+    if (cell != -1) {
+        short count = Count(keyCountLimit);
+
+        if (k == kGridRightKey) {
+            if (cell < kGridCells - 1) {
+                if (list[scroll + cell + 1] != -1)
+                    cell++;
+            } else if (scroll < count - kGridCells) {
+                scroll += kGridCols;
+                cell -= kGridCols - 1;
+            }
+        } else if (k == kGridLeftKey) {
+            if (cell > 0) {
+                cell--;
+            } else if (scroll > 0) {
+                scroll -= kGridCols;
+                cell += kGridCols - 1;
+            }
+        } else if (k == kGridUpKey || k == kGridPageUpKey) {
+            if (cell >= kGridCols)
+                cell -= kGridCols;
+            else if (scroll > 0)
+                scroll -= kGridCols;
+        } else if (k == kGridDownKey || k == kGridPageDownKey) {
+            if (cell < kGridCells - kGridCols) {
+                if (list[scroll + cell + kGridCols] != -1)
+                    cell += kGridCols;
+            } else if (scroll < count - kGridCells) {
+                scroll += kGridCols;
+            }
+        }
+    } else if (k == kGridRightKey || k == kGridDownKey || k == kGridPageDownKey) {
+        cell = 0;
+    } else {
+        cell = kGridCells - 1;
+    }
+    short item = list[scroll + cell];
+    while (item == -1 && cell > 0) {
+        cell--;
+        item = list[scroll + cell];
+    }
+    return item;
+}
+
+short ShopGrid::Pick(short at)
+{
+    short item = list[scroll + at];
+
+    cell = item == -1 ? -1 : at;
+    return item;
+}
+
+/* a wheel notch presses upItem or downItem while that button is lit */
+bool ShopGrid::WheelHit(int wheel, short upItem, short downItem, short *itemHit) const
+{
+    if (wheel > 0 && CanScrollUp()) {
+        *itemHit = upItem;
+        return true;
+    }
+    if (wheel < 0 && CanScrollDown()) {
+        *itemHit = downItem;
+        return true;
+    }
+    return false;
+}
+
+bool IsGridKey(Key k)
+{
+    return k == kGridLeftKey || k == kGridRightKey || k == kGridUpKey || k == kGridDownKey || k == kGridPageUpKey ||
+           k == kGridPageDownKey;
+}
+
+short GridCellAt(Point where, const Rect &grid)
+{
+    Rect box = grid;
+
+    if (!PtInRectPoint(where, &box))
+        return -1;
+    short col = (where.h - box.left) / kGridCellWidth;
+    short row = (where.v - box.top) / kGridCellHeight;
+    if (col < 0 || col > kGridCols - 1 || row < 0 || row > kGridCells / kGridCols - 1)
+        return -1;
+    return row * kGridCols + col;
+}
+
+ShopGrid OutfitGrid(void)
+{
+    return { dockedPortItems, kMaxOutfits, kMaxOutfits, outfitScroll, selOutfitListItem };
+}
+
+ShopGrid ShipyardGrid(void)
+{
+    /* BUG: the keys count only 512 entries, not kMaxShipTypes: with over 512 ships for sale they stop scrolling
+       early */
+    return { dockedPortShipTypes, kMaxShipTypes, 512, shipyardScroll, selShipListItem };
 }
 
 // FUNCTION: EVNOVA 0x0049ed00

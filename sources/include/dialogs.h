@@ -27,6 +27,28 @@ constexpr Key kGridDownKey = Key::Down;
 constexpr Key kGridPageUpKey = Key::PageUp;
 constexpr Key kGridPageDownKey = Key::PageDown;
 
+/* A shop's icon grid: the list for sale (packed, -1 after the last), the entry in the top-left cell and the
+   selected cell */
+struct ShopGrid {
+    const short *list;
+    short size;             /* entries in list */
+    short keyCountLimit;    /* the entries Move counts */
+    short &scroll;          /* a multiple of kGridCols */
+    short &cell;            /* -1 = none */
+
+    short Count(short limit) const;                 /* entries listed among the first limit */
+    short Count() const { return Count(size); }
+    bool CanScrollUp() const { return scroll >= kGridCols; }
+    bool CanScrollDown() const { return scroll < Count() - kGridCells; }
+    short Move(Key k);                              /* moves the cell for a grid key; the item now in it */
+    short Pick(short at);                           /* selects cell at, or none when it is empty; its item */
+    bool WheelHit(int wheel, short upItem, short downItem, short *itemHit) const;
+};
+bool IsGridKey(Key k);
+short GridCellAt(Point where, const Rect &grid);   /* the cell under where, -1 when none */
+ShopGrid OutfitGrid(void);
+ShopGrid ShipyardGrid(void);
+
 void CommDialogUpdate(void);
 extern void MissionListDefinition(short lMessage, Boolean lSelect, Rect *lRect, Point *lCell,
                          int32_t lDataOffset, int32_t lDataLen, ScrollRec **lHandle);

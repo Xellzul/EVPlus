@@ -6,9 +6,6 @@
 #include "shopitems.h"
 #include "mapitems.h"
 
-#define kGridPageCells 20    /* the scroll-down guard's slack */
-#define kGridScrollStep 4    /* ...and the scroll-up guard's */
-
 /* button slots */
 enum { kMapDoneButton, kMapZoomOutButton, kMapZoomInButton, kMapClearRouteButton,
        kMapInfluenceButton, kMapSearchButton };
@@ -18,17 +15,6 @@ enum { kOutfitDoneButton, kOutfitBuyButton, kOutfitSellButton, kOutfitUpButton,
        kOutfitDownButton };
 
 namespace {
-
-/* entries of a grid list (-1 = empty) */
-short CountListed(const short *list, short size)
-{
-    short count = 0;
-
-    for (short i = 0; i < size; i++)
-        if (list[i] != -1)
-            count++;
-    return count;
-}
 
 /* Buy is hit-tested before Done */
 constexpr short kShipyardHitOrder[5] = { kShipyardBuyButton, kShipyardDoneButton, kShipyardInfoButton,
@@ -57,8 +43,8 @@ ShipyardButtons::ShipyardButtons() : ButtonBar(shipyardDialog, 5, HitRule::LastW
 
 void ShipyardButtons::Update(short)
 {
-    bool enabled[5] = { true, canBuy != 0, selShipyardItem != -1, shipyardScroll >= kGridScrollStep,
-                        shipyardScroll < CountListed(dockedPortShipTypes, kMaxShipTypes) - kGridPageCells };
+    bool enabled[5] = { true, canBuy != 0, selShipyardItem != -1, ShipyardGrid().CanScrollUp(),
+                        ShipyardGrid().CanScrollDown() };
 
     Set(kShipyardDoneButton, ShipyardItem::kDone, buttonLabel[kDoneButtonLabel], Lit(enabled[0]));
     Set(kShipyardBuyButton, ShipyardItem::kBuy,
@@ -74,8 +60,7 @@ OutfitButtons::OutfitButtons() : ButtonBar(outfitDialog, 5, HitRule::LastWins) {
 
 void OutfitButtons::Update(short)
 {
-    bool enabled[5] = { true, canBuy != 0, canSell != 0, outfitScroll >= kGridScrollStep,
-                        outfitScroll < CountListed(dockedPortItems, kMaxOutfits) - kGridPageCells };
+    bool enabled[5] = { true, canBuy != 0, canSell != 0, OutfitGrid().CanScrollUp(), OutfitGrid().CanScrollDown() };
 
     Set(kOutfitDoneButton, OutfitItem::kDone, buttonLabel[kDoneButtonLabel], Lit(enabled[0]));
     Set(kOutfitBuyButton, OutfitItem::kBuy, buttonLabel[kBuyButtonLabel],

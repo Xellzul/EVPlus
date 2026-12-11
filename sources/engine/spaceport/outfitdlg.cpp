@@ -596,6 +596,18 @@ void OutfitDetails::Effect(short outfit, short slot)
     }
 }
 
+/* the outfit can be sold back: owned and not marked unsellable */
+bool OutfitSellable(short outfit)
+{
+    return outfit != -1 && shipSystems[outfit] > 0 && (outfitSystem[outfit].flags & kOutfCantSell) == 0;
+}
+
+void UpdateOutfitCanBuySell(void)
+{
+    canBuy = CanBuyOutfitItem(selOutfitItem);
+    canSell = OutfitSellable(selOutfitItem);
+}
+
 // FUNCTION: EVNOVA 0x0048ea70
 // MAC: _DoOutfitDialog i386 0x0005bacf ppc 0x00063b20
 /* The outfitter: buying and selling outfits; outfits owned on entry sell back at half price. */
@@ -614,7 +626,6 @@ private:
 
 void OutfitDialog::Run()
 {
-    short count;
     Rect box;
     short i;
     short j;
@@ -644,14 +655,7 @@ void OutfitDialog::Run()
         }
     } else
         portBuysNoOutfits = 0;
-    count = 0;
-    for (i = 0; i < kMaxOutfits; i++) {
-        if (dockedPortItems[i] != -1) {
-            count++;
-            break;
-        }
-    }
-    if (count == 0) {
+    if (OutfitGrid().Count() == 0) {
 
         SetShowText(IndString(kGameStrList, 0xce));
         ShowTextDialog(0, 0);
@@ -669,7 +673,7 @@ void OutfitDialog::Run()
     Picture preview(previewPic);
     backdrop.Load(kOutfitPictID);
     box = ItemBox(outfitDialog, OutfitItem::kGrid);
-    SetupListRects((Point *)&box);
+    SetupListRects(box);
     strncpy(dialogDescTextPtr, "", 3);
     FlushEvents(everyEvent - diskMask, 0);
     OutfitDialogUpdate();
@@ -741,10 +745,7 @@ void OutfitDialog::Hit(short item)
     if (item == OutfitItem::kOffer)
         OfferFromDialog(kOutfitVenue, outfitDialog);
     if (item == OutfitItem::kBuy) {
-        if (selOutfitItem != -1)
-            canBuy = CanBuyOutfitItem(selOutfitItem);
-        else
-            canBuy = 0;
+        canBuy = CanBuyOutfitItem(selOutfitItem);
         if (canBuy && selOutfitItem != -1) {
             count = 1;
             if ((filterKey & optionKey) != 0) {
@@ -802,10 +803,7 @@ void OutfitDialog::Hit(short item)
                     }
                     EvalMissionBitSetString(outfitSystem[selOutfitItem].onPurchase);
                 }
-                if (selOutfitItem != -1)
-                    canBuy = CanBuyOutfitItem(selOutfitItem);
-                else
-                    canBuy = 0;
+                canBuy = CanBuyOutfitItem(selOutfitItem);
             }
             SystemInfoToShipStats();
             if (SetupPortAvailableItems(dockedPort)) {
@@ -815,25 +813,12 @@ void OutfitDialog::Hit(short item)
                 canBuy = canSell = 0;
                 strncpy(dialogDescTextPtr, "", 3);
                 RedrawDialog(outfitDialog);
-                m = 0;
-                for (i = 0; i < kMaxOutfits; i++) {
-                    if (dockedPortItems[i] != -1) {
-                        m++;
-                        break;
-                    }
-                }
-                if (m == 0)
+                if (OutfitGrid().Count() == 0)
                     done = 1;
             }
             RedrawDialog(outfitDialog);
             didOutfit = 1;
-            if (shipSystems[selOutfitItem] > 0) {
-                if ((outfitSystem[selOutfitItem].flags & kOutfCantSell) != 0)
-                    canSell = 0;
-                else
-                    canSell = 1;
-            } else
-                canSell = 0;
+            canSell = OutfitSellable(selOutfitItem);
             statusRedraw[kRedrawCargo] = 1;
             DrawStatus();
             OutfitButtons().DrawOnDialog(-1);
@@ -1037,25 +1022,16 @@ void OutfitDialog::Hit(short item)
                     }
                 }
             }
-            if (selOutfitItem != -1 && shipSystems[selOutfitItem] > 0) {
-                if ((outfitSystem[selOutfitItem].flags & kOutfCantSell) != 0)
-                    canSell = 0;
-                else
-                    canSell = 1;
-            } else
-                canSell = 0;
+            canSell = OutfitSellable(selOutfitItem);
         }
-        if (selOutfitItem != -1)
-            canBuy = CanBuyOutfitItem(selOutfitItem);
-        else
-            canBuy = 0;
+        canBuy = CanBuyOutfitItem(selOutfitItem);
         RedrawDialog(outfitDialog);
         didOutfit = 1;
         statusRedraw[kRedrawCargo] = 1;
         DrawStatus();
         OutfitButtons().DrawOnDialog(-1);
     }
-    if (item == OutfitItem::kScrollUp && outfitScroll >= kGridCols) {
+    if (item == OutfitItem::kScrollUp && OutfitGrid().CanScrollUp()) {
         outfitScroll -= kGridCols;
         if (selOutfitListItem >= 0 && selOutfitListItem < kGridCells - kGridCols) {
             selOutfitListItem += kGridCols;
@@ -1068,25 +1044,18 @@ void OutfitDialog::Hit(short item)
         }
         RedrawDialog(outfitDialog);
     }
-    if (item == OutfitItem::kScrollDown) {
-        m = 0;
-        for (i = 0; i < kMaxOutfits; i++) {
-            if (dockedPortItems[i] != -1)
-                m++;
+    if (item == OutfitItem::kScrollDown && OutfitGrid().CanScrollDown()) {
+        outfitScroll += kGridCols;
+        if (selOutfitListItem >= kGridCols) {
+            selOutfitListItem -= kGridCols;
+            selOutfitItem =
+                dockedPortItems[outfitScroll + selOutfitListItem];
+            LoadDescription(dialogDescTextPtr, selOutfitItem + kOutfitDescBase);
+        } else {
+            selOutfitItem = selOutfitListItem = -1;
+            strncpy(dialogDescTextPtr, "", 3);
         }
-        if (outfitScroll < m - kGridCells) {
-            outfitScroll += kGridCols;
-            if (selOutfitListItem >= kGridCols) {
-                selOutfitListItem -= kGridCols;
-                selOutfitItem =
-                    dockedPortItems[outfitScroll + selOutfitListItem];
-                LoadDescription(dialogDescTextPtr, selOutfitItem + kOutfitDescBase);
-            } else {
-                selOutfitItem = selOutfitListItem = -1;
-                strncpy(dialogDescTextPtr, "", 3);
-            }
-            RedrawDialog(outfitDialog);
-        }
+        RedrawDialog(outfitDialog);
     }
 }
 
@@ -1101,32 +1070,16 @@ Boolean OutfitDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *ite
     Rect box;
     Point where;
     Key c;
-    short i;
-    short count;
+    short at;
     short old;
     short oldPos;
-    short row;
-    int index;
     int wheel;
     int oldScroll;
 
     if (LeaveRequested(OutfitItem::kDone, itemHit))
         return 1;
     *itemHit = -1;
-    if (selOutfitItem != -1) {
-        canBuy = CanBuyOutfitItem(selOutfitItem);
-        if (shipSystems[selOutfitItem] > 0) {
-            if ((outfitSystem[selOutfitItem].flags & kOutfCantSell) != 0)
-                canSell = 0;
-            else
-                canSell = 1;
-        } else {
-            canSell = 0;
-        }
-    } else {
-        canSell = 0;
-        canBuy = 0;
-    }
+    UpdateOutfitCanBuySell();
     if (ev.what == DialogInput::Key) {
         if (QuickKeyHit(&ev.press, OutfitItem::kMap, -1, OutfitItem::kMissions, itemHit))
             return 1;
@@ -1137,80 +1090,15 @@ Boolean OutfitDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *ite
         if (KeyItemHit(ev.press, kOutfitKeys, itemHit))
             return 1;
         c = ev.press.kind == PressKind::Key ? ev.press.key : Key::None;
-        if (c == kGridLeftKey || c == kGridRightKey || c == kGridUpKey ||
-            c == kGridDownKey || c == kGridPageUpKey || c == kGridPageDownKey) {
+        if (IsGridKey(c)) {
             old = selOutfitItem;
-            if (selOutfitListItem != -1) {
-                count = 0;
-                for (i = 0; i < kMaxOutfits; i++) {
-                    if (dockedPortItems[i] != -1)
-                        count++;
-                }
-                if (c == kGridRightKey) {
-                    if (selOutfitListItem < kGridCells - 1) {
-                        if (dockedPortItems[outfitScroll + selOutfitListItem
-                                            + 1] != -1)
-                            selOutfitListItem++;
-                    } else if (outfitScroll < count - kGridCells) {
-                        outfitScroll += kGridCols;
-                        selOutfitListItem -= kGridCols - 1;
-                    }
-                } else if (c == kGridLeftKey) {
-                    if (selOutfitListItem > 0) {
-                        selOutfitListItem--;
-                    } else if (outfitScroll > 0) {
-                        outfitScroll -= kGridCols;
-                        selOutfitListItem += kGridCols - 1;
-                    }
-                } else if (c == kGridUpKey || c == kGridPageUpKey) {
-                    if (selOutfitListItem >= kGridCols)
-                        selOutfitListItem -= kGridCols;
-                    else if (outfitScroll > 0)
-                        outfitScroll -= kGridCols;
-                } else if (c == kGridDownKey || c == kGridPageDownKey) {
-                    if (selOutfitListItem < kGridCells - kGridCols) {
-                        if (dockedPortItems[outfitScroll + selOutfitListItem
-                                            + kGridCols] != -1)
-                            selOutfitListItem += kGridCols;
-                    } else if (outfitScroll < count - kGridCells) {
-                        outfitScroll += kGridCols;
-                    }
-                }
-                selOutfitItem = dockedPortItems[outfitScroll + selOutfitListItem];
-                while (selOutfitItem == -1 && selOutfitListItem > 0) {
-                    selOutfitListItem--;
-                    selOutfitItem = dockedPortItems[outfitScroll + selOutfitListItem];
-                }
-            } else {
-                if (c == kGridRightKey || c == kGridDownKey ||
-                    c == kGridPageDownKey)
-                    selOutfitListItem = 0;
-                else
-                    selOutfitListItem = kGridCells - 1;
-                index = selOutfitListItem;
-                index += outfitScroll;
-                selOutfitItem = dockedPortItems[index];
-                while (selOutfitItem == -1 && selOutfitListItem > 0) {
-                    index--;
-                    selOutfitListItem--;
-                    selOutfitItem = dockedPortItems[index];
-                }
-            }
+            selOutfitItem = OutfitGrid().Move(c);
             if (selOutfitItem != old) {
                 if (selOutfitListItem != -1) {
                     LoadDescription(dialogDescTextPtr,
                                     selOutfitItem + kOutfitDescBase);
                     RedrawDialog(outfitDialog);
-                    canBuy = CanBuyOutfitItem(selOutfitItem);
-                    if (shipSystems[selOutfitItem] > 0) {
-                        if ((outfitSystem[selOutfitItem].flags
-                             & kOutfCantSell) != 0)
-                            canSell = 0;
-                        else
-                            canSell = 1;
-                    } else {
-                        canSell = 0;
-                    }
+                    UpdateOutfitCanBuySell();
                 } else {
                     canBuy = canSell = 0;
                 }
@@ -1220,45 +1108,22 @@ Boolean OutfitDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *ite
     if (ev.what == DialogInput::Click) {
         RedrawDialog(outfitDialog);
         where = ev.where;
-        box = ItemBox(outfitDialog, OutfitItem::kGrid);
-        if (PtInRectPoint(where, &box)) {
-            count = (where.h - box.left) / kGridCellWidth;
-            row = (where.v - box.top) / kGridCellHeight;
-            if (count >= 0 && count <= kGridCols - 1 && row >= 0 &&
-                row <= kGridCells / kGridCols - 1) {
-                oldPos = selOutfitListItem;
-                selOutfitListItem = row * kGridCols + count;
-                if (dockedPortItems[selOutfitListItem + outfitScroll] == -1) {
-                    selOutfitListItem = selOutfitItem = -1;
-                } else {
-                    selOutfitItem =
-                        dockedPortItems[selOutfitListItem + outfitScroll];
-                }
-                if (selOutfitListItem != oldPos) {
-                    RedrawDialog(outfitDialog);
-                    if (selOutfitItem != -1) {
-                        canBuy = CanBuyOutfitItem(selOutfitItem);
-                        if (shipSystems[selOutfitItem] > 0) {
-                            if ((outfitSystem[selOutfitItem].flags
-                                 & kOutfCantSell) != 0)
-                                canSell = 0;
-                            else
-                                canSell = 1;
-                        } else {
-                            canSell = 0;
-                        }
-                        LoadDescription(dialogDescTextPtr,
-                                        selOutfitItem + kOutfitDescBase);
-                    } else {
-                        canBuy = canSell = 0;
-                        strncpy(dialogDescTextPtr, "", 3);
-                    }
-                }
-                lastClickItem = selOutfitListItem;
-                lastClickTime = ev.when;
-                *itemHit = -1;
-                return 1;
+        at = GridCellAt(where, ItemBox(outfitDialog, OutfitItem::kGrid));
+        if (at != -1) {
+            oldPos = selOutfitListItem;
+            selOutfitItem = OutfitGrid().Pick(at);
+            if (selOutfitListItem != oldPos) {
+                RedrawDialog(outfitDialog);
+                UpdateOutfitCanBuySell();
+                if (selOutfitItem != -1)
+                    LoadDescription(dialogDescTextPtr, selOutfitItem + kOutfitDescBase);
+                else
+                    strncpy(dialogDescTextPtr, "", 3);
             }
+            lastClickItem = selOutfitListItem;
+            lastClickTime = ev.when;
+            *itemHit = -1;
+            return 1;
         }
         OutfitDialogUpdate();
         return ButtonItemHit(OutfitButtons().Track(where), kOutfitSlotItems, itemHit);
@@ -1281,21 +1146,8 @@ Boolean OutfitDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *ite
                 wheel = 0;
             }
         }
-        if (wheel > 0 && outfitScroll >= kGridCols) {
-            *itemHit = OutfitItem::kScrollUp;
+        if (OutfitGrid().WheelHit(wheel, OutfitItem::kScrollUp, OutfitItem::kScrollDown, itemHit))
             return 1;
-        }
-        if (wheel < 0) {
-            count = 0;
-            for (i = 0; i < kMaxOutfits; i++) {
-                if (dockedPortItems[i] != -1)
-                    count++;
-            }
-            if (outfitScroll < count - kGridCells) {
-                *itemHit = OutfitItem::kScrollDown;
-                return 1;
-            }
-        }
     }
     return OfferDue(OutfitItem::kOffer, itemHit);
 }

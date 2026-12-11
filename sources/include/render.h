@@ -52,7 +52,7 @@ extern void DrawStatusWeap(void);
 extern void EndLoopingMovie(void);
 extern SWFrameRec *CommOverlay(void);
 extern void ResetCommRect(void);
-extern void SetupListRects(Point *where);
+extern void SetupListRects(const Rect &grid);
 extern void InitOffscreen(void);
 extern void HideAmbrosiaLogo(void);
 extern void PostAnimateHandler(void);
