@@ -74,11 +74,11 @@ void SetupListRects(const Rect &grid)
     }
 }
 
-short ShopGrid::Count(short limit) const
+short ShopGrid::Count() const
 {
     short count = 0;
 
-    for (short i = 0; i < limit; i++)
+    for (short i = 0; i < size; i++)
         if (list[i] != -1)
             count++;
     return count;
@@ -87,7 +87,7 @@ short ShopGrid::Count(short limit) const
 short ShopGrid::Move(Key k)
 {
     if (cell != -1) {
-        short count = Count(keyCountLimit);
+        short count = Count();
 
         if (k == kGridRightKey) {
             if (cell < kGridCells - 1) {
@@ -173,14 +173,12 @@ short GridCellAt(Point where, const Rect &grid)
 
 ShopGrid OutfitGrid(void)
 {
-    return { dockedPortItems, kMaxOutfits, kMaxOutfits, outfitScroll, selOutfitListItem };
+    return { dockedPortItems, kMaxOutfits, outfitScroll, selOutfitListItem };
 }
 
 ShopGrid ShipyardGrid(void)
 {
-    /* BUG: the keys count only 512 entries, not kMaxShipTypes: with over 512 ships for sale they stop scrolling
-       early */
-    return { dockedPortShipTypes, kMaxShipTypes, 512, shipyardScroll, selShipListItem };
+    return { dockedPortShipTypes, kMaxShipTypes, shipyardScroll, selShipListItem };
 }
 
 // FUNCTION: EVNOVA 0x0049ed00

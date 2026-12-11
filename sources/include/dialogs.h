@@ -32,12 +32,10 @@ constexpr Key kGridPageDownKey = Key::PageDown;
 struct ShopGrid {
     const short *list;
     short size;             /* entries in list */
-    short keyCountLimit;    /* the entries Move counts */
     short &scroll;          /* a multiple of kGridCols */
     short &cell;            /* -1 = none */
 
-    short Count(short limit) const;                 /* entries listed among the first limit */
-    short Count() const { return Count(size); }
+    short Count() const;                            /* entries listed */
     bool CanScrollUp() const { return scroll >= kGridCols; }
     bool CanScrollDown() const { return scroll < Count() - kGridCells; }
     short Move(Key k);                              /* moves the cell for a grid key; the item now in it */

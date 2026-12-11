@@ -398,7 +398,6 @@ Boolean ShipyardDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *i
         return ButtonItemHit(ShipyardButtons().Track(where), kShipyardSlotItems, itemHit);
     }
     if (ev.what == DialogInput::Idle) {
-        /* the wheel: one notch presses ShipyardItem::kScrollUp or kScrollDown while that button is lit */
         wheel = MouseTakeWheel();
         if (ShipyardGrid().WheelHit(wheel, ShipyardItem::kScrollUp, ShipyardItem::kScrollDown, itemHit))
             return 1;
