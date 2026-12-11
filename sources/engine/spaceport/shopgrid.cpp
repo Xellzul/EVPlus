@@ -138,6 +138,19 @@ short ShopGrid::Pick(short at)
     return item;
 }
 
+short ShopGrid::ScrollRow(short rows)
+{
+    short moved = cell - rows * kGridCols;
+
+    scroll += rows * kGridCols;
+    if (cell >= 0 && moved >= 0 && moved < kGridCells) {
+        cell = moved;
+        return list[scroll + cell];
+    }
+    cell = -1;
+    return -1;
+}
+
 /* a wheel notch presses upItem or downItem while that button is lit */
 bool ShopGrid::WheelHit(int wheel, short upItem, short downItem, short *itemHit) const
 {

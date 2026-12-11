@@ -277,18 +277,13 @@ void ShipyardDialog::Hit(short item)
         DoShipyardDescription();
         RedrawDialog(shipyardDialog);
     }
-    if (item == ShipyardItem::kScrollUp && ShipyardGrid().CanScrollUp()) {
-        shipyardScroll -= kGridCols;
-        selShipyardItem = selShipListItem = -1;
-        strncpy(dialogDescTextPtr, "", 3);
-        EndLoopingMovie();
-        RedrawDialog(shipyardDialog);
-    }
-    if (item == ShipyardItem::kScrollDown && ShipyardGrid().CanScrollDown()) {
-        shipyardScroll += kGridCols;
-        selShipyardItem = selShipListItem = -1;
-        strncpy(dialogDescTextPtr, "", 3);
-        EndLoopingMovie();
+    if ((item == ShipyardItem::kScrollUp && ShipyardGrid().CanScrollUp()) ||
+        (item == ShipyardItem::kScrollDown && ShipyardGrid().CanScrollDown())) {
+        selShipyardItem = ShipyardGrid().ScrollRow(item == ShipyardItem::kScrollUp ? -1 : 1);
+        if (selShipListItem == -1) {
+            strncpy(dialogDescTextPtr, "", 3);
+            EndLoopingMovie();
+        }
         RedrawDialog(shipyardDialog);
     }
     if (item == ShipyardItem::kDone)

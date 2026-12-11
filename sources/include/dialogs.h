@@ -40,6 +40,8 @@ struct ShopGrid {
     bool CanScrollDown() const { return scroll < Count() - kGridCells; }
     short Move(Key k);                              /* moves the cell for a grid key; the item now in it */
     short Pick(short at);                           /* selects cell at, or none when it is empty; its item */
+    short ScrollRow(short rows);                    /* scrolls rows (-1 or 1); the cell follows its item while on
+                                                       the page, else none; the item now in it */
     bool WheelHit(int wheel, short upItem, short downItem, short *itemHit) const;
 };
 bool IsGridKey(Key k);

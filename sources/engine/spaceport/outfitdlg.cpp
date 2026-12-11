@@ -1031,30 +1031,13 @@ void OutfitDialog::Hit(short item)
         DrawStatus();
         OutfitButtons().DrawOnDialog(-1);
     }
-    if (item == OutfitItem::kScrollUp && OutfitGrid().CanScrollUp()) {
-        outfitScroll -= kGridCols;
-        if (selOutfitListItem >= 0 && selOutfitListItem < kGridCells - kGridCols) {
-            selOutfitListItem += kGridCols;
-            selOutfitItem =
-                dockedPortItems[outfitScroll + selOutfitListItem];
+    if ((item == OutfitItem::kScrollUp && OutfitGrid().CanScrollUp()) ||
+        (item == OutfitItem::kScrollDown && OutfitGrid().CanScrollDown())) {
+        selOutfitItem = OutfitGrid().ScrollRow(item == OutfitItem::kScrollUp ? -1 : 1);
+        if (selOutfitListItem != -1)
             LoadDescription(dialogDescTextPtr, selOutfitItem + kOutfitDescBase);
-        } else {
-            selOutfitItem = selOutfitListItem = -1;
+        else
             strncpy(dialogDescTextPtr, "", 3);
-        }
-        RedrawDialog(outfitDialog);
-    }
-    if (item == OutfitItem::kScrollDown && OutfitGrid().CanScrollDown()) {
-        outfitScroll += kGridCols;
-        if (selOutfitListItem >= kGridCols) {
-            selOutfitListItem -= kGridCols;
-            selOutfitItem =
-                dockedPortItems[outfitScroll + selOutfitListItem];
-            LoadDescription(dialogDescTextPtr, selOutfitItem + kOutfitDescBase);
-        } else {
-            selOutfitItem = selOutfitListItem = -1;
-            strncpy(dialogDescTextPtr, "", 3);
-        }
         RedrawDialog(outfitDialog);
     }
 }
