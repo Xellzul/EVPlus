@@ -22,6 +22,16 @@
 #include "painter.h"
 #include "gamerules.h"
 
+static short DoShipCommPayment(void);
+static void CommDialogUpdate(void);
+static void PlanetCommDialogUpdate(void);
+static short DoHaggleDialog(Boolean raise, short chance);
+static void HaggleDialogUpdate(void);
+static void SetPlunderValues(void);
+static void PlunderDialogUpdate(void);
+static void DoEscortDialog(ShipObj *ship);
+static void EscortDialogUpdate(void);
+
 DialogPtr commDialog;
 DialogPtr haggleDialog;
 DialogPtr plunderDialog;
@@ -492,7 +502,7 @@ void DoCommDialog(short shipIndex)
  */
 // FUNCTION: EVNOVA 0x0047f9c0
 // MAC: _DoShipCommPayment i386 0x000920f3 ppc 0x0009dd38
-short DoShipCommPayment(void)
+static short DoShipCommPayment(void)
 {
     short answer;
 
@@ -513,7 +523,7 @@ short DoShipCommPayment(void)
 
 // FUNCTION: EVNOVA 0x0047fb70
 // MAC: _CommDialogUpdate i386 0x000903f5 ppc 0x0009c014
-void CommDialogUpdate(void)
+static void CommDialogUpdate(void)
 {
     Rect box;
     Rect textBox;
@@ -894,7 +904,7 @@ void DoPlanetCommDialog(short stellar)
 
 // FUNCTION: EVNOVA 0x004812c0
 // MAC: _PlanetCommDialogUpdate i386 0x00090a98 ppc 0x0009c618
-void PlanetCommDialogUpdate(void)
+static void PlanetCommDialogUpdate(void)
 {
     Rect box;
     Rect textBox;
@@ -1283,14 +1293,14 @@ Boolean HaggleDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *ite
 
 } // namespace
 
-short DoHaggleDialog(Boolean raise, short chance)
+static short DoHaggleDialog(Boolean raise, short chance)
 {
     return HaggleDialog().Run(raise, chance);
 }
 
 // FUNCTION: EVNOVA 0x004826a0
 // MAC: _HaggleDialogUpdate i386 0x00091b65 ppc 0x0009d6ac
-void HaggleDialogUpdate(void)
+static void HaggleDialogUpdate(void)
 {
     Rect box;
     const UI::TextSpec white = { UI::Style::Small, UI::kWhite };
@@ -1739,7 +1749,7 @@ void DoPlunderDialog(void)
 
 // FUNCTION: EVNOVA 0x00484230
 // MAC: _SetPlunderValues i386 0x00092219 ppc 0x0009debc
-void SetPlunderValues(void)
+static void SetPlunderValues(void)
 {
     short creditsK;
     short ammoTypes;
@@ -1876,7 +1886,7 @@ void SetPlunderValues(void)
 
 // FUNCTION: EVNOVA 0x00484d30
 // MAC: _PlunderDialogUpdate i386 0x000928b4 ppc 0x0009e884
-void PlunderDialogUpdate(void)
+static void PlunderDialogUpdate(void)
 {
     Rect box;
     std::string text;
@@ -2094,14 +2104,14 @@ Boolean EscortDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *ite
 
 } // namespace
 
-void DoEscortDialog(ShipObj *ship)
+static void DoEscortDialog(ShipObj *ship)
 {
     EscortDialog().Run(ship);
 }
 
 // FUNCTION: EVNOVA 0x00485970
 // MAC: _EscortDialogUpdate i386 0x00094a1b ppc 0x000a06c0
-void EscortDialogUpdate(void)
+static void EscortDialogUpdate(void)
 {
     std::string subtitle;
     Rect box;

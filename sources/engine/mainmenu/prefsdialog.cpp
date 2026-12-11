@@ -13,6 +13,8 @@
 #include "painter.h"
 #include "text.h"
 
+static void PrefsDialogUpdate(void);
+
 static DialogPtr prefsDialog;
 
 namespace {
@@ -412,7 +414,7 @@ void PrefsDialog::run()
 } // namespace
 
 // FUNCTION: EVNOVA 0x004884f0
-void PrefsDialogUpdate(void)
+static void PrefsDialogUpdate(void)
 {
     const UI::TextSpec title = { UI::Style::System, UI::kBlack, true };     /* bold, as the dialog's own items */
     const UI::TextSpec notice = { UI::Style::Small, UI::kBlack, true };

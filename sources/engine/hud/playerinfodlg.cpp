@@ -15,6 +15,9 @@
 #include "painter.h"
 #include "gamerules.h"
 
+static void PlayerInfoDialogUpdate(void);
+static void SetupPlayerInfoText(void);
+
 DialogPtr infoDialog;
 static short selPlayerInfoMode;
 static PicHandle playerInfoBackgroundPic[3];
@@ -281,7 +284,7 @@ void DoPlayerInfoDialog(void)
 
 // FUNCTION: EVNOVA 0x0049a540
 // MAC: _PlayerInfoDialogUpdate i386 0x0005244f ppc 0x0005ac78
-void PlayerInfoDialogUpdate(void)
+static void PlayerInfoDialogUpdate(void)
 {
     Rect box;
     Rect box2;
@@ -626,7 +629,7 @@ static void CapitalizeAt(std::string &text, short pos)
 
 // FUNCTION: EVNOVA 0x0049c050
 // MAC: _SetupPlayerInfoText i386 0x00053cb8 ppc 0x0005c3e4
-void SetupPlayerInfoText(void)
+static void SetupPlayerInfoText(void)
 {
     Boolean rankShown[kMaxRanks];
     int32_t credits;

@@ -16,6 +16,8 @@
 #include "painter.h"
 #include "gamerules.h"
 
+static void MissionInfoDialogUpdate(void);
+
 static PicHandle missionInfoBackgroundPic;
 static short selMissionInfoListItem;
 
@@ -25,7 +27,7 @@ static short selMissionInfoListItem;
 
 // FUNCTION: EVNOVA 0x00445dc0
 // MAC: _SetupMissionInfoList i386 0x0009de7a ppc 0x000a9a9c
-void SetupMissionInfoList(void)
+static void SetupMissionInfoList(void)
 {
     MissionList list(missionInfoList);
     std::string name;
@@ -297,7 +299,7 @@ void DoMissionInfoDialog(void)
 
 // FUNCTION: EVNOVA 0x00446e00
 // MAC: _MissionInfoDialogUpdate i386 0x00098508 ppc 0x000a42a0
-void MissionInfoDialogUpdate(void)
+static void MissionInfoDialogUpdate(void)
 {
     std::string date;
     Rect box;

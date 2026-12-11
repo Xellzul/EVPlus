@@ -12,6 +12,9 @@
 #include "scrolltext.h"
 #include "painter.h"
 
+static Boolean TextDialogFilter(DialogPtr unused, const DialogEvent &ev, short *itemHit);
+static void TextDialogUpdate(void);
+
 DialogPtr textDialog;
 static PicHandle textDialogBackgroundPic[3];
 static TEHandle textDialogTextHandle;
@@ -240,7 +243,7 @@ static constexpr short kTextSlotItems[] = { TextItem::kOk, TextItem::kScrollUp, 
 
 // FUNCTION: EVNOVA 0x00499440
 // MAC: _TextDialogFilter i386 0x00051f77 ppc 0x0005a820
-Boolean TextDialogFilter(DialogPtr unused, const DialogEvent &ev, short *itemHit)
+static Boolean TextDialogFilter(DialogPtr unused, const DialogEvent &ev, short *itemHit)
 {
     Point where;
 
@@ -309,7 +312,7 @@ void DrawDialogBackground(UI::Painter &p, PicHandle pics[3], const Rect &box, bo
 
 // FUNCTION: EVNOVA 0x00499870
 // MAC: _TextDialogUpdate i386 0x00051b40 ppc 0x0005a474
-void TextDialogUpdate(void)
+static void TextDialogUpdate(void)
 {
     PicHandle loaded;
     Rect r;

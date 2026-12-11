@@ -16,6 +16,8 @@
 #include "text.h"
 #include <algorithm>
 
+static void DrawDialogs(void);
+
 /* the dialog manager's globals */
 DialogPtr gCurDialog;
 static std::vector<DialogPtr> gDialogStack;      /* open dialogs, the frontmost last */
@@ -743,7 +745,8 @@ static void DrawStack(size_t count)
         DrawDialog(gDialogStack[i]);
 }
 
-void DrawDialogs(void)
+/* every visible dialog drawn and shown, the first opened first */
+static void DrawDialogs(void)
 {
     DrawStack(gDialogStack.size());
 }

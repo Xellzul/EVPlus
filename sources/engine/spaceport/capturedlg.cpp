@@ -9,6 +9,8 @@
 #include "painter.h"
 #include "text.h"
 
+static void CapturedAssignmentDialogUpdate(void);
+
 DialogPtr captureDialog;
 static PicHandle captureBackgroundPic;
 
@@ -93,7 +95,7 @@ CaptureUse DoCapturedShipAssignmentDialog(void)
 
 // FUNCTION: EVNOVA 0x00498110
 // MAC: _CapturedAssignmentDialogUpdate i386 0x0005157d ppc 0x00059e90
-void CapturedAssignmentDialogUpdate(void)
+static void CapturedAssignmentDialogUpdate(void)
 {
     Rect box;
     UI::Painter p(UI::Surface::Load());

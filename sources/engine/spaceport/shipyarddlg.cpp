@@ -17,6 +17,9 @@
 #include "painter.h"
 #include "gamerules.h"
 
+static void DoShipyardDescription(void);
+static void ShipDescDialogUpdate(void);
+
 DialogPtr shipyardDialog;
 DialogPtr shipDescDialog;
 short selShipyardItem;
@@ -684,7 +687,7 @@ Boolean ShipDescDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *i
 
 } // namespace
 
-void DoShipyardDescription(void)
+static void DoShipyardDescription(void)
 {
     ShipDescDialog().Run();
 }
@@ -1039,7 +1042,7 @@ static void DrawStatLine(UI::Painter &p, short stat, short type, short stock, sh
 
 // FUNCTION: EVNOVA 0x00495c80
 // MAC: _ShipDescDialogUpdate i386 0x0004f915 ppc 0x00058710
-void ShipDescDialogUpdate(void)
+static void ShipDescDialogUpdate(void)
 {
     short numWeapTypes;
     short drawn;

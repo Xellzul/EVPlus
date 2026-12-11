@@ -15,6 +15,8 @@
 #include "painter.h"
 #include "gamerules.h"
 
+static void TradeDialogUpdate(void);
+
 #define kLastRow       7
 
 DialogPtr tradeDialog;
@@ -333,7 +335,7 @@ void TradeDialogTabKey(Boolean back)
 
 // FUNCTION: EVNOVA 0x0048d6f0
 // MAC: _TradeDialogUpdate i386 0x0004ceea ppc 0x00055e5c
-void TradeDialogUpdate(void)
+static void TradeDialogUpdate(void)
 {
     short missionTons;
     short junkTons;

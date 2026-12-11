@@ -16,7 +16,7 @@ uint32_t lastTextScrollTime;
 
 // FUNCTION: EVNOVA 0x00499270
 // MAC: _ScrollDialogText i386 0x00051839 ppc 0x0005a10c
-void ScrollDialogText(DialogPtr dlg, short item, TEHandle hTE, short dv, Boolean force)
+static void ScrollDialogText(DialogPtr dlg, short item, TEHandle hTE, short dv, Boolean force)
 {
     Rect box;
     short savedTop;

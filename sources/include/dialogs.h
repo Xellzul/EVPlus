@@ -65,7 +65,6 @@ short GridCellAt(Point where, const Rect &grid);   /* the cell under where, -1 w
 ShopGrid OutfitGrid(void);
 ShopGrid ShipyardGrid(void);
 
-void CommDialogUpdate(void);
 extern void MissionListDefinition(short lMessage, Boolean lSelect, Rect *lRect, Point *lCell,
                          int32_t lDataOffset, int32_t lDataLen, ScrollRec **lHandle);
 extern Boolean reenterMissionDialog;
@@ -75,7 +74,6 @@ extern void DoBarDialog(void);
 enum class CaptureUse : unsigned char { None, Flagship, Escort };
 extern CaptureUse DoCapturedShipAssignmentDialog(void);
 extern void DoCommDialog(short ship);
-extern void DoEscortDialog(ShipObj *ship);
 extern void DoKeyDialog(void);
 extern void DoMissionDialog(void);
 extern void DoMissionInfoDialog(void);
@@ -84,8 +82,6 @@ extern void DoPlayerInfoDialog(void);
 extern void DoPlunderDialog(void);
 extern void DoPortDialog(SpobRecord *spob, short stellar);
 extern void DoPrefsDialog(void);
-extern void DoRaceDialog(void);
-void DoShipyardDescription(void);
 extern void DoShipyardDialog(void);
 extern bool DoSystemSearch(void);          /* true = a system found: selected, mapScroll on it */
 extern void DoTradeDialog(void);
@@ -93,35 +89,15 @@ extern void DrawButton(UI::Painter &p, const Rect &bounds, const unsigned char *
                        short selected, PicHandle pic);
 extern Boolean EVTextInputDialog(const std::string &prompt, const std::string &initial, short maxLen);
 extern Boolean DoNewPilotNameDialog(Boolean *wantStrictPlay);
-void HaggleDialogUpdate(void);
 extern void InitButtons(void);
 extern void CreateButtonPort(void);
 extern void MissionDialogUpdate(void);
-short DoShipCommPayment(void);
 void OutfitDialogUpdate(void);
-void PlunderDialogUpdate(void);
-extern void PrefsDialogUpdate(void);
-extern void RandomizeNewsDialog(void);
 extern void DrawDialog(DialogPtr dlg);
 extern Point DialogMouse(DialogPtr dlg); /* the mouse in dlg's logical coordinates, read through its drawn pixels */
-extern void DrawDialogs(void);                  /* every visible dialog drawn and shown, the first opened first */
-void SetPlunderValues(void);
-void SetupMissionInfoList(void);
-extern void SetupPlayerInfoText(void);
 extern void ShowTextDialog(Boolean allowMap, Boolean showMovie);
-extern void ShipDescDialogUpdate(void);
 void ShipyardDialogUpdate(); /* unprototyped: the 1.1.1 DoShipyardDialog passes it the dialog */
-extern void DoNewsDialog(void);
-extern void BarDialogUpdate(void);
-void CapturedAssignmentDialogUpdate(void);
-void NewsDialogUpdate(void);
-void EscortDialogUpdate(void);
-void KeyDialogUpdate(void);
 extern void SingleMissionDialogUpdate(void);
-void MissionInfoDialogUpdate(void);
-void PlayerInfoDialogUpdate(void);
-void RaceDialogUpdate(void);
-void PlanetCommDialogUpdate(void);
 extern void DoPlanetCommDialog(short stellar);
 extern void PortDialogUpdate(void);
 /* after a sub-dialog closed over `self`: redraw the spaceport dialogs and flag `self` for redraw */
@@ -146,8 +122,6 @@ Boolean OfferDue(short offerItem, short *itemHit);
 /* QuickKeyCheckHandler, then the map, player info or missions key while that dialog is closed; -1 skips a key */
 /* press: the dialog's key event's press, nullptr to read the held keys */
 Boolean QuickKeyHit(const KeyPress *press, short mapItem, short infoItem, short missionsItem, short *itemHit);
-extern void TextDialogUpdate(void);
-void TradeDialogUpdate(void);
 extern short basePrice[];
 extern Boolean boughtID;
 extern Boolean boughtMap;
@@ -240,12 +214,8 @@ extern Boolean screenFaded;
 
 extern ShortPoint menuTopCorner;
 
-extern Boolean TextDialogFilter(DialogPtr unused, const DialogEvent &ev, short *itemHit);
 #define kMissionButtonLabelCount 2
 extern unsigned char missionButtonLabel[kMissionButtonLabelCount][256];
-extern short DoHaggleDialog(Boolean raise, short chance);
-extern void ScrollDialogText(DialogPtr dlg, short item, TEHandle hTE,
-                             short dv, Boolean force);
 extern void PlayQTMovie(unsigned char *name, unsigned char doubled,
                         unsigned char fade);
 extern int32_t DoQuantityDialog(int32_t maxCount, short mode);

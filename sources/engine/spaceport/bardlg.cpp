@@ -14,6 +14,13 @@
 #include "text.h"
 #include "painter.h"
 
+static void BarDialogUpdate(void);
+static void DoNewsDialog(void);
+static void NewsDialogUpdate(void);
+static void RandomizeNewsDialog(void);
+static void DoRaceDialog(void);
+static void RaceDialogUpdate(void);
+
 #define kBarDlogID          0x3fd   /* DLOG 1021, with portrait */
 #define kPlainBarDlogID     0x3f5   /* DLOG 1013 */
 #define kBarPictID          0x2138
@@ -172,7 +179,7 @@ void DoBarDialog(void)
 
 // FUNCTION: EVNOVA 0x0047cfe0
 // MAC: _BarDialogUpdate i386 0x000477e8 ppc 0x0005020c
-void BarDialogUpdate(void)
+static void BarDialogUpdate(void)
 {
     Rect box;
 
@@ -291,14 +298,14 @@ Boolean NewsDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemH
 
 } // namespace
 
-void DoNewsDialog(void)
+static void DoNewsDialog(void)
 {
     NewsDialog().Run();
 }
 
 // FUNCTION: EVNOVA 0x0047d370
 // MAC: _NewsDialogUpdate i386 0x00047c57 ppc 0x00050688
-void NewsDialogUpdate(void)
+static void NewsDialogUpdate(void)
 {
     Rect box;
     Rect port = DialogPortBox(newsDialog);
@@ -315,7 +322,7 @@ void NewsDialogUpdate(void)
 
 // FUNCTION: EVNOVA 0x0047d600
 // MAC: _RandomizeNewsDialog i386 0x00048238 ppc 0x00050bd0
-void RandomizeNewsDialog(void)
+static void RandomizeNewsDialog(void)
 {
     Boolean cronActive[kMaxCrons];
     Boolean anyGovtNews;
@@ -552,14 +559,14 @@ Boolean RaceDialog::Filter(DialogPtr unused, const DialogEvent &ev, short *itemH
 
 } // namespace
 
-void DoRaceDialog(void)
+static void DoRaceDialog(void)
 {
     RaceDialog().Run();
 }
 
 // FUNCTION: EVNOVA 0x0047e1e0
 // MAC: _RaceDialogUpdate i386 0x0004879d ppc 0x0005115c
-void RaceDialogUpdate(void)
+static void RaceDialogUpdate(void)
 {
     UI::Painter p(UI::Surface::Load());
 

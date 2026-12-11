@@ -11,6 +11,8 @@
 #include "text.h"
 #include "mainmenuitems.h"
 
+static void KeyDialogUpdate(void);
+
 static short keyDialogSel;
 static DialogPtr keyDialog;
 
@@ -293,7 +295,7 @@ void DoKeyDialog(void)
 
 // FUNCTION: EVNOVA 0x0048b860
 // MAC: _KeyDialogUpdate i386 0x00017199 ppc 0x0001adf8
-void KeyDialogUpdate(void)
+static void KeyDialogUpdate(void)
 {
     Rect itemBox;
     Rect fill;
