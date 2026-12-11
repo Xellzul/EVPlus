@@ -807,7 +807,7 @@ void OutfitDialog::Hit(short item)
             }
             SystemInfoToShipStats();
             if (SetupPortAvailableItems(dockedPort)) {
-                selOutfitItem = 0;
+                selOutfitItem = -1;
                 selOutfitListItem = -1;
                 outfitScroll = 0;
                 canBuy = canSell = 0;
@@ -1002,7 +1002,7 @@ void OutfitDialog::Hit(short item)
                     EvalMissionBitSetString(outfitSystem[selOutfitItem].onSell);
                     SystemInfoToShipStats();
                     if (SetupPortAvailableItems(dockedPort)) {
-                        selOutfitItem = 0;
+                        selOutfitItem = -1;
                         selOutfitListItem = -1;
                         outfitScroll = 0;
                         canBuy = canSell = 0;
@@ -1010,7 +1010,8 @@ void OutfitDialog::Hit(short item)
                         RedrawDialog(outfitDialog);
                         k = 0;
                         // BUG (all versions): reuses the outer sell loop's `count', so after the item list
-                        // changes a quantity sale stops early or runs the wrong number of times
+                        // changes the sell loop runs a wrong number of passes; they sell nothing, as nothing
+                        // is selected
                         for (count = 0; count < kMaxOutfits; count++) {
                             if (dockedPortItems[count] != -1) {
                                 k++;
