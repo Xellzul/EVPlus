@@ -157,6 +157,12 @@ void DisposeDialog(DialogPtr dlg)
     if (dlg != gDialogStack.back())
         crashlog("DisposeDialog: the dialog is not the frontmost");
     gDialogStack.erase(it);
+    /* forget the last click once its dialog is freed */
+    if (gClickDialog == dlg) {
+        gClickTime = 0;
+        gClickDialog = NULL;
+        gClickItem = NULL;
+    }
     delete dlg->items;
     dlg->items = NULL;
     DisposeTargetContainer((TargetContainer *)dlg);
@@ -568,7 +574,6 @@ static short ClickStep(DialogPtr dlg, int32_t mods)
     }
     uint32_t doubleClickTicks = TimerGetTickRate() / 2;
     if (TimerGetTicks() - gClickTime < doubleClickTicks) {
-        // BUG (all versions): the last click's item and dialog are compared by address, even once freed
         if (gClickItem == rec && gClickDialog == dlg)
             doubleClick = true;
     }
