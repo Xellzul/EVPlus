@@ -5,6 +5,14 @@
 #include "render.h"
 #include "painter.h"
 
+/* the icon grids' arrow and page keys */
+constexpr Key kGridLeftKey = Key::Left;
+constexpr Key kGridRightKey = Key::Right;
+constexpr Key kGridUpKey = Key::Up;
+constexpr Key kGridDownKey = Key::Down;
+constexpr Key kGridPageUpKey = Key::PageUp;
+constexpr Key kGridPageDownKey = Key::PageDown;
+
 #define kPictCacheSlots 128
 
 static PictCacheSlot iconCache[kPictCacheSlots];

@@ -3,7 +3,6 @@
 #include "ships.h"
 #include "game.h"
 #include "stellar.h"
-#include "dialogs.h"
 #include "hyperroute.h"
 
 HyperRoute hyperRoute;
