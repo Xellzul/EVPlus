@@ -67,8 +67,8 @@ DialogPtr NewDialogFromLayout(const DialogLayout &layout, DialogUpdateProc updat
     dlg->itemCount = 0;
     dlg->editItem = 0;
     dlg->defaultItem = 0;
-    dlg->updateProc = (void *)updateProc;
-    dlg->eventProc = (void *)eventProc;
+    dlg->updateProc = updateProc;
+    dlg->eventProc = eventProc;
     dlg->needsUpdate = 1;
     dlg->visible = 1;
     SetDialogBounds(dlg, layout.width, layout.height);
@@ -370,7 +370,7 @@ void RedrawDialog(DialogPtr dlg)
 /* Hand one event to the dialog's filter. */
 static Boolean RunFilter(DialogPtr dlg, const DialogEvent &ev, short *itemHit)
 {
-    return ((DialogEventProc)dlg->eventProc)(dlg, ev, itemHit);
+    return dlg->eventProc(dlg, ev, itemHit);
 }
 
 /* true while guarded: drops the waiting input; redraws the dialog when the guard ends */
@@ -710,14 +710,14 @@ static void ShowDialogOnScreen(DialogPtr dlg)
    puts it on the screen; nothing for an invisible one */
 void DrawDialog(DialogPtr dlg)
 {
-    void (*updateProc)(void);
+    DialogUpdateProc updateProc;
     CGrafPtr savedPort;
 
     if (dlg->visible != 0) {
         if (gWind == NULL)
             SetupWind();
         GetPort(&savedPort);
-        updateProc = (void (*)(void))dlg->updateProc;
+        updateProc = dlg->updateProc;
         {
             UI::Painter p(UI::Surface::Dialog(dlg));
 
