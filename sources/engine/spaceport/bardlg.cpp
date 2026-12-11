@@ -21,22 +21,22 @@
 #define kBarVenue           1
 #define kBrokeStrIndex      0x169
 
-PicHandle newsPic;
-PicHandle barPic;
-PicHandle barBackgroundPic;
-PicHandle raceBackgroundPic;
+static PicHandle newsPic;
+static PicHandle barPic;
+static PicHandle barBackgroundPic;
+static PicHandle raceBackgroundPic;
 PicHandle raceButtonPic[4][4];
 DialogPtr barDialog;
 DialogPtr newsDialog;
 DialogPtr raceDialog;
-char barDescText[2048];
+static char barDescText[2048];
 std::string newsString;
 std::string sponsorString;
-short racePick;
+static short racePick;
 short raceWinner;
-short lastRaceWinner;
+static short lastRaceWinner;
 short raceCount;
-int32_t raceBetAmount;
+static int32_t raceBetAmount;
 
 namespace {
 

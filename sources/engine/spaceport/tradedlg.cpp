@@ -19,7 +19,7 @@
 
 DialogPtr tradeDialog;
 short junkType[2];
-PicHandle tradeBackgroundPic;
+static PicHandle tradeBackgroundPic;
 
 #define kTradeDlogID   0x3e9
 #define kTradePictID   0x213e

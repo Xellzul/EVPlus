@@ -10,7 +10,7 @@
 #include "text.h"
 
 DialogPtr captureDialog;
-PicHandle captureBackgroundPic;
+static PicHandle captureBackgroundPic;
 
 #define kCaptureStrIdx  0x76
 

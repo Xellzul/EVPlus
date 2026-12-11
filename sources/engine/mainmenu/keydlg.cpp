@@ -11,6 +11,9 @@
 #include "text.h"
 #include "mainmenuitems.h"
 
+static short keyDialogSel;
+static DialogPtr keyDialog;
+
 namespace {
 
 constexpr short kWidth = 594;

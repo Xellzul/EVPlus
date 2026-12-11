@@ -17,13 +17,13 @@
 
 DialogPtr portDialog;
 short planetPicId;
-PicHandle portBackgroundPic;
-Sound *planetSnd;
+static PicHandle portBackgroundPic;
+static Sound *planetSnd;
 Boolean canDoMissions;
 Boolean didOutfit;
 Boolean didBuyShip;
 Boolean onPlanet = 0;
-uint32_t ambientNoiseDelay;
+static uint32_t ambientNoiseDelay;
 static PicHandle planetPic;
 
 #define kPortDlogID         0x3e8

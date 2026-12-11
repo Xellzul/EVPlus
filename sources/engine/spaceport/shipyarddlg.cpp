@@ -26,9 +26,9 @@ short shipyardScroll;
 short shipBuyMode;
 uint32_t lastClickTime;
 float priceFluxMult[2];
-PicHandle bigShipPic;
-PicHandle shipyardBackgroundPic;
-PicHandle shipDescBackgroundPic;
+static PicHandle bigShipPic;
+static PicHandle shipyardBackgroundPic;
+static PicHandle shipDescBackgroundPic;
 Boolean shipyardEgg;
 std::string textInputString;
 

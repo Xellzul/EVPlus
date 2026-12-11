@@ -16,9 +16,9 @@
 #include "gamerules.h"
 
 DialogPtr infoDialog;
-short selPlayerInfoMode;
-PicHandle playerInfoBackgroundPic[3];
-std::string playerInfoText[3];
+static short selPlayerInfoMode;
+static PicHandle playerInfoBackgroundPic[3];
+static std::string playerInfoText[3];
 
 /* The player info dialog's background, stretched as one picture: the middle picture fills what the top
    and bottom ones leave (at least its own height). */

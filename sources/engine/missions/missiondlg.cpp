@@ -12,6 +12,8 @@
 #include "text.h"
 #include "painter.h"
 
+static ScrollRec **missionList;
+
 #define kStrTooManyA            351
 #define kStrTooManyB            352
 #define kStrNoMissions          353

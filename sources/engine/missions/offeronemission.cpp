@@ -14,6 +14,8 @@
 #include "painter.h"
 #include "text.h"
 
+static TEHandle offerTextHandle;
+
 #define kWideDlogID               0x03fc
 #define kNarrowDlogID             0x03f8
 #define kWidePictID               0x2150

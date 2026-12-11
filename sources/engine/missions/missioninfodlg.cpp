@@ -16,6 +16,9 @@
 #include "painter.h"
 #include "gamerules.h"
 
+static PicHandle missionInfoBackgroundPic;
+static short selMissionInfoListItem;
+
 #define kDateCaptionIdx     0x168
 
 #define kMissionInfoTextSize 0xfa  /* a mission name goes into the briefing buffer zero-padded to this */

@@ -22,10 +22,10 @@
 
 DialogPtr outfitDialog;
 char dialogDescTextPtr[kLongTextSize];
-short selOutfitItem;
+static short selOutfitItem;
 short selOutfitListItem;
 short outfitScroll;
-PicHandle outfitBackgroundPic;
+static PicHandle outfitBackgroundPic;
 PicHandle previewPic;
 Boolean canBuy;
 Boolean canSell;

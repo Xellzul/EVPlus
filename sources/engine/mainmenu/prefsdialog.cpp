@@ -13,6 +13,8 @@
 #include "painter.h"
 #include "text.h"
 
+static DialogPtr prefsDialog;
+
 namespace {
 
 constexpr short kWidth = 500;

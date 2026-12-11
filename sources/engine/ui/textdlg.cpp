@@ -13,8 +13,8 @@
 #include "painter.h"
 
 DialogPtr textDialog;
-PicHandle textDialogBackgroundPic[3];
-TEHandle textDialogTextHandle;
+static PicHandle textDialogBackgroundPic[3];
+static TEHandle textDialogTextHandle;
 
 /* the text item, its scroll buttons and TextButtons' slots for them */
 constexpr ScrollingText::Layout kTextLayout = { TextItem::kBody, TextItem::kScrollUp, TextItem::kScrollDown,

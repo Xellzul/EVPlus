@@ -9,7 +9,7 @@
 #include "text.h"
 
 DialogPtr alertDialog;
-DialogPtr qtyDialog;
+static DialogPtr qtyDialog;
 
 /* the port's body takes no arguments and answers the single window; every
    caller still passes the dialog, so it is declared that way here */

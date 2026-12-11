@@ -6,12 +6,9 @@
 #include "render.h"
 #include "game.h"
 /* the main-screen object's globals; this file ends that object (the .CRT hook) */
-short keyDialogSel;
 short introTextID;
 short introPictID[4];
 short introPictDelay[4];
-DialogPtr prefsDialog;
-DialogPtr keyDialog;
 Rect standardPicRect;
 Rect interfacePicRect;
 Rect logoDestRect;
