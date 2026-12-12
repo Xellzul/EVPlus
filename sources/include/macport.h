@@ -2,6 +2,7 @@
 #include "gametypes.h"
 #include "burgertypes.h"
 #include "keypress.h"
+#include <memory>
 
 #ifndef MACPORT_H
 #define MACPORT_H
@@ -304,23 +305,24 @@ typedef void (*DialogUpdateProc)(void);
 typedef Boolean (*DialogEventProc)(DialogPtr dlg, const DialogEvent &ev, short *itemHit);
 
 class DialogItems;                          /* dialogitems.h */
-typedef struct DialogRecord {
-    CGrafPtr port;
-    Rect bounds;
-    Rect portRect;
-    int32_t editItem;
-    int32_t defaultItem;
-    DialogItems *items;             /* owned; deleted by DisposeDialog */
-    DialogUpdateProc updateProc;
-    DialogEventProc eventProc;
-    int32_t needsUpdate;
-    int32_t visible;
-    Boolean inputGuarded;           /* GuardDialogInput: input is dropped */
-    Boolean inputGuardTimed;        /* the delay counts from inputGuardStart */
-    uint32_t inputGuardStart;       /* TimerGetTicks at the guard's first ModalDialog step */
-    uint32_t inputGuardMs;          /* the delay, kept to guard the dialog again when it is back on top */
-    Point fit;                      /* bounds' shift from where the dialog was put, so it shows one to one */
-} DialogRecord;
+/* an open dialog; made by NewDialogFromLayout, freed by DisposeDialog */
+struct DialogRecord {
+    CGrafPtr port = nullptr;
+    Rect bounds = {};
+    Rect portRect = {};
+    int32_t editItem = 0;
+    int32_t defaultItem = 0;
+    std::unique_ptr<DialogItems> items;     /* freed by DisposeDialog before the port */
+    DialogUpdateProc updateProc = nullptr;
+    DialogEventProc eventProc = nullptr;
+    bool needsUpdate = true;
+    bool visible = true;
+    bool inputGuarded = false;              /* GuardDialogInput: input is dropped */
+    bool inputGuardTimed = false;           /* the delay counts from inputGuardStart */
+    uint32_t inputGuardStart = 0;           /* TimerGetTicks at the guard's first ModalDialog step */
+    uint32_t inputGuardMs = 0;              /* the delay, kept to guard the dialog again when it is back on top */
+    Point fit = {};                         /* bounds' shift from where the dialog was put, so it shows one to one */
+};
 
 extern void GetGlobalMouse(Point *pt);
 extern void GetMouse(Point *pt);

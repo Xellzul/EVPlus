@@ -7,6 +7,7 @@
 #include "canvas.h"
 #include "dialog.h"
 #include "dialogs.h"
+#include "dialogitems.h"
 #include "game.h"
 #include "missions.h"
 #include "painter.h"
@@ -409,7 +410,7 @@ void DrawEdits(UI::Painter &p)
         "the box holds, so that scrolling it up by a few rows shows other lines than the first ones. Then a "
         "third sentence, and a fourth one after it, to have something to scroll to.";
     const UI::TextSpec spec = { UI::Style::Small, UI::kWhite };
-    DialogRecord hidden = {};
+    DialogRecord hidden;
     DialogPtr current = gCurDialog;
     Rect box;
 
@@ -424,6 +425,7 @@ void DrawEdits(UI::Painter &p)
     SetRect(&box, 324, 468, 636, 504);
     te = TENew(&box, &box);
     p.EditSetText(te, kLong, (int32_t)strlen(kLong), UI::Style::Small);
+    hidden.visible = false;
     gCurDialog = &hidden;
     p.EditScroll(te, -18, spec, Colour(0x1000, 0x3000, 0x1000));
     gCurDialog = current;

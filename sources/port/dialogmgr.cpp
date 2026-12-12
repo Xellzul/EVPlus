@@ -63,15 +63,11 @@ DialogPtr NewDialogFromLayout(const DialogLayout &layout, DialogUpdateProc updat
 {
     DialogPtr dlg;
 
-    dlg = (DialogPtr)AllocAPointer(sizeof(DialogRecord));
-    dlg->editItem = 0;
-    dlg->defaultItem = 0;
+    dlg = new DialogRecord;
     dlg->updateProc = updateProc;
     dlg->eventProc = eventProc;
-    dlg->needsUpdate = 1;
-    dlg->visible = 1;
     SetDialogBounds(dlg, layout.width, layout.height);
-    dlg->items = new DialogItems(layout.colours);
+    dlg->items = std::make_unique<DialogItems>(layout.colours);
     AddLayoutItems(dlg, layout);
     dlg->portRect.top = dlg->bounds.top;
     dlg->portRect.left = dlg->bounds.left;
@@ -162,10 +158,9 @@ void DisposeDialog(DialogPtr dlg)
         gClickDialog = NULL;
         gClickItem = NULL;
     }
-    delete dlg->items;
-    dlg->items = NULL;
+    dlg->items.reset();
     DisposePort(dlg->port);
-    DeallocAPointer(dlg);
+    delete dlg;
     gCurDialog = gDialogStack.empty() ? NULL : gDialogStack.back();
     if (gCurDialog != NULL && gCurDialog->inputGuardMs != 0)
         ArmInputGuard(gCurDialog);
