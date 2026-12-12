@@ -19,6 +19,7 @@ if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
 endif()
 
 set(SRC ${CMAKE_SOURCE_DIR}/sources)
+set(LEGACY ${SRC}/legacy)
 
 # A pinned release tarball: USER_TARBALL when given, else NAME downloaded from URL into DOWNLOAD_DIR (once, for
 # every build). Either is checked against SHA256. OUT gets its path; HINT is the way out named when the download
@@ -257,17 +258,17 @@ add_library(yyjson STATIC ${YYJSON_DIR}/src/yyjson.c)
 target_compile_definitions(yyjson PRIVATE ${YYJSON_DEFS})
 target_compile_options(yyjson PRIVATE -O2 -ffunction-sections -fdata-sections -w)
 
-file(GLOB_RECURSE GAME_SRC CONFIGURE_DEPENDS ${SRC}/*.cpp)
+file(GLOB_RECURSE GAME_SRC CONFIGURE_DEPENDS ${LEGACY}/*.cpp)
 if(WIN32)
-  list(REMOVE_ITEM GAME_SRC ${SRC}/platform/platform_unix.cpp)
+  list(REMOVE_ITEM GAME_SRC ${LEGACY}/platform/platform_unix.cpp)
 else()
-  list(REMOVE_ITEM GAME_SRC ${SRC}/platform/platform_win.cpp)
+  list(REMOVE_ITEM GAME_SRC ${LEGACY}/platform/platform_win.cpp)
 endif()
 
-# -- the developer tests: GPU test, UI self-test, mixer capture (kSoundTest in engine/mainmenu/mainscreen.cpp)
+# -- the developer tests: GPU test, UI self-test, mixer capture (kSoundTest in legacy/engine/mainmenu/mainscreen.cpp)
 option(EVPLUS_TEST_PAGES "Build the developer test pages" OFF)
 if(NOT EVPLUS_TEST_PAGES)
-  list(REMOVE_ITEM GAME_SRC ${SRC}/port/soundtest.cpp ${SRC}/port/gputest.cpp)
+  list(REMOVE_ITEM GAME_SRC ${LEGACY}/port/soundtest.cpp ${LEGACY}/port/gputest.cpp)
 endif()
 
 # signed plain char (as MW), its FP evaluation in double; the decompile's pointer/aliasing habits;
@@ -281,7 +282,7 @@ if(WIN32)
   set(SYSTEM_LIBS kernel32 user32 gdi32 advapi32 shell32 comdlg32)
   # one file to hand out: everything but FFmpeg in the exe
   set(SYSTEM_LINK -static)
-  add_executable(evnova_ce WIN32 ${GAME_SRC} ${SRC}/rsrc/evnova.rc)
+  add_executable(evnova_ce WIN32 ${GAME_SRC} ${LEGACY}/rsrc/evnova.rc)
   set(DEAD_CODE_LINK -Wl,--gc-sections "-Wl,-Map=${CMAKE_BINARY_DIR}/evnova_ce.map")
 elseif(APPLE)
   set(SYSTEM_LIBS "-framework CoreText" "-framework CoreFoundation")
@@ -301,15 +302,15 @@ else()
   set_target_properties(evnova_ce PROPERTIES BUILD_WITH_INSTALL_RPATH ON INSTALL_RPATH "\$ORIGIN")
   set(DEAD_CODE_LINK -Wl,--gc-sections "-Wl,-Map=${CMAKE_BINARY_DIR}/evnova_ce.map")
 endif()
-target_include_directories(evnova_ce PRIVATE ${SRC}/include)
+target_include_directories(evnova_ce PRIVATE ${LEGACY}/include)
 target_compile_options(evnova_ce PRIVATE ${EVNOVA_FLAGS})
 if(EVPLUS_TEST_PAGES)
   target_compile_definitions(evnova_ce PRIVATE EVPLUS_TEST_PAGES=1)
 endif()
 target_include_directories(evnova_ce PRIVATE ${FFMPEG_ROOT}/include)
-set_source_files_properties(${SRC}/port/fontraster.cpp PROPERTIES
+set_source_files_properties(${LEGACY}/port/fontraster.cpp PROPERTIES
     INCLUDE_DIRECTORIES ${FREETYPE_ROOT}/include/freetype2)
-set_source_files_properties(${SRC}/port/prefsjson.cpp ${SRC}/port/rulesjson.cpp PROPERTIES
+set_source_files_properties(${LEGACY}/port/prefsjson.cpp ${LEGACY}/port/rulesjson.cpp PROPERTIES
     COMPILE_DEFINITIONS "${YYJSON_DEFS}" INCLUDE_DIRECTORIES ${YYJSON_DIR}/src)
 set_target_properties(evnova_ce PROPERTIES OUTPUT_NAME "evnova64" LINKER_LANGUAGE CXX)
 target_link_libraries(evnova_ce PRIVATE ${FFMPEG_IMPORT} SDL3::SDL3-static ${FREETYPE_ROOT}/lib/libfreetype.a yyjson
@@ -326,10 +327,10 @@ add_custom_target(evplus_version ALL
   BYPRODUCTS ${VERSION_DIR}/evplus_version.h ${VERSION_DIR}/evplus_version.txt ${VERSION_DIR}/evplus_version.env
   COMMENT "Version")
 add_dependencies(evnova_ce evplus_version)
-set_source_files_properties(${SRC}/engine/core/version.cpp PROPERTIES INCLUDE_DIRECTORIES ${VERSION_DIR}
+set_source_files_properties(${LEGACY}/engine/core/version.cpp PROPERTIES INCLUDE_DIRECTORIES ${VERSION_DIR}
     OBJECT_DEPENDS ${VERSION_DIR}/evplus_version.h)
 if(WIN32)
-  set_source_files_properties(${SRC}/rsrc/evnova.rc PROPERTIES INCLUDE_DIRECTORIES ${VERSION_DIR}
+  set_source_files_properties(${LEGACY}/rsrc/evnova.rc PROPERTIES INCLUDE_DIRECTORIES ${VERSION_DIR}
       OBJECT_DEPENDS ${VERSION_DIR}/evplus_version.h)
 endif()
 add_custom_command(TARGET evnova_ce POST_BUILD
