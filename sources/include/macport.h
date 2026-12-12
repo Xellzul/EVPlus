@@ -195,8 +195,6 @@ typedef struct TERec {
     int32_t                   height;
 } TERec, **TEHandle;
 
-#define TETextHeight(te) ((*(te))->height)
-
 struct ScrollRec;
 typedef void (*ListDrawProcPtr)(short lMessage, Boolean lSelect, Rect *lRect,
                                 Point *lCell, int32_t lDataOffset, int32_t lDataLen,

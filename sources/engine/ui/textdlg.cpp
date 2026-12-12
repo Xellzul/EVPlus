@@ -35,12 +35,6 @@ static void PaintIntroBlack()
     BlackScreen();
 }
 
-/*
- * The port's TE record. textedit.cpp calls +0x08 one `long unk8`; this driver
- * writes the two halves separately from smallTextFont/smallTextSize, which names
- * them.
- */
-
 #define kTextDialogPictID      0xbbc     /* dlog 3004, with a picture item */
 #define kTextDialogPlainID     0xbbb     /* dlog 3003 */
 #define kTextDlgBackdropPictID 0x214c    /* three stacked backdrop pieces */

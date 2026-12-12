@@ -138,7 +138,7 @@ short SingleMissionDialog::Run(short offered)
     UI::Painter(UI::Surface::Dialog(missionDialog))
         .EditSetText(offerTextHandle, briefingTextPtr, strlen(briefingTextPtr), UI::Style::Small);
 
-    shown = TETextHeight(offerTextHandle);
+    shown = (*offerTextHandle)->height;
     itemHeight = box.bottom - box.top;
     if (shown < itemHeight) {
         if (descResourcePictId < 128) {

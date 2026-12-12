@@ -184,7 +184,7 @@ void PlayerInfoDialog::Run()
         for (i = 0; i < 3; i++) {
             measure.EditSetText(measured, playerInfoText[i].data(), playerInfoText[i].size(), UI::Style::Small);
             measure.EditMeasure(measured, UI::Style::Small);
-            height = TETextHeight(measured);
+            height = (*measured)->height;
             if (height > tallest || tallest <= 0)
                 tallest = height;
         }
