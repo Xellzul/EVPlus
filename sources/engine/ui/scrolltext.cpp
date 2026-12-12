@@ -6,6 +6,7 @@
 #include "buttonbar.h"
 #include "scrolltext.h"
 #include "painter.h"
+#include "textpane.h"
 
 Boolean canScrollTextUp;
 Boolean canScrollTextDown;
@@ -16,7 +17,7 @@ uint32_t lastTextScrollTime;
 
 // FUNCTION: EVNOVA 0x00499270
 // MAC: _ScrollDialogText i386 0x00051839 ppc 0x0005a10c
-static void ScrollDialogText(DialogPtr dlg, short item, TEHandle hTE, short dv, Boolean force)
+static void ScrollDialogText(DialogPtr dlg, short item, TextPane &pane, short dv, Boolean force)
 {
     Rect box;
     short savedTop;
@@ -29,18 +30,18 @@ static void ScrollDialogText(DialogPtr dlg, short item, TEHandle hTE, short dv, 
             return;
     }
 
-    savedTop = (*hTE)->destRect.top;
-    UI::Painter(UI::Surface::Load()).EditScroll(hTE, dv, { UI::Style::Small, UI::kWhite }, UI::kBlack);
+    savedTop = pane.dest.top;
+    UI::Painter(UI::Surface::Load()).EditScroll(pane, dv, { UI::Style::Small, UI::kWhite }, UI::kBlack);
     lastTextScrollTime = ReadTick();
 
-    if ((*hTE)->viewRect.top > (*hTE)->destRect.top)
+    if (pane.view.top > pane.dest.top)
         canScrollTextUp = 1;
     else
         canScrollTextUp = 0;
 
-    if ((*hTE)->destRect.top == savedTop && dv < 0)
+    if (pane.dest.top == savedTop && dv < 0)
         canScrollTextDown = 0;
-    else if ((*hTE)->viewRect.bottom > (*hTE)->destRect.top)
+    else if (pane.view.bottom > pane.dest.top)
         canScrollTextDown = 1;
 
     box = ItemBox(dlg, item);
@@ -53,16 +54,16 @@ void ScrollingText::ProbeRange() const
 
     canScrollTextUp = 0;
     canScrollTextDown = 1;
-    savedBottom = (*te)->destRect.bottom;
-    TEPinScroll(0, -1, te);
-    if ((*te)->destRect.bottom == savedBottom)
+    savedBottom = pane.dest.bottom;
+    pane.PinScroll(-1);
+    if (pane.dest.bottom == savedBottom)
         canScrollTextDown = 0;
-    TEPinScroll(0, 1, te);
+    pane.PinScroll(1);
 }
 
 void ScrollingText::Scroll(short dv) const
 {
-    ScrollDialogText(dlg, layout.textItem, te, dv, 1);
+    ScrollDialogText(dlg, layout.textItem, pane, dv, 1);
 }
 
 bool ScrollingText::Key(const KeyPress &press, short *itemHit) const

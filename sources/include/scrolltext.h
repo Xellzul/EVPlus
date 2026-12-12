@@ -1,10 +1,11 @@
-/* scrolltext.h -- a dialog's scrolling TextEdit item and its up/down buttons */
+/* scrolltext.h -- a dialog's scrolling text pane and its up/down buttons */
 #pragma once
 #include "macport.h"
 
 class ButtonBar;
+struct TextPane;
 
-/* Reads and sets canScrollTextUp/Down. Build one where it is used: the dialog and TE come from globals. */
+/* Reads and sets canScrollTextUp/Down. Build one where it is used: the dialog and pane come from globals. */
 class ScrollingText {
 public:
     struct Layout {
@@ -13,7 +14,7 @@ public:
         short lineStep, pageStep;
     };
 
-    ScrollingText(DialogPtr dlg, TEHandle te, const Layout &layout) : dlg(dlg), te(te), layout(layout) {}
+    ScrollingText(DialogPtr dlg, TextPane &pane, const Layout &layout) : dlg(dlg), pane(pane), layout(layout) {}
 
     void ProbeRange() const;                            /* can it scroll down at all; it starts at the top */
     void Scroll(short dv) const;
@@ -27,6 +28,6 @@ private:
     void Hold(short dv, short slot, ButtonBar &buttons) const;
 
     DialogPtr dlg;
-    TEHandle te;
+    TextPane &pane;
     Layout layout;
 };

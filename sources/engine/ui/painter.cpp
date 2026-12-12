@@ -10,6 +10,7 @@
 #include "gameconst.h"
 #include "render.h"
 #include "spriteworld.h"
+#include "textpane.h"
 #include "textlayout.h"
 #include "uiscale.h"
 
@@ -500,39 +501,39 @@ int Painter::LineHeight(Style style)
     return TextLayout::LineHeight(FontOf(style, false));
 }
 
-/* -- Toolbox records: measured in the style's font on this surface, drawn here -- */
+/* -- text panes and lists: measured in the style's font on this surface, drawn here -- */
 
-void Painter::EditSetText(TEHandle te, const void *text, int32_t length, Style style)
+void Painter::EditSetText(TextPane &pane, std::string text, Style style)
 {
     if (!Bind())
         return;
-    TESetText(text, length, te, FontOf(style, false), port->pix);
+    pane.text = std::move(text);
+    pane.Measure(FontOf(style, false), port->pix);
 }
 
-void Painter::EditMeasure(TEHandle te, Style style)
+void Painter::EditMeasure(TextPane &pane, Style style)
 {
     if (!Bind())
         return;
-    TECalText(te, FontOf(style, false), port->pix);
+    pane.Measure(FontOf(style, false), port->pix);
 }
 
 // FUNCTION: EVNOVA 0x004bcf30
-void Painter::EditDraw(TEHandle te, const Rect &area, const TextSpec &spec, const RGBColor &background)
+void Painter::EditDraw(const TextPane &pane, const Rect &area, const TextSpec &spec, const RGBColor &background)
 {
     if (!Bind())
         return;
     Fill(area, background);
-    TextSpans(area, (*te)->text, (uint32_t)(*te)->textLength, spec, (*te)->viewRect.top - (*te)->destRect.top,
-              NULL, 0);
+    TextSpans(area, pane.text.data(), (uint32_t)pane.text.size(), spec, pane.view.top - pane.dest.top, NULL, 0);
     ScreenEndScene();
 }
 
-void Painter::EditScroll(TEHandle te, short dv, const TextSpec &spec, const RGBColor &background)
+void Painter::EditScroll(TextPane &pane, short dv, const TextSpec &spec, const RGBColor &background)
 {
     if (!Bind())
         return;
-    TEPinScroll(0, dv, te);
-    EditDraw(te, (*te)->viewRect, spec, background);
+    pane.PinScroll(dv);
+    EditDraw(pane, pane.view, spec, background);
     ShowDialogs(false);
 }
 

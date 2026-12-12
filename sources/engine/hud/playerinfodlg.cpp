@@ -13,6 +13,7 @@
 #include "playerinfoitems.h"
 #include "text.h"
 #include "painter.h"
+#include "textpane.h"
 #include "gamerules.h"
 
 static void PlayerInfoDialogUpdate(void);
@@ -153,7 +154,6 @@ void PlayerInfoDialog::Run()
     short height;
     short boxHeight;
     short dv;
-    TEHandle measured;
 
     if (screenFaded != 0)
         return;
@@ -176,20 +176,19 @@ void PlayerInfoDialog::Run()
     SetupPlayerInfoText();
     saved = DialogPortBox(infoDialog);
     box6 = ItemBox(infoDialog, PlayerInfoItem::kText);
-    measured = TENew(&box6, &box6);
     tallest = -1;
     {
+        TextPane measured(box6);
         UI::Painter measure(UI::Surface::Dialog(infoDialog));
 
         for (i = 0; i < 3; i++) {
-            measure.EditSetText(measured, playerInfoText[i].data(), playerInfoText[i].size(), UI::Style::Small);
+            measure.EditSetText(measured, playerInfoText[i], UI::Style::Small);
             measure.EditMeasure(measured, UI::Style::Small);
-            height = (*measured)->height;
+            height = measured.height;
             if (height > tallest || tallest <= 0)
                 tallest = height;
         }
     }
-    TEDispose(measured);
     boxHeight = box6.bottom - box6.top;
     if (tallest > boxHeight) {
         delta = tallest - boxHeight + 4;

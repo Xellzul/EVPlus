@@ -187,14 +187,6 @@ struct SpriteRec {
     Boolean isEmptySprite;
 };
 
-typedef struct TERec {
-    char                  *text;
-    int32_t                   textLength;
-    Rect                   destRect;
-    Rect                   viewRect;
-    int32_t                   height;
-} TERec, **TEHandle;
-
 struct ScrollRec;
 typedef void (*ListDrawProcPtr)(short lMessage, Boolean lSelect, Rect *lRect,
                                 Point *lCell, int32_t lDataOffset, int32_t lDataLen,
@@ -470,12 +462,6 @@ extern ScrollRec **nv_NewDialog(const Rect *rView, const Rect *dataBounds,
                                 Point cellSize, ListDrawProcPtr drawProc, DialogPtr dlg,
                                 unsigned char hasScrollBar);     /* 0x004d1a60 */
 
-extern TEHandle TENew(const Rect *destRect, const Rect *viewRect);
-/* the record's text height is measured in font on pix */
-extern void TESetText(const void *text, int32_t length, TEHandle hTE, const TextLayout::Font &font, const PixMap &pix);
-extern void TECalText(TEHandle hTE, const TextLayout::Font &font, const PixMap &pix);
-extern void TEPinScroll(int dh, int dv, TEHandle hTE);
-extern void TEDispose(TEHandle hTE);
 extern CWindowPtr gWind;
 extern TargetContainer loadPort;
 

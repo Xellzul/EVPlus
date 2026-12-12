@@ -16,6 +16,7 @@
 #include "spriteworld.h"
 #include "stellar.h"
 #include "text.h"
+#include "textpane.h"
 #include "uiscale.h"
 
 namespace {
@@ -401,7 +402,7 @@ void DrawCopies(UI::Painter &p, const UI::Surface &self, const Sources &sources)
     p.Text(430, 452, "and beside it, small", { UI::Style::Small, Colour(0xffff, 0xffff, 0x8000) });
 }
 
-/* edit records drawn, and scrolled in a box shorter than the text; the scroll updates the current dialog's
+/* text panes drawn, and scrolled in a box shorter than the text; the scroll updates the current dialog's
    window: one that is not shown */
 void DrawEdits(UI::Painter &p)
 {
@@ -416,20 +417,18 @@ void DrawEdits(UI::Painter &p)
 
     Mark("edit draw", kText, 8, 468, 316, 528);
     SetRect(&box, 8, 468, 316, 528);
-    TEHandle te = TENew(&box, &box);
-    p.EditSetText(te, kLong, (int32_t)strlen(kLong), UI::Style::Small);
-    p.EditDraw(te, box, spec, Colour(0x2000, 0x2000, 0x4000));
-    TEDispose(te);
+    TextPane drawn(box);
+    p.EditSetText(drawn, kLong, UI::Style::Small);
+    p.EditDraw(drawn, box, spec, Colour(0x2000, 0x2000, 0x4000));
 
     Mark("edit scroll", kText, 324, 468, 636, 528);
     SetRect(&box, 324, 468, 636, 504);
-    te = TENew(&box, &box);
-    p.EditSetText(te, kLong, (int32_t)strlen(kLong), UI::Style::Small);
+    TextPane scrolled(box);
+    p.EditSetText(scrolled, kLong, UI::Style::Small);
     hidden.visible = false;
     gCurDialog = &hidden;
-    p.EditScroll(te, -18, spec, Colour(0x1000, 0x3000, 0x1000));
+    p.EditScroll(scrolled, -18, spec, Colour(0x1000, 0x3000, 0x1000));
     gCurDialog = current;
-    TEDispose(te);
 }
 
 /* a stretched copy between targets, Painters nested */
@@ -822,8 +821,8 @@ const Item kDialogItems[] = {
 struct TestDialog {
     DialogPtr dlg = NULL;
     TestPort load;                      /* its load page: drawn on, then copied onto the dialog */
-    TEHandle edit = NULL;
-    TEHandle scrolled = NULL;
+    TextPane edit;
+    TextPane scrolled;
     ScrollRec **list = NULL;
 };
 
@@ -845,7 +844,7 @@ void TestDialogUpdate(void)
         "An edit record on a dialog: its text wrapped into the box in the small style, with enough words to "
         "fill more rows than the box holds, so that the scrolled one starts at another line than this one.";
     const UI::TextSpec white = { UI::Style::Small, UI::kWhite };
-    const TestDialog &test = *gDrawnDialog;
+    TestDialog &test = *gDrawnDialog;
     UI::Painter p(UI::Surface::Dialog(test.dlg));
     Point cell;
     Rect r;
@@ -853,10 +852,10 @@ void TestDialogUpdate(void)
     SetRect(&r, 70, 8, 412, 30);
     p.Fill(r, Colour(0x2000, 0x2000, 0x6000));
     p.Text(150, 24, "Drawn by the update proc", { UI::Style::System, UI::kWhite });
-    p.EditSetText(test.edit, kLong, (int32_t)strlen(kLong), UI::Style::Small);
-    p.EditDraw(test.edit, (*test.edit)->viewRect, white, Colour(0x2000, 0x2000, 0x4000));
-    p.EditSetText(test.scrolled, kLong, (int32_t)strlen(kLong), UI::Style::Small);
-    (*test.scrolled)->destRect = (*test.scrolled)->viewRect;
+    p.EditSetText(test.edit, kLong, UI::Style::Small);
+    p.EditDraw(test.edit, test.edit.view, white, Colour(0x2000, 0x2000, 0x4000));
+    p.EditSetText(test.scrolled, kLong, UI::Style::Small);
+    test.scrolled.dest = test.scrolled.view;
     p.EditScroll(test.scrolled, -14, white, Colour(0x1000, 0x3000, 0x1000));
     p.List(test.list);
     cell.h = 0;
@@ -891,10 +890,6 @@ void DropTestDialog(TestDialog &test)
         gPause = paused;
         gSpriteWorld = world;
     }
-    if (test.edit != NULL)
-        TEDispose(test.edit);
-    if (test.scrolled != NULL)
-        TEDispose(test.scrolled);
     if (test.list != NULL)
         LDispose(test.list);
     test.load.Drop();
@@ -930,9 +925,9 @@ bool MakeTestDialog(TestDialog &test, double scale)
     SetControlValue(DialogItemAt(test.dlg, 2), 1);
     SelectDialogItemText(test.dlg, kEditItem, 0, 4);
     SetRect(&box, 140, 40, 412, 100);
-    test.edit = TENew(&box, &box);
+    test.edit = TextPane(box);
     SetRect(&box, 140, 104, 412, 140);
-    test.scrolled = TENew(&box, &box);
+    test.scrolled = TextPane(box);
     SetRect(&box, 140, 146, 397, 146 + 4 * kListRowHeight);
     SetRect(&rows, 0, 0, 1, kListRows);
     cellSize.h = box.right - box.left;

@@ -5,6 +5,8 @@
 #include "platform.h"
 #include "scaleddraw.h"
 
+struct TextPane;
+
 namespace UI {
 
 class Canvas;
@@ -187,12 +189,12 @@ public:
     int SpansHeight(const Rect &box, const void *text, uint32_t length, Style style);
     int LineHeight(Style style);
 
-    /* -- Toolbox records: a TextEdit record's text, a List Manager list's rows and scroll bar -- */
-    void EditSetText(TEHandle te, const void *text, int32_t length, Style style);  /* wrapped in the style */
-    void EditMeasure(TEHandle te, Style style);                                    /* wrapped again */
-    void EditDraw(TEHandle te, const Rect &area, const TextSpec &spec, const RGBColor &background);
+    /* -- a text pane's text, a List Manager list's rows and scroll bar -- */
+    void EditSetText(TextPane &pane, std::string text, Style style);               /* wrapped in the style */
+    void EditMeasure(TextPane &pane, Style style);                                 /* wrapped again */
+    void EditDraw(const TextPane &pane, const Rect &area, const TextSpec &spec, const RGBColor &background);
     /* scrolled by dv rows, pinned to its ends, drawn, and the current dialog's window shown */
-    void EditScroll(TEHandle te, short dv, const TextSpec &spec, const RGBColor &background);
+    void EditScroll(TextPane &pane, short dv, const TextSpec &spec, const RGBColor &background);
     void List(ScrollRec **list);
     void ListSelect(ScrollRec **list, bool on, Point cell);                        /* a row (de)selected, drawn */
     /* the surface of the list being drawn, for its draw proc; draws nothing outside List and ListSelect */

@@ -13,8 +13,9 @@
 #include "scrolltext.h"
 #include "painter.h"
 #include "text.h"
+#include "textpane.h"
 
-static TEHandle offerTextHandle;
+static TextPane offerText;
 
 #define kWideDlogID               0x03fc
 #define kNarrowDlogID             0x03f8
@@ -36,7 +37,7 @@ constexpr ScrollingText::Layout kOfferTextLayout = { SingleMissionItem::kText, S
 
 static ScrollingText OfferText()
 {
-    return ScrollingText(missionDialog, offerTextHandle, kOfferTextLayout);
+    return ScrollingText(missionDialog, offerText, kOfferTextLayout);
 }
 
 namespace {
@@ -134,11 +135,10 @@ short SingleMissionDialog::Run(short offered)
     MungeBriefing(1, mission);
 
     box = ItemBox(missionDialog, SingleMissionItem::kText);
-    offerTextHandle = TENew(&box, &box);
-    UI::Painter(UI::Surface::Dialog(missionDialog))
-        .EditSetText(offerTextHandle, briefingTextPtr, strlen(briefingTextPtr), UI::Style::Small);
+    offerText = TextPane(box);
+    UI::Painter(UI::Surface::Dialog(missionDialog)).EditSetText(offerText, briefingTextPtr, UI::Style::Small);
 
-    shown = (*offerTextHandle)->height;
+    shown = offerText.height;
     itemHeight = box.bottom - box.top;
     if (shown < itemHeight) {
         if (descResourcePictId < 128) {
@@ -160,9 +160,9 @@ short SingleMissionDialog::Run(short offered)
             box.bottom -= shift;
             SetItemBox(missionDialog, SingleMissionItem::kText, box);
         }
-        (*offerTextHandle)->destRect = ItemBox(missionDialog, SingleMissionItem::kText);
-        (*offerTextHandle)->viewRect = ItemBox(missionDialog, SingleMissionItem::kText);
-        UI::Painter(UI::Surface::Dialog(missionDialog)).EditMeasure(offerTextHandle, UI::Style::Small);
+        offerText.dest = ItemBox(missionDialog, SingleMissionItem::kText);
+        offerText.view = ItemBox(missionDialog, SingleMissionItem::kText);
+        UI::Painter(UI::Surface::Dialog(missionDialog)).EditMeasure(offerText, UI::Style::Small);
     }
 
     strcpy((char *)missionButtonLabel[0], "");
@@ -249,8 +249,7 @@ short SingleMissionDialog::Run(short offered)
     dialog.Close();
     for (i = 0; i < kMissionPictCount; i++)
         backdrops[i].Release();
-    TEDispose(offerTextHandle);
-    offerTextHandle = NULL;
+    offerText = TextPane();
     if (screenFaded != 0) {
         if (playerIsLanded != 0)
             UpdateAllPortDialogs();
@@ -456,6 +455,6 @@ void SingleMissionDialogUpdate(void)
         }
     }
     r = ItemBox(missionDialog, SingleMissionItem::kText);
-    p.EditDraw(offerTextHandle, r, { UI::Style::Small, UI::kWhite }, UI::kBlack);
+    p.EditDraw(offerText, r, { UI::Style::Small, UI::kWhite }, UI::kBlack);
     LoadPageToDialog(missionDialog);
 }

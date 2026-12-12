@@ -11,13 +11,14 @@
 #include "textitems.h"
 #include "scrolltext.h"
 #include "painter.h"
+#include "textpane.h"
 
 static Boolean TextDialogFilter(DialogPtr unused, const DialogEvent &ev, short *itemHit);
 static void TextDialogUpdate(void);
 
 DialogPtr textDialog;
 static PicHandle textDialogBackgroundPic[3];
-static TEHandle textDialogTextHandle;
+static TextPane textDialogText;
 
 /* the text item, its scroll buttons and TextButtons' slots for them */
 constexpr ScrollingText::Layout kTextLayout = { TextItem::kBody, TextItem::kScrollUp, TextItem::kScrollDown,
@@ -25,7 +26,7 @@ constexpr ScrollingText::Layout kTextLayout = { TextItem::kBody, TextItem::kScro
 
 static ScrollingText DialogText()
 {
-    return ScrollingText(textDialog, textDialogTextHandle, kTextLayout);
+    return ScrollingText(textDialog, textDialogText, kTextLayout);
 }
 
 /* the load page and the screen black, under the intro text */
@@ -112,11 +113,11 @@ void ShowTextDialog(Boolean allowMap, Boolean showMovie)
             backdrops[i].Load(kTextDlgBackdropPictID + i);
     }
     box = ItemBox(textDialog, TextItem::kBody);
-    textDialogTextHandle = TENew(&box, &box);
+    textDialogText = TextPane(box);
     {
         UI::Painter p(UI::Surface::Dialog(textDialog));
-        p.EditSetText(textDialogTextHandle, textShowString, strlen(textShowString), UI::Style::Small);
-        textHeight = p.WrappedHeight((*textDialogTextHandle)->text, (*textDialogTextHandle)->textLength,
+        p.EditSetText(textDialogText, textShowString, UI::Style::Small);
+        textHeight = p.WrappedHeight(textDialogText.text.data(), (int32_t)textDialogText.text.size(),
                                      box.right - box.left, UI::Style::Small);
     }
     box = ItemBox(textDialog, TextItem::kBody);
@@ -141,9 +142,9 @@ void ShowTextDialog(Boolean allowMap, Boolean showMovie)
         box = ItemBox(textDialog, TextItem::kBody);
         box.bottom -= slack;
         SetItemBox(textDialog, TextItem::kBody, box);
-        (*textDialogTextHandle)->destRect = ItemBox(textDialog, TextItem::kBody);
-        (*textDialogTextHandle)->viewRect = ItemBox(textDialog, TextItem::kBody);
-        UI::Painter(UI::Surface::Dialog(textDialog)).EditMeasure(textDialogTextHandle, UI::Style::Small);
+        textDialogText.dest = ItemBox(textDialog, TextItem::kBody);
+        textDialogText.view = ItemBox(textDialog, TextItem::kBody);
+        UI::Painter(UI::Surface::Dialog(textDialog)).EditMeasure(textDialogText, UI::Style::Small);
     }
     UpdateAllPortDialogs();
     lastTextScrollTime = ReadTick();
@@ -179,8 +180,7 @@ void ShowTextDialog(Boolean allowMap, Boolean showMovie)
     }
 
     do {
-        if ((*textDialogTextHandle)->viewRect.top
-            > (*textDialogTextHandle)->destRect.top)
+        if (textDialogText.view.top > textDialogText.dest.top)
             canScrollTextUp = 1;
         else
             canScrollTextUp = 0;
@@ -198,8 +198,7 @@ void ShowTextDialog(Boolean allowMap, Boolean showMovie)
     dialog.Close();
     for (i = 0; i < 3; i++)
         backdrops[i].Release();
-    TEDispose(textDialogTextHandle);
-    textDialogTextHandle = NULL;
+    textDialogText = TextPane();
 
     if (gPause) {
         if (showingIntroText) {
@@ -325,6 +324,6 @@ static void TextDialogUpdate(void)
         }
     }
     r = ItemBox(textDialog, TextItem::kBody);
-    p.EditDraw(textDialogTextHandle, r, { UI::Style::Small, UI::kWhite }, UI::kBlack);
+    p.EditDraw(textDialogText, r, { UI::Style::Small, UI::kWhite }, UI::kBlack);
     LoadPageToDialog(textDialog);
 }
