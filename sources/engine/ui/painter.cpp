@@ -503,7 +503,7 @@ int Painter::LineHeight(Style style)
 
 /* -- text panes and lists: measured in the style's font on this surface, drawn here -- */
 
-void Painter::EditSetText(TextPane &pane, std::string text, Style style)
+void Painter::PaneSetText(TextPane &pane, std::string text, Style style)
 {
     if (!Bind())
         return;
@@ -511,7 +511,7 @@ void Painter::EditSetText(TextPane &pane, std::string text, Style style)
     pane.Measure(FontOf(style, false), port->pix);
 }
 
-void Painter::EditMeasure(TextPane &pane, Style style)
+void Painter::PaneMeasure(TextPane &pane, Style style)
 {
     if (!Bind())
         return;
@@ -519,7 +519,7 @@ void Painter::EditMeasure(TextPane &pane, Style style)
 }
 
 // FUNCTION: EVNOVA 0x004bcf30
-void Painter::EditDraw(const TextPane &pane, const Rect &area, const TextSpec &spec, const RGBColor &background)
+void Painter::PaneDraw(const TextPane &pane, const Rect &area, const TextSpec &spec, const RGBColor &background)
 {
     if (!Bind())
         return;
@@ -528,12 +528,12 @@ void Painter::EditDraw(const TextPane &pane, const Rect &area, const TextSpec &s
     ScreenEndScene();
 }
 
-void Painter::EditScroll(TextPane &pane, short dv, const TextSpec &spec, const RGBColor &background)
+void Painter::PaneScroll(TextPane &pane, short dv, const TextSpec &spec, const RGBColor &background)
 {
     if (!Bind())
         return;
     pane.PinScroll(dv);
-    EditDraw(pane, pane.view, spec, background);
+    PaneDraw(pane, pane.view, spec, background);
     ShowDialogs(false);
 }
 

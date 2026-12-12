@@ -31,7 +31,7 @@ static void ScrollDialogText(DialogPtr dlg, short item, TextPane &pane, short dv
     }
 
     savedTop = pane.dest.top;
-    UI::Painter(UI::Surface::Load()).EditScroll(pane, dv, { UI::Style::Small, UI::kWhite }, UI::kBlack);
+    UI::Painter(UI::Surface::Load()).PaneScroll(pane, dv, { UI::Style::Small, UI::kWhite }, UI::kBlack);
     lastTextScrollTime = ReadTick();
 
     if (pane.view.top > pane.dest.top)

@@ -136,7 +136,7 @@ short SingleMissionDialog::Run(short offered)
 
     box = ItemBox(missionDialog, SingleMissionItem::kText);
     offerText = TextPane(box);
-    UI::Painter(UI::Surface::Dialog(missionDialog)).EditSetText(offerText, briefingTextPtr, UI::Style::Small);
+    UI::Painter(UI::Surface::Dialog(missionDialog)).PaneSetText(offerText, briefingTextPtr, UI::Style::Small);
 
     shown = offerText.height;
     itemHeight = box.bottom - box.top;
@@ -162,7 +162,7 @@ short SingleMissionDialog::Run(short offered)
         }
         offerText.dest = ItemBox(missionDialog, SingleMissionItem::kText);
         offerText.view = ItemBox(missionDialog, SingleMissionItem::kText);
-        UI::Painter(UI::Surface::Dialog(missionDialog)).EditMeasure(offerText, UI::Style::Small);
+        UI::Painter(UI::Surface::Dialog(missionDialog)).PaneMeasure(offerText, UI::Style::Small);
     }
 
     strcpy((char *)missionButtonLabel[0], "");
@@ -455,6 +455,6 @@ void SingleMissionDialogUpdate(void)
         }
     }
     r = ItemBox(missionDialog, SingleMissionItem::kText);
-    p.EditDraw(offerText, r, { UI::Style::Small, UI::kWhite }, UI::kBlack);
+    p.PaneDraw(offerText, r, { UI::Style::Small, UI::kWhite }, UI::kBlack);
     LoadPageToDialog(missionDialog);
 }

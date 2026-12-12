@@ -1,5 +1,5 @@
 /* textpane.cpp -- a text pane's measure and scroll (win TU region 0x004bcd30-0x004bcf80; its draw, 0x004bcf30, is
-   Painter::EditDraw) */
+   Painter::PaneDraw) */
 
 #include "textpane.h"
 #include "textlayout.h"

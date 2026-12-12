@@ -190,11 +190,11 @@ public:
     int LineHeight(Style style);
 
     /* -- a text pane's text, a List Manager list's rows and scroll bar -- */
-    void EditSetText(TextPane &pane, std::string text, Style style);               /* wrapped in the style */
-    void EditMeasure(TextPane &pane, Style style);                                 /* wrapped again */
-    void EditDraw(const TextPane &pane, const Rect &area, const TextSpec &spec, const RGBColor &background);
+    void PaneSetText(TextPane &pane, std::string text, Style style);               /* wrapped in the style */
+    void PaneMeasure(TextPane &pane, Style style);                                 /* wrapped again */
+    void PaneDraw(const TextPane &pane, const Rect &area, const TextSpec &spec, const RGBColor &background);
     /* scrolled by dv rows, pinned to its ends, drawn, and the current dialog's window shown */
-    void EditScroll(TextPane &pane, short dv, const TextSpec &spec, const RGBColor &background);
+    void PaneScroll(TextPane &pane, short dv, const TextSpec &spec, const RGBColor &background);
     void List(ScrollRec **list);
     void ListSelect(ScrollRec **list, bool on, Point cell);                        /* a row (de)selected, drawn */
     /* the surface of the list being drawn, for its draw proc; draws nothing outside List and ListSelect */

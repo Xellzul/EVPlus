@@ -182,8 +182,8 @@ void PlayerInfoDialog::Run()
         UI::Painter measure(UI::Surface::Dialog(infoDialog));
 
         for (i = 0; i < 3; i++) {
-            measure.EditSetText(measured, playerInfoText[i], UI::Style::Small);
-            measure.EditMeasure(measured, UI::Style::Small);
+            measure.PaneSetText(measured, playerInfoText[i], UI::Style::Small);
+            measure.PaneMeasure(measured, UI::Style::Small);
             height = measured.height;
             if (height > tallest || tallest <= 0)
                 tallest = height;

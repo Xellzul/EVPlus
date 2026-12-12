@@ -418,16 +418,16 @@ void DrawEdits(UI::Painter &p)
     Mark("edit draw", kText, 8, 468, 316, 528);
     SetRect(&box, 8, 468, 316, 528);
     TextPane drawn(box);
-    p.EditSetText(drawn, kLong, UI::Style::Small);
-    p.EditDraw(drawn, box, spec, Colour(0x2000, 0x2000, 0x4000));
+    p.PaneSetText(drawn, kLong, UI::Style::Small);
+    p.PaneDraw(drawn, box, spec, Colour(0x2000, 0x2000, 0x4000));
 
     Mark("edit scroll", kText, 324, 468, 636, 528);
     SetRect(&box, 324, 468, 636, 504);
     TextPane scrolled(box);
-    p.EditSetText(scrolled, kLong, UI::Style::Small);
+    p.PaneSetText(scrolled, kLong, UI::Style::Small);
     hidden.visible = false;
     gCurDialog = &hidden;
-    p.EditScroll(scrolled, -18, spec, Colour(0x1000, 0x3000, 0x1000));
+    p.PaneScroll(scrolled, -18, spec, Colour(0x1000, 0x3000, 0x1000));
     gCurDialog = current;
 }
 
@@ -852,11 +852,11 @@ void TestDialogUpdate(void)
     SetRect(&r, 70, 8, 412, 30);
     p.Fill(r, Colour(0x2000, 0x2000, 0x6000));
     p.Text(150, 24, "Drawn by the update proc", { UI::Style::System, UI::kWhite });
-    p.EditSetText(test.edit, kLong, UI::Style::Small);
-    p.EditDraw(test.edit, test.edit.view, white, Colour(0x2000, 0x2000, 0x4000));
-    p.EditSetText(test.scrolled, kLong, UI::Style::Small);
+    p.PaneSetText(test.edit, kLong, UI::Style::Small);
+    p.PaneDraw(test.edit, test.edit.view, white, Colour(0x2000, 0x2000, 0x4000));
+    p.PaneSetText(test.scrolled, kLong, UI::Style::Small);
     test.scrolled.dest = test.scrolled.view;
-    p.EditScroll(test.scrolled, -14, white, Colour(0x1000, 0x3000, 0x1000));
+    p.PaneScroll(test.scrolled, -14, white, Colour(0x1000, 0x3000, 0x1000));
     p.List(test.list);
     cell.h = 0;
     cell.v = 2;

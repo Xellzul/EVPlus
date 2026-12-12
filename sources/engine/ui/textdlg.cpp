@@ -116,7 +116,7 @@ void ShowTextDialog(Boolean allowMap, Boolean showMovie)
     textDialogText = TextPane(box);
     {
         UI::Painter p(UI::Surface::Dialog(textDialog));
-        p.EditSetText(textDialogText, textShowString, UI::Style::Small);
+        p.PaneSetText(textDialogText, textShowString, UI::Style::Small);
         textHeight = p.WrappedHeight(textDialogText.text.data(), (int32_t)textDialogText.text.size(),
                                      box.right - box.left, UI::Style::Small);
     }
@@ -144,7 +144,7 @@ void ShowTextDialog(Boolean allowMap, Boolean showMovie)
         SetItemBox(textDialog, TextItem::kBody, box);
         textDialogText.dest = ItemBox(textDialog, TextItem::kBody);
         textDialogText.view = ItemBox(textDialog, TextItem::kBody);
-        UI::Painter(UI::Surface::Dialog(textDialog)).EditMeasure(textDialogText, UI::Style::Small);
+        UI::Painter(UI::Surface::Dialog(textDialog)).PaneMeasure(textDialogText, UI::Style::Small);
     }
     UpdateAllPortDialogs();
     lastTextScrollTime = ReadTick();
@@ -324,6 +324,6 @@ static void TextDialogUpdate(void)
         }
     }
     r = ItemBox(textDialog, TextItem::kBody);
-    p.EditDraw(textDialogText, r, { UI::Style::Small, UI::kWhite }, UI::kBlack);
+    p.PaneDraw(textDialogText, r, { UI::Style::Small, UI::kWhite }, UI::kBlack);
     LoadPageToDialog(textDialog);
 }
