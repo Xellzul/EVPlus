@@ -2,7 +2,7 @@
    coverage, a clear pixel around it. */
 #pragma once
 
-#include "fontraster.h"
+#include "engine/text/fontraster.hpp"
 #include "platform.h"
 
 namespace UI {

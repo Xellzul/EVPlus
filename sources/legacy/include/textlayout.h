@@ -3,7 +3,7 @@
    come with the call. */
 #pragma once
 
-#include "fontraster.h"
+#include "engine/text/fontraster.hpp"
 #include "uiscale.h"
 
 namespace TextLayout {

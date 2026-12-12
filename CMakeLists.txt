@@ -20,6 +20,7 @@ endif()
 
 set(SRC ${CMAKE_SOURCE_DIR}/sources)
 set(LEGACY ${SRC}/legacy)
+set(ENGINE ${SRC}/engine)
 
 # A pinned release tarball: USER_TARBALL when given, else NAME downloaded from URL into DOWNLOAD_DIR (once, for
 # every build). Either is checked against SHA256. OUT gets its path; HINT is the way out named when the download
@@ -259,6 +260,7 @@ target_compile_definitions(yyjson PRIVATE ${YYJSON_DEFS})
 target_compile_options(yyjson PRIVATE -O2 -ffunction-sections -fdata-sections -w)
 
 file(GLOB_RECURSE GAME_SRC CONFIGURE_DEPENDS ${LEGACY}/*.cpp)
+file(GLOB_RECURSE ENGINE_SRC CONFIGURE_DEPENDS ${ENGINE}/*.cpp)
 if(WIN32)
   list(REMOVE_ITEM GAME_SRC ${LEGACY}/platform/platform_unix.cpp)
 else()
@@ -282,12 +284,12 @@ if(WIN32)
   set(SYSTEM_LIBS kernel32 user32 gdi32 advapi32 shell32 comdlg32)
   # one file to hand out: everything but FFmpeg in the exe
   set(SYSTEM_LINK -static)
-  add_executable(evnova_ce WIN32 ${GAME_SRC} ${LEGACY}/rsrc/evnova.rc)
+  add_executable(evnova_ce WIN32 ${GAME_SRC} ${ENGINE_SRC} ${LEGACY}/rsrc/evnova.rc)
   set(DEAD_CODE_LINK -Wl,--gc-sections "-Wl,-Map=${CMAKE_BINARY_DIR}/evnova_ce.map")
 elseif(APPLE)
   set(SYSTEM_LIBS "-framework CoreText" "-framework CoreFoundation")
   set(SYSTEM_LINK "")
-  add_executable(evnova_ce ${GAME_SRC})
+  add_executable(evnova_ce ${GAME_SRC} ${ENGINE_SRC})
   # FFmpeg from the program's folder
   set_target_properties(evnova_ce PROPERTIES BUILD_WITH_INSTALL_RPATH ON INSTALL_RPATH "@executable_path")
   set(DEAD_CODE_LINK -Wl,-dead_strip "-Wl,-map,${CMAKE_BINARY_DIR}/evnova_ce.map")
@@ -298,17 +300,17 @@ else()
   # FFmpeg from the program's folder, also for its libraries among themselves (RPATH, not RUNPATH); the game's
   # FreeType kept to itself, apart from the system's that fontconfig uses
   set(SYSTEM_LINK -Wl,--disable-new-dtags -Wl,--exclude-libs,libfreetype.a)
-  add_executable(evnova_ce ${GAME_SRC})
+  add_executable(evnova_ce ${GAME_SRC} ${ENGINE_SRC})
   set_target_properties(evnova_ce PROPERTIES BUILD_WITH_INSTALL_RPATH ON INSTALL_RPATH "\$ORIGIN")
   set(DEAD_CODE_LINK -Wl,--gc-sections "-Wl,-Map=${CMAKE_BINARY_DIR}/evnova_ce.map")
 endif()
-target_include_directories(evnova_ce PRIVATE ${LEGACY}/include)
+target_include_directories(evnova_ce PRIVATE ${SRC} ${LEGACY}/include)
 target_compile_options(evnova_ce PRIVATE ${EVNOVA_FLAGS})
 if(EVPLUS_TEST_PAGES)
   target_compile_definitions(evnova_ce PRIVATE EVPLUS_TEST_PAGES=1)
 endif()
 target_include_directories(evnova_ce PRIVATE ${FFMPEG_ROOT}/include)
-set_source_files_properties(${LEGACY}/port/fontraster.cpp PROPERTIES
+set_source_files_properties(${ENGINE}/text/fontraster.cpp PROPERTIES
     INCLUDE_DIRECTORIES ${FREETYPE_ROOT}/include/freetype2)
 set_source_files_properties(${LEGACY}/port/prefsjson.cpp ${LEGACY}/port/rulesjson.cpp PROPERTIES
     COMPILE_DEFINITIONS "${YYJSON_DEFS}" INCLUDE_DIRECTORIES ${YYJSON_DIR}/src)

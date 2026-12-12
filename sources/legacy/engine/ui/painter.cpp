@@ -5,7 +5,7 @@
 #include <vector>
 #include "canvas.h"
 #include "dialogs.h"
-#include "fontraster.h"
+#include "engine/text/fontraster.hpp"
 #include "game.h"
 #include "gameconst.h"
 #include "render.h"

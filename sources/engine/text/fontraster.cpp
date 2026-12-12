@@ -11,7 +11,7 @@
 #include FT_OUTLINE_H
 #include FT_TRUETYPE_TABLES_H
 #include FT_TRUETYPE_TAGS_H
-#include "fontraster.h"
+#include "engine/text/fontraster.hpp"
 #include "platform.h"
 
 #define kBuckets        251             /* glyph cache: a small prime */

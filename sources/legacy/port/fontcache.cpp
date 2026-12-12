@@ -1,13 +1,13 @@
 /* fontcache.cpp -- the port's font families: a Mac font name to the font file its text is drawn with. The exe
    kept a list of GDI fonts per family and size (CreateFontA; win 0x004bc3e0-0x004bc75d); the files are
-   opened here and drawn by port/fontraster.cpp. Notes: Research/notes/fontcache.md */
+   opened here and drawn by engine/text/fontraster.cpp. Notes: Research/notes/fontcache.md */
 
 #include "dialogs.h"
 
 #include "burgerplat.h"
 #include "burger.h"
 #include "platform.h"
-#include "fontraster.h"
+#include "engine/text/fontraster.hpp"
 #include "text.h"
 #include "crashlog.h"
 

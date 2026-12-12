@@ -3,7 +3,7 @@
 
 #include <vector>
 #include "burger.h"
-#include "fontraster.h"
+#include "engine/text/fontraster.hpp"
 #include "textlayout.h"
 
 namespace TextLayout {
