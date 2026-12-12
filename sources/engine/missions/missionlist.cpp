@@ -22,15 +22,14 @@ void MissionList::Create(DialogPtr dlg, const Rect &box, short rows, bool scroll
     SetRect(&cellBounds, 0, 0, 1, rows);
     cellSize.v = kRowHeight;
     cellSize.h = box.right - box.left;
-    list = nv_NewDialog(&box, &cellBounds, cellSize, MissionListDefinition, (CGrafPtr)dlg,
-                        scrollBar);
+    list = nv_NewDialog(&box, &cellBounds, cellSize, MissionListDefinition, dlg, scrollBar);
     LockAHandle((Handle)list);
 }
 
 /* the dialog the list was created on */
 UI::Surface MissionList::Dialog() const
 {
-    return UI::Surface::Dialog((DialogPtr)(*list)->port);
+    return UI::Surface::Dialog((*list)->dialog);
 }
 
 /* drawing is off until the row is selected, so nothing is drawn here */

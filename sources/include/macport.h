@@ -202,7 +202,7 @@ typedef void (*ListDrawProcPtr)(short lMessage, Boolean lSelect, Rect *lRect,
                                 Point *lCell, int32_t lDataOffset, int32_t lDataLen,
                                 struct ScrollRec **lHandle);
 typedef struct ScrollRec {
-    CGrafPtr port;
+    DialogPtr dialog;   /* the dialog the list is drawn on */
     Rect rView;
     Rect dataBounds;
     Point indent;
@@ -469,7 +469,7 @@ extern void LSetCell(void *text, int32_t length, Point cell,
 extern Boolean LGetSelect(int32_t unused, Point *cell, ScrollRec **list); /* 0x004d1d10 */
 extern void LDispose(ScrollRec **list);                     /* 0x004d1b40 */
 extern ScrollRec **nv_NewDialog(const Rect *rView, const Rect *dataBounds,
-                                Point cellSize, ListDrawProcPtr drawProc, CGrafPtr port,
+                                Point cellSize, ListDrawProcPtr drawProc, DialogPtr dlg,
                                 unsigned char hasScrollBar);     /* 0x004d1a60 */
 
 extern TEHandle TENew(const Rect *destRect, const Rect *viewRect);

@@ -937,7 +937,7 @@ bool MakeTestDialog(TestDialog &test, double scale)
     SetRect(&rows, 0, 0, 1, kListRows);
     cellSize.h = box.right - box.left;
     cellSize.v = kListRowHeight;
-    test.list = nv_NewDialog(&box, &rows, cellSize, TestListRow, (CGrafPtr)test.dlg, 1);
+    test.list = nv_NewDialog(&box, &rows, cellSize, TestListRow, test.dlg, 1);
     cell.h = 0;
     for (cell.v = 0; cell.v < kListRows; cell.v++) {
         std::string row = "List row " + std::to_string(cell.v + 1) + ", drawn by its draw proc";

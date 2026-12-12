@@ -849,7 +849,7 @@ void OffsetDialogWindow(DialogPtr dlg, short dh, short dv, char redraw)
 
 // FUNCTION: EVNOVA 0x004d1a60
 ScrollRec **nv_NewDialog(const Rect *rView, const Rect *dataBounds,
-                         Point cellSize, ListDrawProcPtr drawProc, CGrafPtr port,
+                         Point cellSize, ListDrawProcPtr drawProc, DialogPtr dlg,
                          unsigned char hasScrollBar)
 {
     ScrollRec **list;
@@ -858,7 +858,7 @@ ScrollRec **nv_NewDialog(const Rect *rView, const Rect *dataBounds,
 
     list = (ScrollRec **)AllocAHandle2(sizeof(ScrollRec), 0);
     memset(*list, 0, sizeof(ScrollRec));
-    (*list)->port = port;
+    (*list)->dialog = dlg;
     r = &(*list)->rView;
     r->top = rView->top;
     r->left = rView->left;
