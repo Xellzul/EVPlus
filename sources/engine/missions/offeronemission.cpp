@@ -135,36 +135,34 @@ short SingleMissionDialog::Run(short offered)
 
     box = ItemBox(missionDialog, SingleMissionItem::kText);
     offerTextHandle = TENew(&box, &box);
-    if (offerTextHandle != NULL) {
-        UI::Painter(UI::Surface::Dialog(missionDialog))
-            .EditSetText(offerTextHandle, briefingTextPtr, strlen(briefingTextPtr), UI::Style::Small);
+    UI::Painter(UI::Surface::Dialog(missionDialog))
+        .EditSetText(offerTextHandle, briefingTextPtr, strlen(briefingTextPtr), UI::Style::Small);
 
-        shown = TETextHeight(offerTextHandle);
-        itemHeight = box.bottom - box.top;
-        if (shown < itemHeight) {
-            if (descResourcePictId < 128) {
-                shown = shown < kMinTextHeight
-                             ? (short)kMinTextHeight : shown;
-                box = DialogPortBox(missionDialog);
-                shift = itemHeight - shown - kTextMargin;
-                box.bottom -= shift;
-                SizeDialogWindow(missionDialog, box.right - box.left,
-                             box.bottom - box.top, 1);
-                floatZero = 0;
-                floatZero += shift * 0.3;
-                OffsetDialogWindow(missionDialog, 0, floatZero, 1);
+    shown = TETextHeight(offerTextHandle);
+    itemHeight = box.bottom - box.top;
+    if (shown < itemHeight) {
+        if (descResourcePictId < 128) {
+            shown = shown < kMinTextHeight
+                         ? (short)kMinTextHeight : shown;
+            box = DialogPortBox(missionDialog);
+            shift = itemHeight - shown - kTextMargin;
+            box.bottom -= shift;
+            SizeDialogWindow(missionDialog, box.right - box.left,
+                         box.bottom - box.top, 1);
+            floatZero = 0;
+            floatZero += shift * 0.3;
+            OffsetDialogWindow(missionDialog, 0, floatZero, 1);
 
-                MoveItem(missionDialog, SingleMissionItem::kAccept, 0, -shift);
-                MoveItem(missionDialog, SingleMissionItem::kRefuse, 0, -shift);
-                MoveItem(missionDialog, SingleMissionItem::kLoneAccept, 0, -shift);
-                box = ItemBox(missionDialog, SingleMissionItem::kText);
-                box.bottom -= shift;
-                SetItemBox(missionDialog, SingleMissionItem::kText, box);
-            }
-            (*offerTextHandle)->destRect = ItemBox(missionDialog, SingleMissionItem::kText);
-            (*offerTextHandle)->viewRect = ItemBox(missionDialog, SingleMissionItem::kText);
-            UI::Painter(UI::Surface::Dialog(missionDialog)).EditMeasure(offerTextHandle, UI::Style::Small);
+            MoveItem(missionDialog, SingleMissionItem::kAccept, 0, -shift);
+            MoveItem(missionDialog, SingleMissionItem::kRefuse, 0, -shift);
+            MoveItem(missionDialog, SingleMissionItem::kLoneAccept, 0, -shift);
+            box = ItemBox(missionDialog, SingleMissionItem::kText);
+            box.bottom -= shift;
+            SetItemBox(missionDialog, SingleMissionItem::kText, box);
         }
+        (*offerTextHandle)->destRect = ItemBox(missionDialog, SingleMissionItem::kText);
+        (*offerTextHandle)->viewRect = ItemBox(missionDialog, SingleMissionItem::kText);
+        UI::Painter(UI::Surface::Dialog(missionDialog)).EditMeasure(offerTextHandle, UI::Style::Small);
     }
 
     strcpy((char *)missionButtonLabel[0], "");
@@ -251,10 +249,8 @@ short SingleMissionDialog::Run(short offered)
     dialog.Close();
     for (i = 0; i < kMissionPictCount; i++)
         backdrops[i].Release();
-    if (offerTextHandle != NULL) {
-        TEDispose(offerTextHandle);
-        offerTextHandle = NULL;
-    }
+    TEDispose(offerTextHandle);
+    offerTextHandle = NULL;
     if (screenFaded != 0) {
         if (playerIsLanded != 0)
             UpdateAllPortDialogs();
