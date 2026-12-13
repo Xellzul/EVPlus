@@ -159,10 +159,11 @@ public:
     int DeviceWidth(const std::string &text, int count, const TextSpec &spec);
     /* the height of text wrapped as Measure measures it, into width, in spec's font */
     int WrappedHeight(const void *text, int32_t length, int width, const TextSpec &spec);
-    /* the size spec's text is set at: its style's, or Small's when that font is missing */
-    short FontSize(const TextSpec &spec);
-    /* the baseline that puts spec's capitals in the middle of the rows top .. bottom - 1 */
-    short CapsCenteredV(short top, short bottom, const TextSpec &spec);
+    /* from h on, its capitals in the middle of the rows top .. bottom - 1 as the device draws them, kept to
+       deviceClip if set; returns the pen v of the logical row holding the drawn baseline, top when nothing
+       can be drawn */
+    short TextCapsCentered(short h, short top, short bottom, const std::string &text, const TextSpec &spec,
+                           const Rect *deviceClip = nullptr);
     /* continues where this painter's last Text ended or Pen put it; draws nothing before one */
     short Text(const std::string &text, const TextSpec &spec);
     void Pen(short h, short v);

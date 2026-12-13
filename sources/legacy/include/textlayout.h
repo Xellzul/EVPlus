@@ -110,7 +110,7 @@ int WrappedHeight(const Font &font, const PixMap &pix, const char *text, int cou
 int SpansHeight(const Font &font, const PixMap &pix, const void *text, uint32_t count, const Rect &box);
 /* a line's height: ascent and descent */
 int LineHeight(const Font &font);
-/* the baseline that puts the font's capitals in the middle of the rows top .. bottom - 1 */
-short CapsCenteredV(const Font &font, short top, short bottom);
+/* the device height of the capitals Draw draws with setup on map's surface; the ascent when there is no H */
+int CapHeight(const Setup &setup, const UI::Mapping &map);
 
 } // namespace TextLayout

@@ -1071,11 +1071,11 @@ void Canvas::Text(const TextLayout::Setup &setup, TextLayout::Pen &pen, const vo
 }
 
 int Canvas::TextDevice(const TextLayout::Setup &setup, int x, int baseline, const void *text, uint32_t length,
-                       const RGBColor &colour)
+                       const RGBColor &colour, const Rect *deviceClip)
 {
     if (composing)
         return x;
-    GlyphSink sink(*this, colour);
+    GlyphSink sink(*this, colour, deviceClip);
 
     return TextLayout::DrawAt(&sink, setup, text, length, x, baseline);
 }

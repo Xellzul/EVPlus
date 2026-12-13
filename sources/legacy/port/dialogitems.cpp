@@ -35,7 +35,6 @@ constexpr size_t kMenuEntryTail = 4;            /* icon, key, mark, style after 
 constexpr short kCheckBoxSize = 17;
 constexpr short kCheckMarkInset = 3;
 constexpr short kCheckBoxLabelX = 20;           /* the label's left, from the box's */
-constexpr short kCheckBoxBaselineDrop = 5;      /* the label's baseline below the item's middle */
 
 /* an edit field */
 constexpr short kEditTextInset = 3;             /* the text from the box's left, top and right */
@@ -60,10 +59,11 @@ constexpr short kFocusInset = 3;
 /* a text box's bottom below the baseline */
 constexpr short kTextDescent = 3;
 
-/* the baseline of a pop-up row's text, below the row's top */
-short PopUpRowBaseline(short textSize)
+/* a pop-up row's text from h on, its capitals centred in the row starting at rowTop */
+void PopUpRowText(UI::Painter &p, short h, short rowTop, const std::string &text, const UI::TextSpec &spec,
+                  const Rect *deviceClip = nullptr)
 {
-    return (textSize + kPopUpRowHeight) / 2 - 1;
+    p.TextCapsCentered(h, rowTop, (short)(rowTop + kPopUpRowHeight), text, spec, deviceClip);
 }
 
 /* the highlight of a pop-up row in area, the row starting at rowTop */
@@ -252,13 +252,15 @@ void DrawPopUpMenu(UI::Painter &p, const DialogColours &colours, const std::vect
     for (int32_t row = 0; row < (int32_t)entries.size(); row++) {
         short width = p.Measure(entries[row], spec) + kPopUpMenuEntryMargin;
         short rowTop = (short)(menu.top - scroll + row * kPopUpRowHeight);
-        short v = (short)(rowTop + PopUpRowBaseline(p.FontSize(spec)));
-        p.Text(menu.right - width, v, entries[row], spec);
+        PopUpRowText(p, menu.right - width, rowTop, entries[row], spec);
         if (row == litEntry - 1) {
             Rect hilite = PopUpRowHilite(menu, rowTop);
-            Rect deviceHilite = UI::Mapping(CurrentGrafPort->pix).DeviceRect(hilite);
+            UI::Mapping map(CurrentGrafPort->pix);
+            Rect kept;
+            SectRect(&hilite, &menu, &kept);
+            Rect deviceKept = map.DeviceRect(kept);
             p.Fill(hilite, colours.hilite);
-            p.Text(menu.right - width, v, entries[row], litSpec, menu, &deviceHilite);
+            PopUpRowText(p, menu.right - width, rowTop, entries[row], litSpec, &deviceKept);
         }
     }
     DrawBevel(p, menu, nullptr, colours.light, colours.dark);
@@ -663,8 +665,7 @@ void PushButton::Draw(UI::Painter &p) const
     p.Frame(box, colours.ink);
     if (hasText) {
         short width = p.Measure(text, spec);
-        short v = p.CapsCenteredV(box.top, box.bottom, spec);
-        p.Text((short)((box.right + box.left) / 2 - width / 2), v, text, spec);
+        p.TextCapsCentered((short)((box.right + box.left) / 2 - width / 2), box.top, box.bottom, text, spec);
         if (itemNo == owner->editItem)
             DrawFocusInside(p, box, title);
     }
@@ -689,8 +690,7 @@ void CheckBox::Draw(UI::Painter &p) const
     p.Frame(bevel, colours.ink);
     if (hasText) {
         short x = bevel.left + kCheckBoxLabelX;
-        short y = (box.top + box.bottom) / 2 + kCheckBoxBaselineDrop;
-        p.Text(x, y, text, spec);
+        short y = p.TextCapsCentered(x, box.top, box.bottom, text, spec);
         if (itemNo == owner->editItem)
             DrawDottedFrame(p, MeasureTextBox(p, text, spec, x, y), colours.ink);
     }
@@ -794,7 +794,7 @@ void PopUp::Draw(UI::Painter &p) const
     titleBox.left += kPopUpTitleInset;
     titleBox.right = MenuPart().left;
     p.Fill(titleBox, colours.paper);
-    p.Text(titleBox.left, titleBox.top + PopUpRowBaseline(p.FontSize(spec)), text, spec);
+    PopUpRowText(p, titleBox.left, titleBox.top, text, spec);
     DrawClosed(p);
 }
 
@@ -808,7 +808,7 @@ void PopUp::DrawClosed(UI::Painter &p) const
 
     DrawBevel(p, menuPart, &colours.face, colours.light, colours.dark);
     short width = p.Measure(shown, spec) + kPopUpEntryMargin;
-    p.Text(menuPart.right - width, menuPart.top + PopUpRowBaseline(p.FontSize(spec)), shown, spec);
+    PopUpRowText(p, menuPart.right - width, menuPart.top, shown, spec);
     if (owner->editItem == itemNo)
         DrawFocusInside(p, menuPart, colours.ink);
 }

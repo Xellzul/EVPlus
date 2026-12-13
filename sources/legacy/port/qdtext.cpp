@@ -156,15 +156,10 @@ int LineHeight(const Font &font)
     return metrics.heights.ascent + metrics.heights.descent;
 }
 
-short CapsCenteredV(const Font &font, short top, short bottom)
+int CapHeight(const Setup &setup, const UI::Mapping &map)
 {
-    Metrics metrics;
-
-    if (!MetricsOf(font, &metrics))
-        return (short)((top + bottom) / 2);
-    const RasterGlyph *capital = GlyphOf(metrics.spec, kCapital);
-    int capHeight = capital != NULL ? capital->top : metrics.heights.ascent;
-    return (short)((top + bottom + capHeight) / 2 + font.size - metrics.heights.ascent);
+    const RasterGlyph *capital = GlyphOf(setup.glyphs, kCapital);
+    return capital != NULL ? capital->top : map.DeviceLengthY(setup.ascent);
 }
 
 } // namespace TextLayout

@@ -394,14 +394,17 @@ int Painter::WrappedHeight(const void *text, int32_t length, int width, const Te
     return TextLayout::WrappedHeight(FontOf(spec), port->pix, (const char *)text, length, width);
 }
 
-short Painter::FontSize(const TextSpec &spec)
+short Painter::TextCapsCentered(short h, short top, short bottom, const std::string &text, const TextSpec &spec,
+                                const Rect *deviceClip)
 {
-    return FontOf(spec).size;
-}
+    TextLayout::Setup setup;
 
-short Painter::CapsCenteredV(short top, short bottom, const TextSpec &spec)
-{
-    return TextLayout::CapsCenteredV(FontOf(spec), top, bottom);
+    if (!Drawn() || !TextLayout::SetupFor(FontOf(spec), port->pix, &setup))
+        return top;
+    Mapping map(port->pix);
+    int baseline = (map.Y(top) + map.Y(bottom) + TextLayout::CapHeight(setup, map)) / 2;
+    canvas->TextDevice(setup, map.X(h), baseline, text.data(), (uint32_t)text.size(), spec.colour, deviceClip);
+    return (short)(map.LogicalY(baseline) + setup.size - setup.ascent);
 }
 
 // FUNCTION: EVNOVA 0x004cd1f0

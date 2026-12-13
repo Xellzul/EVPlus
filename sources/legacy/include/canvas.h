@@ -75,9 +75,9 @@ public:
     void ImageDevice(PlatImage *image, float left, float top, float width, float height, Blit mode);
     void PictureDevice(const Image_t *pic, const PlatRect &place, Blit mode);
     void IconDevice(const Image_t *icon, const PlatRect &place);
-    /* one line from device x on a device baseline; returns the x after it */
+    /* one line from device x on a device baseline, kept to deviceClip if set; returns the x after it */
     int TextDevice(const TextLayout::Setup &setup, int x, int baseline, const void *text, uint32_t length,
-                   const RGBColor &colour);
+                   const RGBColor &colour, const Rect *deviceClip = nullptr);
 
     PlatDraw &Add(unsigned char kind, unsigned char blend);            /* a draw, in the target's device pixels */
 

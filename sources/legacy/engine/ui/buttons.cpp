@@ -395,8 +395,10 @@ void DrawButton(UI::Painter &p, const Rect &bounds, const unsigned char *label, 
             size = (box.bottom - box.top) / 9;
             face.Line(midH - size, midV, midH - size + size * 2, midV, colour, 2);
         } else {
-            face.Text(box.left, box.right, (box.top + box.bottom) / 2 + 5, FromPascal(label),
-                      { UI::Style::Button, colour }, UI::Align::Center);
+            UI::TextSpec spec = { UI::Style::Button, colour };
+            std::string text = FromPascal(label);
+            short h = (short)((box.left + box.right) / 2 - face.Measure(text, spec) / 2);
+            face.TextCapsCentered(h, box.top, box.bottom, text, spec);
         }
     }
     p.Copy(UI::Surface(buttonPort), box, bounds);
