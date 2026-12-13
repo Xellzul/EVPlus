@@ -183,7 +183,7 @@ bool RasterFont::SetSize(int pixelSize)
 {
     if (setSize != pixelSize) {
         setSize = 0;
-        if (FT_Set_Pixel_Sizes(face, kWidthAsHeight, pixelSize) != 0)
+        if (FT_Set_Pixel_Sizes(face, kWidthAsHeight, (FT_UInt)pixelSize) != 0)
             return false;
         setSize = pixelSize;
     }
@@ -288,10 +288,10 @@ bool RasterFont::MakeGlyph(const GlyphKey &key, CachedGlyph *made)
     int width = drawnWidth + (bold && drawnWidth != 0 ? 1 : 0);
     int height = (int)bitmap.rows;
     bool mono = bitmap.pixel_mode == FT_PIXEL_MODE_MONO;
-    made->coverage.assign((size_t)width * height, 0);
+    made->coverage.assign((size_t)width * (size_t)height, 0);
     for (int y = 0; y < height; y++) {
         const uint8_t *row = bitmap.buffer + y * bitmap.pitch;
-        uint8_t *out = made->coverage.data() + (size_t)y * width;
+        uint8_t *out = made->coverage.data() + (size_t)y * (size_t)width;
 
         for (int x = 0; x < drawnWidth; x++) {
             if (mono)

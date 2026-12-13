@@ -261,6 +261,7 @@ target_compile_options(yyjson PRIVATE -O2 -ffunction-sections -fdata-sections -w
 
 file(GLOB_RECURSE GAME_SRC CONFIGURE_DEPENDS ${LEGACY}/*.cpp)
 file(GLOB_RECURSE ENGINE_SRC CONFIGURE_DEPENDS ${ENGINE}/*.cpp)
+file(GLOB_RECURSE BRIDGE_SRC CONFIGURE_DEPENDS ${SRC}/bridge/*.cpp)
 if(WIN32)
   list(REMOVE_ITEM GAME_SRC ${LEGACY}/platform/platform_unix.cpp)
 else()
@@ -273,23 +274,45 @@ if(NOT EVPLUS_TEST_PAGES)
   list(REMOVE_ITEM GAME_SRC ${LEGACY}/port/soundtest.cpp ${LEGACY}/port/gputest.cpp)
 endif()
 
-# signed plain char (as MW), its FP evaluation in double; the decompile's pointer/aliasing habits;
-set(EVNOVA_FLAGS -O2 -ffunction-sections -fdata-sections -fsigned-char -fno-strict-aliasing
+# both trees
+set(COMMON_FLAGS -O2 -ffunction-sections -fdata-sections)
+# warnings that are errors in both trees
+set(COMMON_ERRORS -Werror=pointer-to-int-cast -Werror=int-to-pointer-cast -Werror=void-pointer-to-int-cast
+    -Werror=int-to-void-pointer-cast -Werror=format -Werror=non-pod-varargs)
+# legacy: signed plain char (as MW), its FP evaluation in double; the decompile's pointer/aliasing habits;
+# no warnings but those errors (-Wno-everything goes before them, else it turns them off)
+set(EVNOVA_FLAGS ${COMMON_FLAGS} -fsigned-char -fno-strict-aliasing
     -fwrapv -fasm-blocks -ffp-eval-method=double
-    -Wno-everything -Werror=pointer-to-int-cast -Werror=int-to-pointer-cast -Werror=void-pointer-to-int-cast
-    -Werror=int-to-void-pointer-cast -Werror=format -Werror=non-pod-varargs
+    -Wno-everything ${COMMON_ERRORS}
     $<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions -fno-rtti>)
+# engine: exceptions, C++20, warnings as errors
+set(ENGINE_FLAGS ${COMMON_FLAGS} ${COMMON_ERRORS} -fexceptions -fno-rtti -fno-math-errno
+    -Wall -Wextra -Wshadow -Wconversion -Wsign-conversion -Wimplicit-fallthrough -Wdouble-promotion
+    -Wmissing-prototypes -Wmissing-variable-declarations -Wnon-virtual-dtor -Wformat=2 -Wundef
+    -Wzero-as-null-pointer-constant -Wcast-qual -Werror)
+if(APPLE)
+  list(APPEND ENGINE_FLAGS -Wno-error=deprecated-declarations)
+endif()
+
+# the engine tree and the bridges legacy calls it through
+add_library(evplus_engine OBJECT ${ENGINE_SRC} ${BRIDGE_SRC})
+set_target_properties(evplus_engine PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
+target_compile_options(evplus_engine PRIVATE ${ENGINE_FLAGS})
+target_compile_definitions(evplus_engine PRIVATE EVPLUS_TEST_PAGES=$<BOOL:${EVPLUS_TEST_PAGES}>)
+target_include_directories(evplus_engine PUBLIC ${SRC})
+target_include_directories(evplus_engine SYSTEM PRIVATE ${FREETYPE_ROOT}/include/freetype2
+    $<TARGET_PROPERTY:SDL3::Headers,INTERFACE_INCLUDE_DIRECTORIES>)
 
 if(WIN32)
   set(SYSTEM_LIBS kernel32 user32 gdi32 advapi32 shell32 comdlg32)
   # one file to hand out: everything but FFmpeg in the exe
   set(SYSTEM_LINK -static)
-  add_executable(evnova_ce WIN32 ${GAME_SRC} ${ENGINE_SRC} ${LEGACY}/rsrc/evnova.rc)
+  add_executable(evnova_ce WIN32 ${GAME_SRC} ${LEGACY}/rsrc/evnova.rc)
   set(DEAD_CODE_LINK -Wl,--gc-sections "-Wl,-Map=${CMAKE_BINARY_DIR}/evnova_ce.map")
 elseif(APPLE)
   set(SYSTEM_LIBS "-framework CoreText" "-framework CoreFoundation")
   set(SYSTEM_LINK "")
-  add_executable(evnova_ce ${GAME_SRC} ${ENGINE_SRC})
+  add_executable(evnova_ce ${GAME_SRC})
   # FFmpeg from the program's folder
   set_target_properties(evnova_ce PROPERTIES BUILD_WITH_INSTALL_RPATH ON INSTALL_RPATH "@executable_path")
   set(DEAD_CODE_LINK -Wl,-dead_strip "-Wl,-map,${CMAKE_BINARY_DIR}/evnova_ce.map")
@@ -300,7 +323,7 @@ else()
   # FFmpeg from the program's folder, also for its libraries among themselves (RPATH, not RUNPATH); the game's
   # FreeType kept to itself, apart from the system's that fontconfig uses
   set(SYSTEM_LINK -Wl,--disable-new-dtags -Wl,--exclude-libs,libfreetype.a)
-  add_executable(evnova_ce ${GAME_SRC} ${ENGINE_SRC})
+  add_executable(evnova_ce ${GAME_SRC})
   set_target_properties(evnova_ce PROPERTIES BUILD_WITH_INSTALL_RPATH ON INSTALL_RPATH "\$ORIGIN")
   set(DEAD_CODE_LINK -Wl,--gc-sections "-Wl,-Map=${CMAKE_BINARY_DIR}/evnova_ce.map")
 endif()
@@ -310,13 +333,11 @@ if(EVPLUS_TEST_PAGES)
   target_compile_definitions(evnova_ce PRIVATE EVPLUS_TEST_PAGES=1)
 endif()
 target_include_directories(evnova_ce PRIVATE ${FFMPEG_ROOT}/include)
-set_source_files_properties(${ENGINE}/text/fontraster.cpp PROPERTIES
-    INCLUDE_DIRECTORIES ${FREETYPE_ROOT}/include/freetype2)
 set_source_files_properties(${LEGACY}/port/prefsjson.cpp ${LEGACY}/port/rulesjson.cpp PROPERTIES
     COMPILE_DEFINITIONS "${YYJSON_DEFS}" INCLUDE_DIRECTORIES ${YYJSON_DIR}/src)
 set_target_properties(evnova_ce PROPERTIES OUTPUT_NAME "evnova64" LINKER_LANGUAGE CXX)
 target_link_libraries(evnova_ce PRIVATE ${FFMPEG_IMPORT} SDL3::SDL3-static ${FREETYPE_ROOT}/lib/libfreetype.a yyjson
-    ${SYSTEM_LIBS})
+    ${SYSTEM_LIBS} evplus_engine)
 target_link_options(evnova_ce PRIVATE ${SYSTEM_LINK} ${DEAD_CODE_LINK})
 
 # -- the version (Docs/Releasing.md): from the git tags at every build; only version.cpp and the .rc use it
