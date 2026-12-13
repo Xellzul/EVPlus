@@ -22,22 +22,21 @@ bool FontAt(const Font &font, double scale, FontSpec *spec)
     if (!GetFont(font.id, size, font.face, spec) && !GetFont(kFallbackFont, size, font.face, spec))
         return false;
     if (scale != 1.0)
-        spec->flags |= kRasterNoStrike;
+        spec->flags |= RasterFlag::NoStrike;
     return true;
 }
 
 /* the font at its own size, with its ascent and descent */
 struct Metrics {
     FontSpec spec;
-    int ascent;
-    int descent;
+    RasterMetrics heights;
 };
 
 bool MetricsOf(const Font &font, Metrics *metrics)
 {
     if (!FontAt(font, 1.0, &metrics->spec))
         return false;
-    RasterMetrics(metrics->spec.font, metrics->spec.pixelSize, &metrics->ascent, &metrics->descent);
+    metrics->heights = metrics->spec.Metrics();
     return true;
 }
 
@@ -80,8 +79,8 @@ bool SetupFor(const Font &font, const PixMap &pix, Setup *setup)
 
     if (!MetricsOf(font, &metrics) || !FontAt(font, UI::Mapping(pix).ScaleY(), &setup->glyphs))
         return false;
-    setup->ascent = metrics.ascent;
-    setup->descent = metrics.descent;
+    setup->ascent = metrics.heights.ascent;
+    setup->descent = metrics.heights.descent;
     setup->size = font.size;
     setup->width = pix.width;
     setup->height = pix.height;
@@ -134,7 +133,7 @@ int WrappedHeight(const Font &font, const PixMap &pix, const char *text, int cou
         lines++;
         start = next;
     }
-    return lines * (metrics.ascent + metrics.descent);
+    return lines * (metrics.heights.ascent + metrics.heights.descent);
 }
 
 int SpansHeight(const Font &font, const PixMap &pix, const void *text, uint32_t count, const Rect &box)
@@ -154,7 +153,7 @@ int LineHeight(const Font &font)
 
     if (!MetricsOf(font, &metrics))
         return 0;
-    return metrics.ascent + metrics.descent;
+    return metrics.heights.ascent + metrics.heights.descent;
 }
 
 short CapsCenteredV(const Font &font, short top, short bottom)
@@ -164,8 +163,8 @@ short CapsCenteredV(const Font &font, short top, short bottom)
     if (!MetricsOf(font, &metrics))
         return (short)((top + bottom) / 2);
     const RasterGlyph *capital = GlyphOf(metrics.spec, kCapital);
-    int capHeight = capital != NULL ? capital->top : metrics.ascent;
-    return (short)((top + bottom + capHeight) / 2 + font.size - metrics.ascent);
+    int capHeight = capital != NULL ? capital->top : metrics.heights.ascent;
+    return (short)((top + bottom + capHeight) / 2 + font.size - metrics.heights.ascent);
 }
 
 } // namespace TextLayout

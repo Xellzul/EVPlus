@@ -111,7 +111,7 @@ const RasterGlyph *GlyphOf(const FontSpec &spec, const Unit &unit)
 {
     if (unit.unicode < kFirstVisible)
         return NULL;                    /* a control character has no shape and no width */
-    return RasterGetGlyph(spec.font, spec.pixelSize, spec.flags, unit.unicode, unit.macRoman);
+    return spec.Glyph(unit.unicode, unit.macRoman);
 }
 
 int Width(const FontSpec &spec, const Unit *units, int count)

@@ -101,7 +101,7 @@ void PlatRegisterFileType(const char *programName, const char *extension, const 
 #define kWholeFile  0
 #define kProbeSize  12
 
-void *PlatSystemFont(const char *family, int bold, int italic, int lookAlike, int *size)
+bool PlatSystemFont(const char *family, int bold, int lookAlike, std::vector<uint8_t> &bytes)
 {
     char got[LF_FACESIZE];
     HDC dc;
@@ -109,12 +109,10 @@ void *PlatSystemFont(const char *family, int bold, int italic, int lookAlike, in
     HGDIOBJ old;
     DWORD length;
     DWORD table;
-    void *data;
 
-    *size = 0;
-    data = NULL;
+    bytes.clear();
     dc = CreateCompatibleDC(NULL);
-    font = CreateFontA(-kProbeSize, 0, 0, 0, bold ? FW_BOLD : FW_NORMAL, italic != 0, 0, 0, DEFAULT_CHARSET,
+    font = CreateFontA(-kProbeSize, 0, 0, 0, bold ? FW_BOLD : FW_NORMAL, FALSE, 0, 0, DEFAULT_CHARSET,
                        OUT_TT_PRECIS, 0, 0, 0, family);
     if (dc != NULL && font != NULL) {
         old = SelectObject(dc, font);
@@ -128,14 +126,10 @@ void *PlatSystemFont(const char *family, int bold, int italic, int lookAlike, in
                 table = kWholeFile;
                 length = GetFontData(dc, table, 0, NULL, 0);
             }
-            if (length != GDI_ERROR && length != 0) {
-                data = PlatCallocOrDie(length, 1);
-                if (GetFontData(dc, table, 0, data, length) == length) {
-                    *size = (int)length;
-                } else {
-                    free(data);
-                    data = NULL;
-                }
+            if (length != GDI_ERROR && length != 0 && length <= kPlatMaxFileBytes) {
+                bytes.resize(length);
+                if (GetFontData(dc, table, 0, bytes.data(), length) != length)
+                    bytes.clear();
             }
         }
         SelectObject(dc, old);
@@ -144,7 +138,7 @@ void *PlatSystemFont(const char *family, int bold, int italic, int lookAlike, in
         DeleteObject(font);
     if (dc != NULL)
         DeleteDC(dc);
-    return data;
+    return !bytes.empty();
 }
 
 uint64_t PlatCpuMicroseconds(void)

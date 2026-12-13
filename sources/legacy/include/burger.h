@@ -99,7 +99,6 @@ extern void WaitTicks(Word tickCount);
 
 /* QuickDraw's Style bits, as the port's font code spells them */
 #define kFontBold           0x01
-#define kFontItalic         0x02
 
 /* BurgerLib's palette and PixMap code (QuickDraw's rowBytes: bit 15 marks a PixMap) */
 #define kPaletteEntries     0x100

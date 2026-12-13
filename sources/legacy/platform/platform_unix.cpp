@@ -200,8 +200,8 @@ static CTFontDescriptorRef MatchFont(CFStringRef name, uint32_t bits)
 }
 
 /* Core Text answers any name with some font: only one of the family asked for counts, unless any will do. A
-   family without the bold or italic member answers with its plain one. */
-void *PlatSystemFont(const char *family, int bold, int italic, int lookAlike, int *size)
+   family without the bold member answers with its plain one. */
+bool PlatSystemFont(const char *family, int bold, int lookAlike, std::vector<uint8_t> &bytes)
 {
     CFStringRef name;
     CTFontDescriptorRef found;
@@ -209,14 +209,13 @@ void *PlatSystemFont(const char *family, int bold, int italic, int lookAlike, in
     CFURLRef url;
     char path[kPlatPathMax];
     uint32_t bits;
-    void *data;
+    bool loaded = false;
 
-    *size = 0;
-    data = NULL;
+    bytes.clear();
     name = CFStringCreateWithCString(NULL, family, kCFStringEncodingUTF8);
     if (name == NULL)
-        return NULL;
-    bits = (bold ? kCTFontBoldTrait : 0) | (italic ? kCTFontItalicTrait : 0);
+        return false;
+    bits = bold ? kCTFontBoldTrait : 0;
     found = MatchFont(name, bits);
     if (found == NULL && bits != 0)
         found = MatchFont(name, 0);
@@ -230,7 +229,7 @@ void *PlatSystemFont(const char *family, int bold, int italic, int lookAlike, in
                                   && CFStringCompare(foundFamily, name, kCFCompareCaseInsensitive)
                                      == kCFCompareEqualTo))
                 && CFURLGetFileSystemRepresentation(url, true, (UInt8 *)path, sizeof path))
-            data = PlatLoadFile(path, size);
+            loaded = PlatLoadFile(path, bytes);
         if (foundFamily != NULL)
             CFRelease(foundFamily);
         if (url != NULL)
@@ -238,7 +237,7 @@ void *PlatSystemFont(const char *family, int bold, int italic, int lookAlike, in
         CFRelease(found);
     }
     CFRelease(name);
-    return data;
+    return loaded;
 }
 #else
 /* one of the font's family names is `family' */
@@ -255,33 +254,32 @@ static int IsFamily(FcPattern *font, const char *family)
 }
 
 /* fontconfig answers any name with some font: only one of the family asked for counts, unless any will do */
-void *PlatSystemFont(const char *family, int bold, int italic, int lookAlike, int *size)
+bool PlatSystemFont(const char *family, int bold, int lookAlike, std::vector<uint8_t> &bytes)
 {
     FcPattern *wanted;
     FcPattern *font;
     FcResult result;
     FcChar8 *file;
-    void *data;
+    bool loaded = false;
 
-    *size = 0;
-    data = NULL;
+    bytes.clear();
     wanted = FcPatternCreate();
     if (wanted == NULL)
-        return NULL;
+        return false;
     FcPatternAddString(wanted, FC_FAMILY, (const FcChar8 *)family);
     FcPatternAddInteger(wanted, FC_WEIGHT, bold ? FC_WEIGHT_BOLD : FC_WEIGHT_REGULAR);
-    FcPatternAddInteger(wanted, FC_SLANT, italic ? FC_SLANT_ITALIC : FC_SLANT_ROMAN);
+    FcPatternAddInteger(wanted, FC_SLANT, FC_SLANT_ROMAN);
     FcPatternAddBool(wanted, FC_SCALABLE, FcTrue);          /* a bitmap-only font cannot be sized */
     FcConfigSubstitute(NULL, wanted, FcMatchPattern);
     FcDefaultSubstitute(wanted);
     font = FcFontMatch(NULL, wanted, &result);
     if (font != NULL) {
         if ((lookAlike || IsFamily(font, family)) && FcPatternGetString(font, FC_FILE, 0, &file) == FcResultMatch)
-            data = PlatLoadFile((const char *)file, size);
+            loaded = PlatLoadFile((const char *)file, bytes);
         FcPatternDestroy(font);
     }
     FcPatternDestroy(wanted);
-    return data;
+    return loaded;
 }
 #endif
 

@@ -3818,24 +3818,26 @@ int PlatOpenFileDialog(const char *kindName, const char *extension, const char *
     return chosen;
 }
 
-void *PlatLoadFile(const char *name, int *size)
+bool PlatLoadFile(const char *name, std::vector<uint8_t> &bytes)
 {
     char path[kPlatPathMax];
-    size_t length;
-    void *loaded;
-    void *copy;
 
-    *size = 0;
+    bytes.clear();
     if (!PlatFindPath(name, path, sizeof path))
-        return NULL;
-    loaded = SDL_LoadFile(path, &length);
-    if (loaded == NULL)
-        return NULL;
-    copy = PlatCallocOrDie(length, 1);              /* the caller frees it with free() */
-    SDL_memcpy(copy, loaded, length);
-    *size = (int)length;
-    SDL_free(loaded);
-    return copy;
+        return false;
+    SDL_IOStream *io = SDL_IOFromFile(path, "rb");
+    if (io == NULL)
+        return false;
+    Sint64 length = SDL_GetIOSize(io);
+    bool read = length > 0 && length <= kPlatMaxFileBytes;
+    if (read) {
+        bytes.resize((size_t)length);
+        read = SDL_ReadIO(io, bytes.data(), bytes.size()) == bytes.size();
+    }
+    SDL_CloseIO(io);
+    if (!read)
+        bytes.clear();
+    return read;
 }
 
 /* -- locks ----------------------------------------------------------------------------------------- */

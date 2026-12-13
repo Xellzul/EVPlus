@@ -4,6 +4,7 @@
 #define PLATFORM_H
 #include <stdint.h>
 #include <stdio.h>
+#include <vector>
 
 /* -- start-up -- */
 extern int PlatInit(void);                                 /* 0 = up */
@@ -234,9 +235,11 @@ extern int PlatOpenFileDialog(const char *kindName, const char *extension, const
                               int outSize);                /* 0 = cancelled */
 extern int PlatListFiles(const char *folder, const char *pattern, void (*found)(const char *path, void *ctx),
                          void *ctx);                       /* pattern in any case, whole paths; returns the count */
-extern void *PlatLoadFile(const char *path, int *size);    /* malloc'd; NULL = not read */
-extern void *PlatSystemFont(const char *family, int bold, int italic, int lookAlike, int *size);
-                                                           /* malloc'd; NULL if none; lookAlike: any font will do */
+/* at most this many bytes: a font must fit FreeType's FT_Long on every platform */
+#define kPlatMaxFileBytes   0x7FFFFFFF
+extern bool PlatLoadFile(const char *path, std::vector<uint8_t> &bytes);    /* false = not read, bytes empty */
+extern bool PlatSystemFont(const char *family, int bold, int lookAlike, std::vector<uint8_t> &bytes);
+                                                           /* false = none; lookAlike: any font will do */
 
 /* -- clocks, random numbers, log -- */
 extern uint64_t PlatMicroseconds(void);                   /* monotonic */

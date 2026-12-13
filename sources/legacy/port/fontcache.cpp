@@ -2,6 +2,8 @@
    kept a list of GDI fonts per family and size (CreateFontA; win 0x004bc3e0-0x004bc75d); the files are
    opened here and drawn by engine/text/fontraster.cpp. Notes: Research/notes/fontcache.md */
 
+#include <utility>
+#include <vector>
 #include "dialogs.h"
 
 #include "burgerplat.h"
@@ -11,7 +13,8 @@
 #include "text.h"
 #include "crashlog.h"
 
-#define kStyleCount     4               /* plain, bold, italic, bold italic: kFontBold | kFontItalic */
+#define kStyleCount     2               /* plain, bold: kFontBold */
+#define kWorstMiss      3               /* above any file's miss (at most 2) */
 
 typedef struct FontFamily {
     char name[0x100];           /* +0x000 the Mac name the game asked for; GetFNum compares it */
@@ -41,13 +44,12 @@ static FontFamily *AddFontFamily(const char *name);
 static void AddGameFont(const char *path, void *ctx)
 {
     GameFont *entry;
-    RasterFont *font;
-    void *data;
-    int size;
+    RasterFont *font = NULL;
+    std::vector<uint8_t> bytes;
 
     (void)ctx;
-    data = PlatLoadFile(path, &size);
-    font = RasterOpen(data, size, NULL);
+    if (PlatLoadFile(path, bytes))
+        font = RasterFont::Open(std::move(bytes), NULL);
     if (font == NULL)
         return;
     entry = (GameFont *)PlatCallocOrDie(1, sizeof(GameFont));
@@ -115,18 +117,16 @@ static RasterFont *FindFace(const char *name, int style, const char **source)
 {
     GameFont *entry;
     RasterFont *best;
-    void *data;
-    int size;
     int miss;
     int bestMiss;
 
     best = NULL;
-    bestMiss = kStyleCount;
+    bestMiss = kWorstMiss;
     for (entry = gGameFonts; entry != NULL; entry = entry->next) {
-        if (stricmp(RasterFamily(entry->font), name) != 0)
+        if (stricmp(entry->font->Family(), name) != 0)
             continue;
-        miss = (RasterIsBold(entry->font) != ((style & kFontBold) != 0))
-               + (RasterIsItalic(entry->font) != ((style & kFontItalic) != 0));
+        miss = (entry->font->IsBold() != ((style & kFontBold) != 0))
+               + entry->font->IsItalic();   /* upright files first; a wrong weight costs as much as an italic */
         if (miss < bestMiss) {
             best = entry->font;
             bestMiss = miss;
@@ -136,9 +136,11 @@ static RasterFont *FindFace(const char *name, int style, const char **source)
         *source = "beside the game";
         return best;
     }
-    data = PlatSystemFont(name, (style & kFontBold) != 0, (style & kFontItalic) != 0, 0, &size);
     *source = "installed";
-    return RasterOpen(data, size, name);
+    std::vector<uint8_t> bytes;
+    if (!PlatSystemFont(name, (style & kFontBold) != 0, 0, bytes))
+        return NULL;
+    return RasterFont::Open(std::move(bytes), name);
 }
 
 /* the family's font file for a style, looked up once */
@@ -149,7 +151,7 @@ static RasterFont *FamilyFace(FontFamily *family, int style)
     unsigned i;
     int j;
 
-    style &= kFontBold | kFontItalic;
+    style &= kFontBold;
     if (family->looked[style])
         return family->faces[style];
     family->looked[style] = 1;
@@ -178,11 +180,10 @@ static RasterFont *FamilyFace(FontFamily *family, int style)
     }
     if (font == NULL) {
         /* no font file of any of these names: what the system draws the family with */
-        void *data;
-        int size;
+        std::vector<uint8_t> bytes;
 
-        data = PlatSystemFont(family->name, (style & kFontBold) != 0, (style & kFontItalic) != 0, 1, &size);
-        font = RasterOpen(data, size, NULL);
+        if (PlatSystemFont(family->name, (style & kFontBold) != 0, 1, bytes))
+            font = RasterFont::Open(std::move(bytes), NULL);
         source = "installed look-alike";
     }
     family->faces[style] = font;
@@ -192,7 +193,7 @@ static RasterFont *FamilyFace(FontFamily *family, int style)
 
         if (font != NULL)
             snprintf(text, sizeof text, "font: asked for \"%s\", drawn with \"%s\" (%s)", family->name,
-                     RasterFamily(font), source);
+                     font->Family(), source);
         else
             snprintf(text, sizeof text, "font: asked for \"%s\", no font", family->name);
         crashlog(text);
@@ -239,11 +240,9 @@ int GetFont(short familyID, short size, short style, FontSpec *spec)
     if (spec->font == NULL)
         return 0;
     spec->pixelSize = size < kMinFontSize ? kMinFontSize : size;
-    spec->flags = spec->pixelSize >= kAntiAliasedMinSize ? kRasterSmooth : 0;
-    if ((style & kFontBold) != 0 && family->heavy == 0 && !RasterIsBold(spec->font))
-        spec->flags |= kRasterBold;
-    if ((style & kFontItalic) != 0 && !RasterIsItalic(spec->font))
-        spec->flags |= kRasterItalic;
+    spec->flags = spec->pixelSize >= kAntiAliasedMinSize ? RasterFlag::Smooth : 0;
+    if ((style & kFontBold) != 0 && family->heavy == 0 && !spec->font->IsBold())
+        spec->flags |= RasterFlag::Bold;
     return 1;
 }
 
