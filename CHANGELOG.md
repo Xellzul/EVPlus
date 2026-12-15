@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.5.0](https://github.com/Xellzul/EVPlus/compare/v0.4.0...v0.5.0) (2026-12-15)
+
+
+### Features
+
+* sharper radar at high UI scales ([edeef74](https://github.com/Xellzul/EVPlus/commit/edeef74d37af0cfd15452f2652659e69496e906b))
+* shot, beam, explosion and smoke limits can be raised in GameBaseSettings.json ([ed36c01](https://github.com/Xellzul/EVPlus/commit/ed36c018f21f5618cd114e53cc9b226fd0a1427a))
+* the mouse wheel scrolls long ship descriptions in the shipyard ([d26c8db](https://github.com/Xellzul/EVPlus/commit/d26c8dbc1ce556d42849d02c8ecc4de131e9cb5f))
+
+
+### Bug Fixes
+
+* a click in a text field right after a window closed could select all its text ([67cd55f](https://github.com/Xellzul/EVPlus/commit/67cd55f8496412467d4ac44ca3bd5316b607d362))
+* a mission ship destroyed or disabled after its mission aborted crashes the game ([1e56f39](https://github.com/Xellzul/EVPlus/commit/1e56f396f29ea509bfc88abf2e04ae19c53c6070))
+* arrow keys scroll through shipyards that sell more than 512 ships ([b69ca4f](https://github.com/Xellzul/EVPlus/commit/b69ca4f7d01bfa968ef216acf89e7c18148e1422))
+* button, checkbox and pop-up menu labels sit centred ([0102541](https://github.com/Xellzul/EVPlus/commit/01025411c4178942942e17b04fc102afa3fa98ae))
+* dialog shortcuts no longer clash with Ctrl keys and typed symbols ([61dcfc5](https://github.com/Xellzul/EVPlus/commit/61dcfc597726dbaeffbf23ff0295d445da5422d0))
+* dragging the galaxy map no longer slows the game to a crawl ([d3aa56c](https://github.com/Xellzul/EVPlus/commit/d3aa56cbddbe586da3ef7611fe79140f713f7f1f))
+* hyperspace run-up lasts as long as its sound ([c8a1ecb](https://github.com/Xellzul/EVPlus/commit/c8a1ecb52ed80d457cdfbbdce8bb9bfaf2dfb085))
+* letter keys work with an input method on Linux ([ffd579d](https://github.com/Xellzul/EVPlus/commit/ffd579dd660809d723ce52c930dc20ad7d90fde9))
+* scrolling the shipyard keeps the selected ship ([129f10c](https://github.com/Xellzul/EVPlus/commit/129f10c90e6f74479e62549ba2512dbfd773b2a0))
+* ship greetings of exactly 42 characters are no longer replaced by a stock reply ([02a7a2e](https://github.com/Xellzul/EVPlus/commit/02a7a2e0d0f9346c00583dba7d2bf9112cc95b94))
+* store sprite token pointers after the final RLE buffer resize ([7f13525](https://github.com/Xellzul/EVPlus/commit/7f1352558329ae0428276984d93db99b3a1353cd))
+* the outfitter no longer buys or sells an outfit you did not select ([0d5cc57](https://github.com/Xellzul/EVPlus/commit/0d5cc579c136025b2a983a0672559fb568f59c68))
+* Windows download is now a zip ([8cf30a6](https://github.com/Xellzul/EVPlus/commit/8cf30a6d22dab3c1f6bc98ebc10c624581422d40))
+
 ## [0.4.0](https://github.com/Xellzul/EVPlus/compare/v0.3.0...v0.4.0) (2026-12-04)
 
 
