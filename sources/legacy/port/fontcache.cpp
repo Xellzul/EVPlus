@@ -98,6 +98,7 @@ void InitFonts(void)
     LinkedListInit(&gFontFamilies);
     GetFNum(PascalLiteral("Chicago").text, &scratch);
     GetFNum(PascalLiteral("Times").text, &gTimesFont);
+    GetFNum(PascalLiteral("NewYork").text, &scratch);     /* unused: keeps Geneva at id 3, menuFontID's default */
     GetFNum(PascalLiteral("Geneva").text, &scratch);
 }
 
