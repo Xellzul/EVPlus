@@ -14,6 +14,7 @@
 #include "burger.h"
 #include "platform.h"
 #include "bridge/fontbridge.hpp"
+#include "engine/core/asciicase.hpp"
 #include "engine/text/fontraster.hpp"
 #include "text.h"
 #include "crashlog.h"
@@ -136,7 +137,7 @@ static RasterFont *ClosestGameFont(const char *name, int style)
     best = NULL;
     bestMiss = 0;
     for (entry = gGameFonts; entry != NULL; entry = entry->next) {
-        if (name != NULL && stricmp(entry->font->Family(), name) != 0)
+        if (name != NULL && !AsciiCase::Same(entry->font->Family(), name))
             continue;
         miss = (entry->font->IsBold() != ((style & kFontBold) != 0))
                + 2 * entry->font->IsItalic();   /* an italic costs more than a wrong weight */
@@ -183,7 +184,7 @@ static RasterFont *FamilyFace(FontFamily *family, int style)
     font = NULL;
     font = FindFace(family->name, style, &source);
     for (i = 0; i < sizeof(kSubstitutes) / sizeof(kSubstitutes[0]) && font == NULL; i++) {
-        if (stricmp(family->name, kSubstitutes[i].macName) != 0)
+        if (!AsciiCase::Same(family->name, kSubstitutes[i].macName))
             continue;
         for (j = 0; j < kMaxSubstitutes && kSubstitutes[i].faces[j] != NULL && font == NULL; j++) {
             font = FindFace(kSubstitutes[i].faces[j], style, &source);
@@ -287,7 +288,7 @@ void GetFNum(const unsigned char *name, short *familyID)
     PStr2CStr(cname, name);
     node = gFontFamilies.head;
     while (node != NULL) {
-        if (strcmp((char *)node->data, cname) == 0) {
+        if (AsciiCase::Same((char *)node->data, cname)) {  /* a case twin reuses the first spelling */
             *familyID = index;
             return;
         }

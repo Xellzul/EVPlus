@@ -5,12 +5,10 @@
 #include FT_FREETYPE_H
 #include FT_TRUETYPE_TABLES_H
 #include FT_TRUETYPE_TAGS_H
-#include <algorithm>
-#include <cctype>
 #include <functional>
 #include <string>
-#include <string_view>
 #include <utility>
+#include "engine/core/asciicase.hpp"
 #include "engine/core/bigendian.hpp"
 #include "engine/text/fonterror.hpp"
 #include "engine/text/fontraster.hpp"
@@ -39,13 +37,6 @@ FT_Library Library()
     if (library == nullptr)
         throw FontError("FreeType could not start (error " + std::to_string(error) + ")", error);
     return library;
-}
-
-// ignoring ASCII case
-bool SameName(std::string_view a, std::string_view b)
-{
-    return std::equal(a.begin(), a.end(), b.begin(), b.end(),
-                      [](char x, char y) { return std::tolower((unsigned char)x) == std::tolower((unsigned char)y); });
 }
 
 // `length` in 26.6
@@ -118,14 +109,14 @@ void RasterFont::PickFamily(const char *family)
 {
     FT_Long count = face->num_faces;
 
-    if (family == nullptr || count <= 1 || SameName(Family(), family))
+    if (family == nullptr || count <= 1 || AsciiCase::Same(Family(), family))
         return;
     for (FT_Long i = kFirstFace + 1; i < count; i++) {
         FT_Face member;
 
         if (FT_New_Memory_Face(Library(), file.data(), (FT_Long)file.size(), i, &member) != 0)
             continue;
-        if (member->family_name != nullptr && SameName(member->family_name, family)) {
+        if (member->family_name != nullptr && AsciiCase::Same(member->family_name, family)) {
             face.reset(member);
             return;
         }
