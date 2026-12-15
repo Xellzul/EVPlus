@@ -1,6 +1,6 @@
-/* throws.hpp -- EV_THROWS marks an engine function that throws: legacy code, built without exceptions, cannot
-   call it and goes through a bridge */
 #pragma once
+
+/// throws: legacy code (no exceptions) calls it through sources/bridge/
 
 #if defined(__cpp_exceptions)
 #define EV_THROWS

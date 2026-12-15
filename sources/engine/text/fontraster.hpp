@@ -1,64 +1,62 @@
-/* fontraster.hpp -- a font file opened with FreeType: its names, metrics and glyph bitmaps */
+// a FreeType font: metrics and glyph bitmaps
 #pragma once
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <unordered_map>
 #include <vector>
+#include "engine/core/throws.hpp"
 
-struct FT_FaceRec_;                         /* FreeType's record of an open font */
+struct FT_FaceRec_;                         ///< FT_Face's record; spares the FreeType include
 
-/* a style the font file does not have, made up; whether edges are smoothed; whether strikes are used */
+/// RasterFont::Glyph flags
 namespace RasterFlag {
-constexpr int Bold = 1;                     /* the glyph smeared a pixel to the right, a pixel wider */
-constexpr int Smooth = 4;                   /* grey edges; without it a pixel is on or off */
-constexpr int NoStrike = 8;                 /* the outline even where the font has a bitmap strike */
+constexpr int Bold = 1;                     ///< made-up bold, one pixel wider
+constexpr int Smooth = 4;                   ///< anti-aliased
+constexpr int NoStrike = 8;                 ///< skip embedded bitmaps (scalable fonts)
 }
 
-/* one glyph, kept by the font as long as the font lives */
+/// owned by the font, valid while it lives
 struct RasterGlyph {
-    int advance;                            /* pixels to the next glyph's origin */
-    int left;                               /* the bitmap's left edge, from the origin */
-    int top;                                /* its top edge, above the baseline */
+    int advance;                            ///< pixels to the next origin
+    int left;                               ///< from the origin
+    int top;                                ///< above the baseline
     int width;
     int height;
-    const uint8_t *coverage;                /* width * height bytes, 0 = clear .. 255 = full */
+    const uint8_t *coverage;                ///< width * height, 0..255
 };
 
-/* a font's height above and below the baseline, in pixels */
+/// pixels above and below the baseline
 struct RasterMetrics {
     int ascent;
     int descent;
 };
 
-/* one font file, opened */
+/// one font; glyphs cached by size and style
 class RasterFont {
 public:
-    /* The bytes of a font file; nullptr = they are no font, or FreeType could not start.
-       A file of several fonts (.ttc) opens as the one of that family name, as its first when there is none or
-       `family' is nullptr. */
-    static RasterFont *Open(std::vector<uint8_t> bytes, const char *family);
+    /// throws FontError when `bytes` is no font; in a .ttc picks `family`, else the first
+    RasterFont(std::vector<uint8_t> bytes, const char *family) EV_THROWS;
     ~RasterFont();
     RasterFont(const RasterFont &) = delete;
     RasterFont &operator=(const RasterFont &) = delete;
 
-    const char *Family() const;             /* "Geneva" */
-    bool IsBold() const;                    /* the file itself is a bold */
-    bool IsItalic() const;
+    const char *Family() const noexcept;    ///< e.g. "Geneva"; "" when none
+    bool IsBold() const noexcept;           ///< real bold, not RasterFlag::Bold
+    bool IsItalic() const noexcept;
 
-    /* the font's height above and below the baseline at this size */
-    RasterMetrics Metrics(int pixelSize);
+    /// {pixelSize, 0} when neither VDMX nor the font has the size
+    RasterMetrics Metrics(int pixelSize) noexcept;
 
-    /* `unicode' is looked up in the font's Unicode character map; a font that has only a Mac Roman map is asked
-       for `macRoman' (0 = it has no Mac Roman code). nullptr = no glyph could be made: the font could not be
-       set to that size, load or draw it. */
-    const RasterGlyph *Glyph(int pixelSize, int flags, unsigned unicode, unsigned macRoman);
+    /// cached; nullptr when it cannot be drawn. Mac-Roman-only fonts use `macRoman` unless it is 0
+    const RasterGlyph *Glyph(int pixelSize, int flags, unsigned unicode, unsigned macRoman) noexcept;
 
 private:
     struct GlyphKey {
-        unsigned code;                      /* what the font's character map is asked for */
+        unsigned code;                      ///< character map code
         int pixelSize;
-        int flags;                          /* RasterFlag */
+        int flags;                          ///< RasterFlag
 
         bool operator==(const GlyphKey &other) const
         {
@@ -70,10 +68,13 @@ private:
     };
     struct CachedGlyph {
         RasterGlyph glyph;
-        std::vector<uint8_t> coverage;      /* what glyph.coverage points to: never resized once cached */
+        std::vector<uint8_t> coverage;      ///< glyph.coverage points here; never resized
     };
 
-    explicit RasterFont(std::vector<uint8_t> bytes);
+    struct CloseFace {
+        void operator()(FT_FaceRec_ *open) const noexcept;
+    };
+
     void PickFamily(const char *family);
     void PickCharacterMap();
     void LoadVdmx();
@@ -81,24 +82,22 @@ private:
     bool VdmxLookup(int pixelSize, RasterMetrics *metrics) const;
     bool MakeGlyph(const GlyphKey &key, CachedGlyph *made);
 
-    std::vector<uint8_t> file;              /* the font file: the face reads from it as long as it is open */
-    FT_FaceRec_ *face = nullptr;
-    std::vector<uint8_t> vdmx;              /* the VDMX table, empty when the font has none */
-    bool macRomanOnly = false;              /* no Unicode character map: asked by Mac Roman code */
-    int setSize = 0;                        /* the size the face is set to now, 0 = none */
+    std::vector<uint8_t> file;              ///< the face reads from it
+    std::unique_ptr<FT_FaceRec_, CloseFace> face;   ///< after `file`: closes first
+    std::vector<uint8_t> vdmx;              ///< empty when none
+    bool macRomanOnly = false;              ///< no Unicode map
+    int setSize = 0;                        ///< 0 = none
     std::unordered_map<GlyphKey, CachedGlyph, GlyphKeyHash> glyphs;
 };
 
-/* what a text call draws with */
+/// a font at one size and style
 struct FontSpec {
-    RasterFont *font;
-    int pixelSize;                          /* the em, in pixels */
-    int flags;                              /* RasterFlag */
+    RasterFont *font;                       ///< not owned
+    int pixelSize;                          ///< em in pixels
+    int flags;                              ///< RasterFlag
 
-    /* the font's ascent and descent at this size */
-    RasterMetrics Metrics() const { return font->Metrics(pixelSize); }
-    /* the glyph for this character at this size and style */
-    const RasterGlyph *Glyph(unsigned unicode, unsigned macRoman) const
+    RasterMetrics Metrics() const noexcept { return font->Metrics(pixelSize); }
+    const RasterGlyph *Glyph(unsigned unicode, unsigned macRoman) const noexcept
     {
         return font->Glyph(pixelSize, flags, unicode, macRoman);
     }

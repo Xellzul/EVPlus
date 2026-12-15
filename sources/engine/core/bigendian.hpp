@@ -1,8 +1,8 @@
-/* bigendian.hpp -- big-endian helper functions */
 #pragma once
 
 #include <cstdint>
 
+/// big-endian reads; the caller checks bounds
 namespace BigEndian {
 
 constexpr unsigned kBitsPerByte = 8;

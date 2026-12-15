@@ -1,7 +1,5 @@
-/* fontraster.cpp -- glyphs out of font files, on FreeType, measured as Windows GDI measures them:
-   - the size is the em in pixels
-   - ascent and descent: the VDMX table's values for that size, else the OS/2 table's Windows values, rounded
-   - a missing bold: the glyph drawn twice, a pixel apart */
+// FreeType glyphs measured like Windows GDI: size = em in pixels; ascent and descent from VDMX,
+// else the OS/2 Windows values, else the face's; bold = drawn twice, a pixel apart
 
 #include <ft2build.h>
 #include FT_FREETYPE_H
@@ -10,74 +8,78 @@
 #include <algorithm>
 #include <cctype>
 #include <functional>
+#include <string>
 #include <string_view>
 #include <utility>
 #include "engine/core/bigendian.hpp"
+#include "engine/text/fonterror.hpp"
 #include "engine/text/fontraster.hpp"
 
 namespace {
 
-constexpr int kPixelFractionBits = 6;       /* FreeType's 26.6: a pixel is 64 units */
-constexpr FT_Long kHalfPixel = 32;          /* added before the fraction is dropped: rounds to the nearest */
+constexpr int kPixelFractionBits = 6;       // 26.6 fixed point
+constexpr FT_Long kHalfPixel = 32;          // makes the shift round to nearest
 constexpr uint8_t kFullCoverage = 255;
 constexpr int kBitsPerByte = 8;
-constexpr unsigned kTopBit = 0x80;          /* a one-bit bitmap's leftmost pixel of a byte */
-constexpr FT_Long kFirstFace = 0;           /* the face a font file opens as */
-constexpr FT_UInt kMissingGlyph = 0;        /* the glyph every font draws for a character it lacks */
-constexpr FT_UInt kWidthAsHeight = 0;       /* a pixel size's width: the same as its height */
-constexpr FT_Long kTableStart = 0;          /* a font table read from its first byte */
+constexpr unsigned kTopBit = 0x80;          // leftmost pixel of a mono byte
+constexpr FT_Long kFirstFace = 0;
+constexpr FT_UInt kMissingGlyph = 0;        // .notdef
+constexpr FT_UInt kWidthAsHeight = 0;       // 0 = same as height
+constexpr FT_Long kTableStart = 0;
 
-/* FreeType, started on first use and kept while the program runs; nullptr = it could not start */
+// started once; throws FontError on failure
 FT_Library Library()
 {
+    static FT_Error error = 0;
     static FT_Library library = [] {
         FT_Library started = nullptr;
-        return FT_Init_FreeType(&started) == 0 ? started : nullptr;
+        error = FT_Init_FreeType(&started);
+        return error == 0 ? started : nullptr;
     }();
+    if (library == nullptr)
+        throw FontError("FreeType could not start (error " + std::to_string(error) + ")", error);
     return library;
 }
 
-/* two names alike, ignoring ASCII case */
+// ignoring ASCII case
 bool SameName(std::string_view a, std::string_view b)
 {
     return std::equal(a.begin(), a.end(), b.begin(), b.end(),
                       [](char x, char y) { return std::tolower((unsigned char)x) == std::tolower((unsigned char)y); });
 }
 
-/* a 26.6 length in whole pixels, the nearest */
+// `length` in 26.6
 int RoundToPixels(FT_Long length)
 {
     return (int)((length + kHalfPixel) >> kPixelFractionBits);
 }
 
-/* a bitmap this file can read: one bit or one byte a pixel */
+// the formats MakeGlyph can copy
 bool IsMonoOrGray(const FT_Bitmap &bitmap)
 {
     return bitmap.pixel_mode == FT_PIXEL_MODE_MONO || bitmap.pixel_mode == FT_PIXEL_MODE_GRAY;
 }
 
-/* one pixel of a one-bit bitmap's row */
 bool MonoPixel(const uint8_t *row, int x)
 {
     return (row[x / kBitsPerByte] & (kTopBit >> (x % kBitsPerByte))) != 0;
 }
 
-/* The VDMX table: the font maker's own top and bottom for each pixel size, so that scaling and rounding need
-   not be guessed. All numbers big-endian. A header, then a ratio record and a group offset for each ratio,
-   then the groups: a group header and one entry for each pixel size. */
-constexpr size_t kVdmxHeaderSize = 6;       /* version, numRecs, numRatios: 16 bits each */
+// VDMX: the font maker's ascent and descent per size. big-endian: header, ratio records,
+// group offsets, groups (header + one entry per size)
+constexpr size_t kVdmxHeaderSize = 6;       // version, numRecs, numRatios: 16 bits each
 constexpr size_t kVdmxNumRatiosAt = 4;
-constexpr size_t kVdmxRatioSize = 4;        /* charset, xRatio, yStartRatio, yEndRatio: a byte each */
+constexpr size_t kVdmxRatioSize = 4;        // charset, xRatio, yStartRatio, yEndRatio: a byte each
 constexpr size_t kVdmxXRatioAt = 1;
 constexpr size_t kVdmxYStartRatioAt = 2;
 constexpr size_t kVdmxYEndRatioAt = 3;
-constexpr size_t kVdmxOffsetSize = 2;       /* a group's place, from the table's start */
-constexpr size_t kVdmxGroupHeaderSize = 4;  /* recs: 16 bits; startsz, endsz: a byte each */
-constexpr size_t kVdmxEntrySize = 6;        /* yPelHeight, yMax, yMin: 16 bits each */
+constexpr size_t kVdmxOffsetSize = 2;       // from the table start
+constexpr size_t kVdmxGroupHeaderSize = 4;  // recs: 16 bits; startsz, endsz: a byte each
+constexpr size_t kVdmxEntrySize = 6;        // yPelHeight, yMax, yMin: 16 bits each
 constexpr size_t kVdmxYMaxAt = 2;
 constexpr size_t kVdmxYMinAt = 4;
 
-/* a ratio record for square pixels: the one for every ratio, or 1:1 */
+// covers 1:1 (all zero = every ratio); first match wins
 bool VdmxRatioIsSquare(const uint8_t *ratio)
 {
     unsigned x = ratio[kVdmxXRatioAt];
@@ -89,39 +91,29 @@ bool VdmxRatioIsSquare(const uint8_t *ratio)
 
 } // namespace
 
-RasterFont::RasterFont(std::vector<uint8_t> bytes) : file(std::move(bytes))
+void RasterFont::CloseFace::operator()(FT_FaceRec_ *open) const noexcept
 {
+    FT_Done_Face(open);
 }
 
-RasterFont::~RasterFont()
+RasterFont::RasterFont(std::vector<uint8_t> bytes, const char *family) : file(std::move(bytes))
 {
-    if (face != nullptr)
-        FT_Done_Face(face);
-}
-
-RasterFont *RasterFont::Open(std::vector<uint8_t> bytes, const char *family)
-{
-    if (bytes.empty())
-        return nullptr;
+    if (file.empty())
+        throw FontError("the file is empty or was not read", 0);
     FT_Library library = Library();
-
-    if (library == nullptr)
-        return nullptr;
-    /* the face reads from the bytes where the font keeps them */
-    RasterFont *font = new RasterFont(std::move(bytes));
-    FT_Long size = (FT_Long)font->file.size();
-    if (FT_New_Memory_Face(library, font->file.data(), size, kFirstFace, &font->face) != 0) {
-        font->face = nullptr;
-        delete font;
-        return nullptr;
-    }
-    font->PickFamily(family);
-    font->PickCharacterMap();
-    font->LoadVdmx();
-    return font;
+    FT_Face opened = nullptr;
+    FT_Error error = FT_New_Memory_Face(library, file.data(), (FT_Long)file.size(), kFirstFace, &opened);
+    if (error != 0)
+        throw FontError("not a font file (FreeType error " + std::to_string(error) + ")", error);
+    face.reset(opened);
+    PickFamily(family);
+    PickCharacterMap();
+    LoadVdmx();
 }
 
-/* a file of several fonts (.ttc): the one of that name, where the first is another */
+RasterFont::~RasterFont() = default;
+
+// .ttc: switches to `family`, else stays on the first
 void RasterFont::PickFamily(const char *family)
 {
     FT_Long count = face->num_faces;
@@ -134,63 +126,61 @@ void RasterFont::PickFamily(const char *family)
         if (FT_New_Memory_Face(Library(), file.data(), (FT_Long)file.size(), i, &member) != 0)
             continue;
         if (member->family_name != nullptr && SameName(member->family_name, family)) {
-            FT_Done_Face(face);
-            face = member;
+            face.reset(member);
             return;
         }
         FT_Done_Face(member);
     }
 }
 
-/* the Unicode character map, else the Mac Roman one */
+// Unicode, else Mac Roman
 void RasterFont::PickCharacterMap()
 {
-    if (FT_Select_Charmap(face, FT_ENCODING_UNICODE) != 0) {
+    if (FT_Select_Charmap(face.get(), FT_ENCODING_UNICODE) != 0) {
         macRomanOnly = true;
-        FT_Select_Charmap(face, FT_ENCODING_APPLE_ROMAN);
+        FT_Select_Charmap(face.get(), FT_ENCODING_APPLE_ROMAN);
     }
 }
 
-/* the font's VDMX table copied out, when it has one */
 void RasterFont::LoadVdmx()
 {
     FT_ULong length = 0;
 
-    if (FT_Load_Sfnt_Table(face, TTAG_VDMX, kTableStart, nullptr, &length) != 0 || length == 0)
+    if (FT_Load_Sfnt_Table(face.get(), TTAG_VDMX, kTableStart, nullptr, &length) != 0 || length == 0)
         return;
     vdmx.resize(length);
-    if (FT_Load_Sfnt_Table(face, TTAG_VDMX, kTableStart, vdmx.data(), &length) != 0)
+    if (FT_Load_Sfnt_Table(face.get(), TTAG_VDMX, kTableStart, vdmx.data(), &length) != 0)
         vdmx.clear();
 }
 
-const char *RasterFont::Family() const
+const char *RasterFont::Family() const noexcept
 {
     return face->family_name != nullptr ? face->family_name : "";
 }
 
-bool RasterFont::IsBold() const
+bool RasterFont::IsBold() const noexcept
 {
     return (face->style_flags & FT_STYLE_FLAG_BOLD) != 0;
 }
 
-bool RasterFont::IsItalic() const
+bool RasterFont::IsItalic() const noexcept
 {
     return (face->style_flags & FT_STYLE_FLAG_ITALIC) != 0;
 }
 
-/* false = the font cannot be had at that size (one of bitmaps only, without that size) */
+// false when the font lacks the size (bitmap-only fonts)
 bool RasterFont::SetSize(int pixelSize)
 {
     if (setSize != pixelSize) {
         setSize = 0;
-        if (FT_Set_Pixel_Sizes(face, kWidthAsHeight, (FT_UInt)pixelSize) != 0)
+        if (FT_Set_Pixel_Sizes(face.get(), kWidthAsHeight, (FT_UInt)pixelSize) != 0)
             return false;
         setSize = pixelSize;
     }
     return true;
 }
 
-/* the size's entry in the VDMX group for square pixels; false = the size is not listed */
+// false (metrics untouched) when there is no usable entry
 bool RasterFont::VdmxLookup(int pixelSize, RasterMetrics *metrics) const
 {
     const uint8_t *table = vdmx.data();
@@ -226,7 +216,7 @@ bool RasterFont::VdmxLookup(int pixelSize, RasterMetrics *metrics) const
     return false;
 }
 
-RasterMetrics RasterFont::Metrics(int pixelSize)
+RasterMetrics RasterFont::Metrics(int pixelSize) noexcept
 {
     RasterMetrics metrics;
 
@@ -237,8 +227,8 @@ RasterMetrics RasterFont::Metrics(int pixelSize)
         metrics.descent = 0;
         return metrics;
     }
-    /* the OS/2 table's Windows ascent and descent, the face's own where it has none */
-    const TT_OS2 *os2 = (const TT_OS2 *)FT_Get_Sfnt_Table(face, FT_SFNT_OS2);
+    // Windows metrics: OS/2 values, else the face's
+    const TT_OS2 *os2 = (const TT_OS2 *)FT_Get_Sfnt_Table(face.get(), FT_SFNT_OS2);
     int up;
     int down;
     if (os2 != nullptr && (os2->usWinAscent != 0 || os2->usWinDescent != 0)) {
@@ -254,7 +244,7 @@ RasterMetrics RasterFont::Metrics(int pixelSize)
     return metrics;
 }
 
-/* the glyph drawn into `made'; false = the font could not be set to that size, load or draw it */
+// leaves glyph.coverage nullptr for the caller; false when it cannot be drawn
 bool RasterFont::MakeGlyph(const GlyphKey &key, CachedGlyph *made)
 {
     bool bold = (key.flags & RasterFlag::Bold) != 0;
@@ -263,18 +253,18 @@ bool RasterFont::MakeGlyph(const GlyphKey &key, CachedGlyph *made)
 
     if (!SetSize(key.pixelSize))
         return false;
-    FT_UInt index = FT_Get_Char_Index(face, key.code);
+    FT_UInt index = FT_Get_Char_Index(face.get(), key.code);
     FT_Int32 load = smooth ? FT_LOAD_DEFAULT : FT_LOAD_TARGET_MONO;
-    /* NoStrike passes the bitmap strike over in a font that has outlines */
-    if (noStrike && FT_IS_SCALABLE(face))
+    // only when there is an outline
+    if (noStrike && FT_IS_SCALABLE(face.get()))
         load |= FT_LOAD_NO_BITMAP;
-    /* a glyph that does not load: the missing glyph in its place */
-    if (FT_Load_Glyph(face, index, load) != 0 && FT_Load_Glyph(face, kMissingGlyph, load) != 0)
+    // else .notdef
+    if (FT_Load_Glyph(face.get(), index, load) != 0 && FT_Load_Glyph(face.get(), kMissingGlyph, load) != 0)
         return false;
     FT_GlyphSlot slot = face->glyph;
-    /* an embedded bitmap that is neither one bit nor one byte a pixel: the outline instead */
+    // unusable bitmap format: use the outline
     if (slot->format == FT_GLYPH_FORMAT_BITMAP && !IsMonoOrGray(slot->bitmap)
-            && FT_Load_Glyph(face, index, load | FT_LOAD_NO_BITMAP) != 0)
+            && FT_Load_Glyph(face.get(), index, load | FT_LOAD_NO_BITMAP) != 0)
         return false;
     if (slot->format != FT_GLYPH_FORMAT_BITMAP
             && FT_Render_Glyph(slot, smooth ? FT_RENDER_MODE_NORMAL : FT_RENDER_MODE_MONO) != 0)
@@ -283,7 +273,7 @@ bool RasterFont::MakeGlyph(const GlyphKey &key, CachedGlyph *made)
     if (!IsMonoOrGray(bitmap))
         return false;
 
-    /* a made-up bold is a pixel wider: the glyph once more, a pixel to the right */
+    // made-up bold: one pixel wider
     int drawnWidth = (int)bitmap.width;
     int width = drawnWidth + (bold && drawnWidth != 0 ? 1 : 0);
     int height = (int)bitmap.rows;
@@ -300,7 +290,7 @@ bool RasterFont::MakeGlyph(const GlyphKey &key, CachedGlyph *made)
                 out[x] = row[x];
         }
         if (width != drawnWidth) {
-            /* the second strike over the first: each pixel the stronger of itself and its left neighbour */
+            // second copy: each pixel the max of itself and its left neighbour
             for (int x = drawnWidth; x > 0; x--) {
                 if (out[x - 1] > out[x])
                     out[x] = out[x - 1];
@@ -318,24 +308,23 @@ bool RasterFont::MakeGlyph(const GlyphKey &key, CachedGlyph *made)
 
 size_t RasterFont::GlyphKeyHash::operator()(const GlyphKey &key) const
 {
-    /* code in the top 32 bits, the size and the flags below */
     uint64_t packed = (uint64_t)key.code << 32 | (uint64_t)(uint16_t)key.pixelSize << 8 | (uint8_t)key.flags;
 
     return std::hash<uint64_t>()(packed);
 }
 
-const RasterGlyph *RasterFont::Glyph(int pixelSize, int flags, unsigned unicode, unsigned macRoman)
+const RasterGlyph *RasterFont::Glyph(int pixelSize, int flags, unsigned unicode, unsigned macRoman) noexcept
 {
-    /* a font with only a Mac Roman map is asked by Mac Roman code: that code is the glyph's key */
+    // Mac-Roman-only fonts are keyed by Mac Roman code
     GlyphKey key = { macRomanOnly && macRoman != 0 ? macRoman : unicode, pixelSize, flags };
     auto found = glyphs.find(key);
     if (found != glyphs.end())
         return &found->second.glyph;
-    /* a glyph that could not be made is not kept: it is tried again when asked for again */
+    // failures are not cached
     CachedGlyph made;
     if (!MakeGlyph(key, &made))
         return nullptr;
-    /* the map never moves a glyph it holds: the record and its coverage stay where they are */
+    // map elements never move: returned pointers stay valid
     CachedGlyph &kept = glyphs.emplace(key, std::move(made)).first->second;
     kept.glyph.coverage = kept.coverage.data();
     return &kept.glyph;

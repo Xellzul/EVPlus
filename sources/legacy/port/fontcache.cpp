@@ -2,6 +2,9 @@
    kept a list of GDI fonts per family and size (CreateFontA; win 0x004bc3e0-0x004bc75d); the files are
    opened here and drawn by engine/text/fontraster.cpp. Notes: Research/notes/fontcache.md */
 
+#include <string.h>
+#include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 #include "dialogs.h"
@@ -9,6 +12,7 @@
 #include "burgerplat.h"
 #include "burger.h"
 #include "platform.h"
+#include "bridge/fontbridge.hpp"
 #include "engine/text/fontraster.hpp"
 #include "text.h"
 #include "crashlog.h"
@@ -32,6 +36,7 @@ typedef struct GameFont {
 short gTimesFont;
 ListRec gFontFamilies;
 static GameFont *gGameFonts;
+static std::vector<std::string> gUnopened;  /* debug log lines of fonts that did not open, until they are written */
 
 /* CE drew its text through cnc-ddraw, which changes every font the game creates by two ddraw.ini settings;
    these are the values CE ships (min_font_size is kMinFontSize, macport.h): */
@@ -41,15 +46,38 @@ static GameFont *gGameFonts;
 
 static FontFamily *AddFontFamily(const char *name);
 
+/* the bytes opened as a font; one that does not open gets a debug log line under `name' */
+static RasterFont *OpenNamed(std::vector<uint8_t> bytes, const char *family, const char *name)
+{
+    std::string why;
+    RasterFont *font = OpenFont(std::move(bytes), family, why);
+
+    if (font == NULL)
+        gUnopened.push_back(std::string("font: \"") + name + "\" not opened: " + why);
+    return font;
+}
+
+/* the waiting lines into the debug log, once it is open */
+static void LogUnopened(void)
+{
+    if (!crashlog_isactive())
+        return;
+    for (std::string &line : gUnopened)
+        crashlog(line.data());
+    gUnopened.clear();
+}
+
 static void AddGameFont(const char *path, void *ctx)
 {
     GameFont *entry;
-    RasterFont *font = NULL;
+    RasterFont *font;
     std::vector<uint8_t> bytes;
+    std::string_view name(path);
 
     (void)ctx;
-    if (PlatLoadFile(path, bytes))
-        font = RasterFont::Open(std::move(bytes), NULL);
+    PlatLoadFile(path, bytes);                  /* a file that is not read leaves no bytes */
+    name.remove_prefix(name.find_last_of("/\\") + 1);   /* the file name only */
+    font = OpenNamed(std::move(bytes), NULL, name.data());
     if (font == NULL)
         return;
     entry = (GameFont *)PlatCallocOrDie(1, sizeof(GameFont));
@@ -140,7 +168,7 @@ static RasterFont *FindFace(const char *name, int style, const char **source)
     std::vector<uint8_t> bytes;
     if (!PlatSystemFont(name, (style & kFontBold) != 0, 0, bytes))
         return NULL;
-    return RasterFont::Open(std::move(bytes), name);
+    return OpenNamed(std::move(bytes), name, name);
 }
 
 /* the family's font file for a style, looked up once */
@@ -183,10 +211,11 @@ static RasterFont *FamilyFace(FontFamily *family, int style)
         std::vector<uint8_t> bytes;
 
         if (PlatSystemFont(family->name, (style & kFontBold) != 0, 1, bytes))
-            font = RasterFont::Open(std::move(bytes), NULL);
+            font = OpenNamed(std::move(bytes), NULL, family->name);
         source = "installed look-alike";
     }
     family->faces[style] = font;
+    LogUnopened();
     if (style == 0 && crashlog_isactive()) {
         /* the debug log: what each family is drawn with */
         char text[0x180];
