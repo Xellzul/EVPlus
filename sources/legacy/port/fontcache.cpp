@@ -19,7 +19,6 @@
 #include "crashlog.h"
 
 #define kStyleCount     2               /* plain, bold: kFontBold */
-#define kWorstMiss      3               /* above any file's miss (at most 2) */
 
 typedef struct FontFamily {
     char name[0x100];           /* +0x000 the Mac name the game asked for; GetFNum compares it */
@@ -36,7 +35,7 @@ typedef struct GameFont {
 
 short gTimesFont;
 ListRec gFontFamilies;
-static GameFont *gGameFonts;                /* in file name order: the first wins ties and is the fallback */
+static GameFont *gGameFonts;                /* in file name order: the first wins ties */
 static GameFont **gGameFontsEnd = &gGameFonts;  /* where the next file is linked */
 static std::vector<std::string> gUnopened;  /* debug log lines of fonts that did not open, until they are written */
 
@@ -126,8 +125,8 @@ static const FontSubstitute kSubstitutes[] = {
 /* with none of them there: the font nearly all of the game's text is in */
 #define kLastResort         "Geneva"
 
-/* the font file of that family name: from beside the exe, the member closest to the style, else installed */
-static RasterFont *FindFace(const char *name, int style, const char **source)
+/* the closest style beside the exe, the first on a tie; NULL name = any family */
+static RasterFont *ClosestGameFont(const char *name, int style)
 {
     GameFont *entry;
     RasterFont *best;
@@ -135,17 +134,28 @@ static RasterFont *FindFace(const char *name, int style, const char **source)
     int bestMiss;
 
     best = NULL;
-    bestMiss = kWorstMiss;
+    bestMiss = 0;
     for (entry = gGameFonts; entry != NULL; entry = entry->next) {
-        if (stricmp(entry->font->Family(), name) != 0)
+        if (name != NULL && stricmp(entry->font->Family(), name) != 0)
             continue;
         miss = (entry->font->IsBold() != ((style & kFontBold) != 0))
-               + entry->font->IsItalic();   /* upright files first; a wrong weight costs as much as an italic */
-        if (miss < bestMiss) {
+               + 2 * entry->font->IsItalic();   /* an italic costs more than a wrong weight */
+        if (best == NULL || miss < bestMiss) {
             best = entry->font;
             bestMiss = miss;
         }
     }
+    return best;
+}
+
+/* the font file of that family name: from beside the exe, else installed */
+static RasterFont *FindFace(const char *name, int style, const char **source)
+{
+    RasterFont *best;
+
+    if (name[0] == '\0')                        /* no name: nothing to look up */
+        return NULL;
+    best = ClosestGameFont(name, style);
     if (best != NULL) {
         *source = "beside the game";
         return best;
@@ -183,9 +193,10 @@ static RasterFont *FamilyFace(FontFamily *family, int style)
     }
     if (font == NULL)
         font = FindFace(kLastResort, style, &source);
-    if (font == NULL && gGameFonts != NULL) {
-        font = gGameFonts->font;
-        source = "beside the game";
+    if (font == NULL) {
+        font = ClosestGameFont(NULL, style);
+        if (font != NULL)
+            source = "beside the game";
     }
     if (font == NULL) {
         /* no font file of any of these names: what the system draws the family with */
