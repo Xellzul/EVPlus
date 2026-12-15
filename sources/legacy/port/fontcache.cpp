@@ -38,7 +38,7 @@ short gTimesFont;
 ListRec gFontFamilies;
 static GameFont *gGameFonts;                /* in file name order: the first wins ties */
 static GameFont **gGameFontsEnd = &gGameFonts;  /* where the next file is linked */
-static std::vector<std::string> gUnopened;  /* debug log lines of fonts that did not open, until they are written */
+static std::vector<std::string> gLogLines;  /* debug log lines, written by GetFont once the log is open */
 
 #define kAntiAliasedMinSize     13      /* smaller fonts are not smoothed */
 
@@ -55,18 +55,18 @@ static RasterFont *OpenNamed(std::vector<uint8_t> bytes, const char *family, con
     RasterFont *font = OpenFont(std::move(bytes), family, why);
 
     if (font == NULL)
-        gUnopened.push_back(std::string("font: \"") + name + "\" not opened: " + why);
+        gLogLines.push_back(std::string("font: \"") + name + "\" not opened: " + why);
     return font;
 }
 
 /* the waiting lines into the debug log, once it is open */
-static void LogUnopened(void)
+static void LogLines(void)
 {
     if (!crashlog_isactive())
         return;
-    for (std::string &line : gUnopened)
+    for (std::string &line : gLogLines)
         crashlog(line.data());
-    gUnopened.clear();
+    gLogLines.clear();
 }
 
 static void AddGameFont(const char *path, void *ctx)
@@ -216,17 +216,14 @@ static RasterFont *FamilyFace(FontFamily *family, int style)
         source = "installed look-alike";
     }
     family->faces[style] = font;
-    LogUnopened();
-    if (style == 0 && crashlog_isactive()) {
-        /* the debug log: what each family is drawn with */
-        char text[0x180];
+    if (style == 0) {                           /* the debug log: what each family is drawn with */
+        std::string line = std::string("font: asked for \"") + family->name + "\", ";
 
         if (font != NULL)
-            snprintf(text, sizeof text, "font: asked for \"%s\", drawn with \"%s\" (%s)", family->name,
-                     font->Family(), source);
+            line += std::string("drawn with \"") + font->Family() + "\" (" + source + ")";
         else
-            snprintf(text, sizeof text, "font: asked for \"%s\", no font", family->name);
-        crashlog(text);
+            line += "no font";
+        gLogLines.push_back(std::move(line));
     }
     return font;
 }
@@ -266,7 +263,9 @@ int GetFont(short familyID, short size, short style, FontSpec *spec)
     if (family == NULL)
         return 0;
     FamilyFace(family, 0);                      /* the plain face says whether the family is heavy */
+    LogLines();
     spec->font = FamilyFace(family, style);
+    LogLines();
     if (spec->font == NULL)
         return 0;
     spec->pixelSize = size;
