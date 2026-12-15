@@ -168,32 +168,40 @@ static RasterFont *FindFace(const char *name, int style, const char **source)
     return OpenNamed(std::move(bytes), name, name);
 }
 
+/* the font of that name, else of its substitute rows; a row match sets heavy */
+static RasterFont *NamedFace(FontFamily *family, const char *name, int style, const char **source)
+{
+    RasterFont *font;
+    unsigned i;
+    int j;
+
+    font = FindFace(name, style, source);
+    for (i = 0; i < sizeof(kSubstitutes) / sizeof(kSubstitutes[0]) && font == NULL; i++) {
+        if (!AsciiCase::Same(name, kSubstitutes[i].macName))
+            continue;
+        for (j = 0; j < kMaxSubstitutes && kSubstitutes[i].faces[j] != NULL && font == NULL; j++) {
+            font = FindFace(kSubstitutes[i].faces[j], style, source);
+            if (font != NULL)
+                family->heavy = kSubstitutes[i].heavy[j];
+        }
+    }
+    return font;
+}
+
 /* the family's font file for a style, looked up once */
 static RasterFont *FamilyFace(FontFamily *family, int style)
 {
     const char *source;
     RasterFont *font;
-    unsigned i;
-    int j;
 
     style &= kFontBold;
     if (family->looked[style])
         return family->faces[style];
     family->looked[style] = 1;
     source = "";
-    font = NULL;
-    font = FindFace(family->name, style, &source);
-    for (i = 0; i < sizeof(kSubstitutes) / sizeof(kSubstitutes[0]) && font == NULL; i++) {
-        if (!AsciiCase::Same(family->name, kSubstitutes[i].macName))
-            continue;
-        for (j = 0; j < kMaxSubstitutes && kSubstitutes[i].faces[j] != NULL && font == NULL; j++) {
-            font = FindFace(kSubstitutes[i].faces[j], style, &source);
-            if (font != NULL)
-                family->heavy = kSubstitutes[i].heavy[j];
-        }
-    }
-    if (font == NULL)
-        font = FindFace(kLastResort, style, &source);
+    font = NamedFace(family, family->name, style, &source);
+    if (font == NULL && !AsciiCase::Same(family->name, kLastResort))   /* Geneva itself: already tried */
+        font = NamedFace(family, kLastResort, style, &source);
     if (font == NULL) {
         font = ClosestGameFont(NULL, style);
         if (font != NULL)
