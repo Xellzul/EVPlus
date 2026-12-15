@@ -46,7 +46,7 @@ public:
     bool IsBold() const noexcept;           ///< real bold, not RasterFlag::Bold
     bool IsItalic() const noexcept;
 
-    /// {pixelSize, 0} when neither VDMX nor the font has the size
+    /// {pixelSize, 0} when neither VDMX nor the font has the size; {0, 0} below 1 px
     RasterMetrics Metrics(int pixelSize) noexcept;
 
     /// cached; nullptr when it cannot be drawn. Mac-Roman-only fonts use `macRoman` unless it is 0

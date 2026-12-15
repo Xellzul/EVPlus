@@ -81,8 +81,8 @@ void LoadIntfResource(void)
         GetFNum((StringPtr)fontName, &statusFontID);
 
         rec2 = (IntfRec **)intfFileHand;
-        statusFontSize[0] = (*rec2)->statFontSize[0];
-        statusFontSize[1] = (*rec2)->statFontSize[1];
+        statusFontSize[0] = FontSizeFromData((*rec2)->statFontSize[0]);
+        statusFontSize[1] = FontSizeFromData((*rec2)->statFontSize[1]);
 
         picID = (*rec2)->statusBkgnd;
         if (picID < kFirstResourceID)

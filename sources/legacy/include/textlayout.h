@@ -67,7 +67,7 @@ inline short ClampShort(double value)
     return value < -32768.0 ? (short)-32768 : value > 32767.0 ? (short)32767 : (short)value;
 }
 
-/* a font size on a surface scaled by `scale': the smallest size applied first, so text keeps its proportions */
+/* a font size on a surface scaled by `scale', rounded to whole pixels */
 short DeviceSize(short size, double scale);
 
 /* a character's glyph, NULL for a control character or when none can be made */

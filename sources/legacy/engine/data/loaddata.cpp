@@ -2078,11 +2078,11 @@ static void LoadInterfaceColors(unsigned char *name)
         CopyCField(name, sizeof(Str255), res.menuFont, sizeof res.menuFont);
         CtoPstr((char *)name);
         GetFNum(name, &menuFontID);
-        menuTextSize = res.menuFontSize;
+        menuTextSize = FontSizeFromData(res.menuFontSize);
         CopyCField(name, sizeof(Str255), res.buttonFont, sizeof res.buttonFont);
         CtoPstr((char *)name);
         GetFNum(name, &buttonFontID);
-        buttonFontSize = res.buttonFontSize;
+        buttonFontSize = FontSizeFromData(res.buttonFontSize);
         logoDestPoint.h = res.logoPos[0];
         logoDestPoint.v = res.logoPos[1];
         rolloverDestPoint.h = res.rolloverPos[0];

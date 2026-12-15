@@ -102,9 +102,7 @@ short DeviceSize(short size, double scale)
 {
     if (scale == 1.0)
         return size;
-    if (size < kMinFontSize)
-        size = kMinFontSize;
-    return (short)(size * scale + 0.5);
+    return ClampShort(size * scale + 0.5);
 }
 
 const RasterGlyph *GlyphOf(const FontSpec &spec, const Unit &unit)

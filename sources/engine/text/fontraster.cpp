@@ -168,9 +168,11 @@ bool RasterFont::IsItalic() const noexcept
     return (face->style_flags & FT_STYLE_FLAG_ITALIC) != 0;
 }
 
-// false when the font lacks the size (bitmap-only fonts)
+// false below 1 px or when the font lacks the size (bitmap-only fonts)
 bool RasterFont::SetSize(int pixelSize)
 {
+    if (pixelSize < 1)
+        return false;
     if (setSize != pixelSize) {
         setSize = 0;
         if (FT_Set_Pixel_Sizes(face.get(), kWidthAsHeight, (FT_UInt)pixelSize) != 0)
@@ -220,6 +222,8 @@ RasterMetrics RasterFont::Metrics(int pixelSize) noexcept
 {
     RasterMetrics metrics;
 
+    if (pixelSize < 1)
+        return RasterMetrics{ 0, 0 };
     if (VdmxLookup(pixelSize, &metrics))
         return metrics;
     if (!SetSize(pixelSize)) {

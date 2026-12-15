@@ -278,9 +278,10 @@ extern void DisposeClonedSprite(SpritePtr *p);
 extern void FlushEvents(unsigned short whichMask, unsigned short stopMask);
 extern CWindowPtr FrontWindow(void *window);
 extern Image_t *GetCIcon(short iconID);
-#define kMinFontSize 10                     /* GetFont makes a smaller font this size */
 struct FontSpec;
 extern int GetFont(short fontID, short size, short style, struct FontSpec *spec);
+/* a font size from game data: 0 = 12, a negative size its absolute value */
+extern short FontSizeFromData(short size);
 /* what ModalDialog hands the filter on each pass: one key queue entry, one click, or nothing (Idle) */
 enum class DialogInput : unsigned char { Idle, Key, Click };
 struct DialogEvent {

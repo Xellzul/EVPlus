@@ -2,6 +2,7 @@
    kept a list of GDI fonts per family and size (CreateFontA; win 0x004bc3e0-0x004bc75d); the files are
    opened here and drawn by engine/text/fontraster.cpp. Notes: Research/notes/fontcache.md */
 
+#include <climits>
 #include <string.h>
 #include <string>
 #include <string_view>
@@ -38,9 +39,9 @@ ListRec gFontFamilies;
 static GameFont *gGameFonts;
 static std::vector<std::string> gUnopened;  /* debug log lines of fonts that did not open, until they are written */
 
-/* CE drew its text through cnc-ddraw, which changes every font the game creates by two ddraw.ini settings;
-   these are the values CE ships (min_font_size is kMinFontSize, macport.h): */
-#define kAntiAliasedMinSize     13      /* anti_aliased_fonts_min_size: a smaller font is not smoothed */
+#define kAntiAliasedMinSize     13      /* smaller fonts are not smoothed */
+
+#define kDefaultFontSize        12
 
 #define kFontPattern    "*.ttf"
 
@@ -268,11 +269,20 @@ int GetFont(short familyID, short size, short style, FontSpec *spec)
     spec->font = FamilyFace(family, style);
     if (spec->font == NULL)
         return 0;
-    spec->pixelSize = size < kMinFontSize ? kMinFontSize : size;
+    spec->pixelSize = size;
     spec->flags = spec->pixelSize >= kAntiAliasedMinSize ? RasterFlag::Smooth : 0;
     if ((style & kFontBold) != 0 && family->heavy == 0 && !spec->font->IsBold())
         spec->flags |= RasterFlag::Bold;
     return 1;
+}
+
+short FontSizeFromData(short size)
+{
+    if (size == 0)
+        return kDefaultFontSize;
+    if (size < 0)
+        return size == SHRT_MIN ? SHRT_MAX : (short)-size;
+    return size;
 }
 
 // FUNCTION: EVNOVA 0x004bc6e0
