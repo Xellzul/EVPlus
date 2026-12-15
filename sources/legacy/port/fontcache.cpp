@@ -101,26 +101,8 @@ void InitFonts(void)
     GetFNum(PascalLiteral("Geneva").text, &scratch);
 }
 
-/* A Mac font that is always drawn with a Windows font: the one entry CE kept of the exe's table
-   (0x00575d80), which also had Helvetica, Geneva, Chicago and Charcoal as Arial, Courier as Courier New
-   and New York as Georgia. */
-typedef struct FontMap {
-    const char *macName;
-    const char *faceName;
-} FontMap;
-
-static const FontMap gFontMap[] = {
-    { "Times",     "Times New Roman" }
-};
-
-/* What a Mac font is drawn with when there is no font of that name, neither beside the exe nor installed:
-   the first of these that exists.
-   - Chicago is the Mac's system font, font number 0; from Mac OS 8 on that was Charcoal.
-     The port draws its dialogs in bold Chicago (dialogmgr.cpp) because the original game had Arial stand in
-     for it and Arial needs the bold to have Chicago's weight; Charcoal has that weight as it is, so drawn
-     with Charcoal a bold Chicago stays plain (`heavy'), as the Mac draws its dialogs.
-   - The rest is the table of the original Windows game, which used it always; CE dropped it (all but
-     Times, above) so that the Mac fonts show where they are installed. */
+/* faces for a Mac font with no file beside the exe or installed: the first that exists.
+   heavy: the face already has bold's weight, so bold is not added (dialogs ask for bold Chicago) */
 #define kMaxSubstitutes     2
 
 typedef struct FontSubstitute {
@@ -131,6 +113,7 @@ typedef struct FontSubstitute {
 
 static const FontSubstitute kSubstitutes[] = {
     { "Chicago",   { "Charcoal", "Arial" }, { 1, 0 } },
+    { "Times",     { "Times New Roman", NULL } },
     { "Geneva",    { "Arial", NULL } },
     { "Charcoal",  { "Arial", NULL } },
     { "Helvetica", { "Arial", NULL } },
@@ -186,12 +169,7 @@ static RasterFont *FamilyFace(FontFamily *family, int style)
     family->looked[style] = 1;
     source = "";
     font = NULL;
-    for (i = 0; i < sizeof(gFontMap) / sizeof(gFontMap[0]) && font == NULL; i++) {
-        if (stricmp(family->name, gFontMap[i].macName) == 0)
-            font = FindFace(gFontMap[i].faceName, style, &source);
-    }
-    if (font == NULL)
-        font = FindFace(family->name, style, &source);
+    font = FindFace(family->name, style, &source);
     for (i = 0; i < sizeof(kSubstitutes) / sizeof(kSubstitutes[0]) && font == NULL; i++) {
         if (stricmp(family->name, kSubstitutes[i].macName) != 0)
             continue;
