@@ -36,7 +36,8 @@ typedef struct GameFont {
 
 short gTimesFont;
 ListRec gFontFamilies;
-static GameFont *gGameFonts;
+static GameFont *gGameFonts;                /* in file name order: the first wins ties and is the fallback */
+static GameFont **gGameFontsEnd = &gGameFonts;  /* where the next file is linked */
 static std::vector<std::string> gUnopened;  /* debug log lines of fonts that did not open, until they are written */
 
 #define kAntiAliasedMinSize     13      /* smaller fonts are not smoothed */
@@ -83,8 +84,8 @@ static void AddGameFont(const char *path, void *ctx)
         return;
     entry = (GameFont *)PlatCallocOrDie(1, sizeof(GameFont));
     entry->font = font;
-    entry->next = gGameFonts;
-    gGameFonts = entry;
+    *gGameFontsEnd = entry;
+    gGameFontsEnd = &entry->next;
 }
 
 /* The fonts beside the exe are the game's own: CE ships Geneva.ttf and Charcoal.ttf there and leaves them

@@ -3429,35 +3429,6 @@ const char *PlatExeFolder(void)
     return base;
 }
 
-int PlatListFiles(const char *where, const char *pattern, void (*found)(const char *path, void *ctx), void *ctx)
-{
-    char folder[kPlatPathMax];
-    char **names;
-    char *path;
-    size_t length;
-    int count;
-    int i;
-
-    count = 0;
-    if (!PlatFindPath(where, folder, sizeof folder))
-        return 0;
-    names = SDL_GlobDirectory(folder, pattern, SDL_GLOB_CASEINSENSITIVE, &count);
-    if (names == NULL)
-        return 0;
-    for (i = 0; i < count; i++) {
-        length = SDL_strlen(folder) + SDL_strlen(names[i]) + 2;
-        path = (char *)SDL_malloc(length);
-        if (path == NULL)
-            PlatOutOfMemory(length);
-        SDL_snprintf(path, length, "%s%s%s", folder,
-                     (folder[0] != 0 && SDL_strchr("/\\", folder[SDL_strlen(folder) - 1]) == NULL) ? "/" : "", names[i]);
-        found(path, ctx);
-        SDL_free(path);
-    }
-    SDL_free(names);
-    return count;
-}
-
 int PlatPathKind(const char *name, uint64_t *size)
 {
     char path[kPlatPathMax];
@@ -3532,10 +3503,8 @@ typedef struct FolderList {
     int room;
 } FolderList;
 
-static int SDLCALL CompareEntries(const void *a, const void *b)
+static int CompareNames(const char *left, const char *right)
 {
-    const char *left = ((const FolderEntry *)a)->name;
-    const char *right = ((const FolderEntry *)b)->name;
     const char *l = left;
     const char *r = right;
     Uint32 cl;
@@ -3548,6 +3517,16 @@ static int SDLCALL CompareEntries(const void *a, const void *b)
             return cl < cr ? -1 : 1;
     } while (cl != 0);
     return SDL_strcmp(left, right);         /* two names Windows could not hold side by side */
+}
+
+static int SDLCALL CompareEntries(const void *a, const void *b)
+{
+    return CompareNames(((const FolderEntry *)a)->name, ((const FolderEntry *)b)->name);
+}
+
+static int SDLCALL CompareFileNames(const void *a, const void *b)
+{
+    return CompareNames(*(char *const *)a, *(char *const *)b);
 }
 
 static SDL_EnumerationResult SDLCALL AddEntry(void *userdata, const char *dirname, const char *fname)
@@ -3599,6 +3578,36 @@ int PlatListFolder(const char *name, PlatFoundProc found, void *ctx)
         SDL_free(list.items[i].name);
     SDL_free(list.items);
     return read;
+}
+
+int PlatListFiles(const char *where, const char *pattern, void (*found)(const char *path, void *ctx), void *ctx)
+{
+    char folder[kPlatPathMax];
+    char **names;
+    char *path;
+    size_t length;
+    int count;
+    int i;
+
+    count = 0;
+    if (!PlatFindPath(where, folder, sizeof folder))
+        return 0;
+    names = SDL_GlobDirectory(folder, pattern, SDL_GLOB_CASEINSENSITIVE, &count);
+    if (names == NULL)
+        return 0;
+    SDL_qsort(names, (size_t)count, sizeof *names, CompareFileNames);
+    for (i = 0; i < count; i++) {
+        length = SDL_strlen(folder) + SDL_strlen(names[i]) + 2;
+        path = (char *)SDL_malloc(length);
+        if (path == NULL)
+            PlatOutOfMemory(length);
+        SDL_snprintf(path, length, "%s%s%s", folder,
+                     (folder[0] != 0 && SDL_strchr("/\\", folder[SDL_strlen(folder) - 1]) == NULL) ? "/" : "", names[i]);
+        found(path, ctx);
+        SDL_free(path);
+    }
+    SDL_free(names);
+    return count;
 }
 
 int PlatMakeFolder(const char *name)

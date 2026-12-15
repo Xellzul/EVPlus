@@ -234,7 +234,7 @@ extern int PlatEnv(const char *name, char *out, int outSize);     /* 0 = not set
 extern int PlatOpenFileDialog(const char *kindName, const char *extension, const char *startFolder, char *out,
                               int outSize);                /* 0 = cancelled */
 extern int PlatListFiles(const char *folder, const char *pattern, void (*found)(const char *path, void *ctx),
-                         void *ctx);                       /* pattern in any case, whole paths; returns the count */
+                         void *ctx);                       /* pattern in any case, whole paths, by name; returns the count */
 /* at most this many bytes: a font must fit FreeType's FT_Long on every platform */
 #define kPlatMaxFileBytes   0x7FFFFFFF
 extern bool PlatLoadFile(const char *path, std::vector<uint8_t> &bytes);    /* false = not read, bytes empty */
