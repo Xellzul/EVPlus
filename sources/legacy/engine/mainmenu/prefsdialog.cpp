@@ -416,7 +416,7 @@ void PrefsDialog::run()
 // FUNCTION: EVNOVA 0x004884f0
 static void PrefsDialogUpdate(void)
 {
-    const UI::TextSpec title = { UI::Style::System, UI::kBlack, true };     /* bold, as the dialog's own items */
+    const UI::TextSpec title = { UI::Style::System, UI::kBlack, false };
     const UI::TextSpec notice = { UI::Style::Small, UI::kBlack, true };
     Rect box;
     UI::Painter p(UI::Surface::Dialog(prefsDialog));
@@ -427,7 +427,7 @@ static void PrefsDialogUpdate(void)
         p.Text(box.left, box.bottom - 10, IndStringRaw(kGameStrList, kPlainStrIdx), title);
     p.Line(box.left, box.bottom, box.right, box.bottom, UI::kBlack);
     if (PlatVideoBrightness() == 0) {
-        const UI::TextSpec greyed = { UI::Style::System, kGreyed, true };     /* as the dialog's static text */
+        const UI::TextSpec greyed = { UI::Style::System, kGreyed, false };
         for (short item : { gBrightnessItems.label, gBrightnessItems.value }) {
             if (DialogItemAt(prefsDialog, item) == NULL)
                 continue;

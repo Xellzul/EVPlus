@@ -169,10 +169,9 @@ bool TrackPress(ControlRecord &item, int32_t pressed)
     return item.value != before;
 }
 
-/* the System style, bold: the items' text */
 UI::TextSpec ItemText(const RGBColor &colour)
 {
-    return { UI::Style::System, colour, true };
+    return { UI::Style::System, colour, false };
 }
 
 const DialogColours &Colours(const ControlRecord &item)

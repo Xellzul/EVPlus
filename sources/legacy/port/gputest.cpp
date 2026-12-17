@@ -224,7 +224,7 @@ void DrawTexts(UI::Painter &p)
     Mark("text pen", kText, 344, 48, 636, 68);
     p.Text(344, 62, "Credits: ", { UI::Style::System, UI::kWhite });
     p.Text("25,000", { UI::Style::System, Colour(0xffff, 0xc000, 0) });
-    p.Text("  hostile", { UI::Style::System, Colour(0xffff, 0, 0), true });
+    p.Text("  hostile", { UI::Style::System, Colour(0xffff, 0, 0) });
 
     Mark("text aligned", kText, 344, 70, 636, 104);
     p.Text(344, 636, 84, "Centred between the edges", { UI::Style::Small, UI::kWhite }, UI::Align::Center);

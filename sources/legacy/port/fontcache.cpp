@@ -25,7 +25,6 @@ typedef struct FontFamily {
     char name[0x100];           /* +0x000 the Mac name the game asked for; GetFNum compares it */
     RasterFont *faces[kStyleCount];     /* the font file each style is drawn with */
     char looked[kStyleCount];           /* that style has been looked up (it may have found nothing) */
-    char heavy;                 /* the font already has a bold's weight: bold is not added to it */
 } FontFamily;
 
 /* a font file from beside the exe */
@@ -90,40 +89,34 @@ static void AddGameFont(const char *path, void *ctx)
 
 /* The fonts beside the exe are the game's own: CE ships Geneva.ttf and Charcoal.ttf there and leaves them
    to be installed by hand; not installed, every Mac font name got Windows' default font. */
-// FUNCTION: EVNOVA 0x004bc3e0
 void InitFonts(void)
 {
     short scratch;
 
     PlatListFiles(PlatExeFolder(), kFontPattern, AddGameFont, NULL);
     LinkedListInit(&gFontFamilies);
-    GetFNum(PascalLiteral("Chicago").text, &scratch);
+    GetFNum(PascalLiteral("Charcoal").text, &scratch);    /* id 0: the dialogs' font */
     GetFNum(PascalLiteral("Times").text, &gTimesFont);
     GetFNum(PascalLiteral("NewYork").text, &scratch);     /* unused: keeps Geneva at id 3, menuFontID's default */
     GetFNum(PascalLiteral("Geneva").text, &scratch);
 }
 
-/* faces for a Mac font with no file beside the exe or installed: the first that exists.
-   heavy: the face already has bold's weight, so bold is not added (dialogs ask for bold Chicago) */
-#define kMaxSubstitutes     2
-
+/* the face for a Mac font with no file beside the exe or installed */
 typedef struct FontSubstitute {
     const char *macName;
-    const char *faces[kMaxSubstitutes];
-    char heavy[kMaxSubstitutes];
+    const char *face;
 } FontSubstitute;
 
 static const FontSubstitute kSubstitutes[] = {
-    { "Chicago",   { "Charcoal", "Arial" }, { 1, 0 } },
-    { "Times",     { "Times New Roman", NULL } },
-    { "Geneva",    { "Arial", NULL } },
-    { "Charcoal",  { "Arial", NULL } },
-    { "Helvetica", { "Arial", NULL } },
-    { "Courier",   { "Courier New", NULL } },
-    { "New York",  { "Georgia", NULL } }
+    { "Times",     "Times New Roman" },
+    { "Geneva",    "Arial" },
+    { "Charcoal",  "Arial" },
+    { "Helvetica", "Arial" },
+    { "Courier",   "Courier New" },
+    { "New York",  "Georgia" }
 };
 
-/* with none of them there: the font nearly all of the game's text is in */
+/* the last resort name: the font nearly all of the game's text is in */
 #define kLastResort         "Geneva"
 
 /* the closest style beside the exe, the first on a tie; NULL name = any family */
@@ -168,22 +161,17 @@ static RasterFont *FindFace(const char *name, int style, const char **source)
     return OpenNamed(std::move(bytes), name, name);
 }
 
-/* the font of that name, else of its substitute rows; a row match sets heavy */
-static RasterFont *NamedFace(FontFamily *family, const char *name, int style, const char **source)
+/* the font of that name, else of its substitute row */
+static RasterFont *NamedFace(const char *name, int style, const char **source)
 {
     RasterFont *font;
     unsigned i;
-    int j;
 
     font = FindFace(name, style, source);
     for (i = 0; i < sizeof(kSubstitutes) / sizeof(kSubstitutes[0]) && font == NULL; i++) {
         if (!AsciiCase::Same(name, kSubstitutes[i].macName))
             continue;
-        for (j = 0; j < kMaxSubstitutes && kSubstitutes[i].faces[j] != NULL && font == NULL; j++) {
-            font = FindFace(kSubstitutes[i].faces[j], style, source);
-            if (font != NULL)
-                family->heavy = kSubstitutes[i].heavy[j];
-        }
+        font = FindFace(kSubstitutes[i].face, style, source);
     }
     return font;
 }
@@ -199,9 +187,9 @@ static RasterFont *FamilyFace(FontFamily *family, int style)
         return family->faces[style];
     family->looked[style] = 1;
     source = "";
-    font = NamedFace(family, family->name, style, &source);
+    font = NamedFace(family->name, style, &source);
     if (font == NULL && !AsciiCase::Same(family->name, kLastResort))   /* Geneva itself: already tried */
-        font = NamedFace(family, kLastResort, style, &source);
+        font = NamedFace(kLastResort, style, &source);
     if (font == NULL) {
         font = ClosestGameFont(NULL, style);
         if (font != NULL)
@@ -262,7 +250,7 @@ int GetFont(short familyID, short size, short style, FontSpec *spec)
     family = GetFontFamily(familyID);
     if (family == NULL)
         return 0;
-    FamilyFace(family, 0);                      /* the plain face says whether the family is heavy */
+    FamilyFace(family, 0);                      /* the plain face writes the family's debug log line */
     LogLines();
     spec->font = FamilyFace(family, style);
     LogLines();
@@ -270,7 +258,7 @@ int GetFont(short familyID, short size, short style, FontSpec *spec)
         return 0;
     spec->pixelSize = size;
     spec->flags = spec->pixelSize >= kAntiAliasedMinSize ? RasterFlag::Smooth : 0;
-    if ((style & kFontBold) != 0 && family->heavy == 0 && !spec->font->IsBold())
+    if ((style & kFontBold) != 0 && !spec->font->IsBold())
         spec->flags |= RasterFlag::Bold;
     return 1;
 }
