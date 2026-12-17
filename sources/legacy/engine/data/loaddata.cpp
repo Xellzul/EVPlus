@@ -58,8 +58,7 @@ void InitDataFiles(void)
     lastIntfResourceID = -1;
 }
 
-/* prints/logs the Pascal string GetIndString just filled; NOT the same
-   address as crashlog_print_pstr (0x00470150) despite the similar role */
+/* prints/logs the Pascal string GetIndString just filled */
 /* called with a constant 0 at every site here; tail-calls through a lazy
    singleton getter (0x52ce50) into 0x4fdf10 */
 

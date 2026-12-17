@@ -25,14 +25,6 @@ bool LogIsOpen() noexcept
     return gFile != nullptr;
 }
 
-void LogText(std::string_view text) noexcept
-{
-    if (gFile == nullptr)
-        return;
-    std::fwrite(text.data(), 1, text.size(), gFile);
-    std::fflush(gFile);
-}
-
 void Log(std::string_view line) noexcept
 {
     if (gFile == nullptr)

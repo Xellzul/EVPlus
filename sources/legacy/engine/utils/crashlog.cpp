@@ -32,53 +32,6 @@ void crashlog_open(const char *name)
     Log(std::string(when) + "\n");
 }
 
-// FUNCTION: EVNOVA 0x00470120
-// MAC: _crashlog_print i386 0x000a48cc ppc 0x000b040c
-void crashlog_print(const char *str)
-{
-    if (!LogIsOpen())
-        return;
-    LogText(str);
-}
-
-
-// FUNCTION: EVNOVA 0x00470150
-// MAC: _crashlog_print_pstr i386 0x000a4a44 ppc 0x000b0660
-void crashlog_print_pstr(StringPtr pstr)
-{
-    char buf[256];
-
-    if (!LogIsOpen())
-        return;
-    strncpy(buf, (char *)pstr, 255);
-    PtoCstr((unsigned char *)buf);
-    LogText(buf);
-}
-
-// FUNCTION: EVNOVA 0x004701b0
-// MAC: _crashlog_print_mdy i386 0x000a4923 ppc 0x000b049c
-void crashlog_print_mdy(DateTimeRec *dtr)
-{
-    char buf[48];
-
-    if (!LogIsOpen())
-        return;
-    snprintf(buf, sizeof buf, "%02i/%02i/%i", dtr->month, dtr->day, dtr->year);
-    LogText(buf);
-}
-
-// FUNCTION: EVNOVA 0x004701f0
-// MAC: _crashlog_print_num i386 0x000a496d ppc 0x000b050c
-void crashlog_print_num(int num)
-{
-    char buf[16];
-
-    if (!LogIsOpen())
-        return;
-    snprintf(buf, sizeof buf, "%i", num);
-    LogText(buf);
-}
-
 // FUNCTION: EVNOVA 0x00470220
 // MAC: _crashlog_mission_bit_set i386 0x000a4ab9 ppc 0x000b06f0
 void crashlog_mission_bit_set(char *str, char *pstr, short num, short num2, char *setString)

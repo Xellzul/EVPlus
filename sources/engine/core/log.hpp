@@ -10,7 +10,5 @@ void StartLog(std::FILE *file) noexcept;
 void EndLog() noexcept;
 /// true while a file is set
 bool LogIsOpen() noexcept;
-/// writes `text` as is; no-op when closed
-void LogText(std::string_view text) noexcept;
 /// writes `line` and a newline; no-op when closed
 void Log(std::string_view line) noexcept;
