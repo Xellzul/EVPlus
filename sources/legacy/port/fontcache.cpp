@@ -1,6 +1,5 @@
-/* fontcache.cpp -- the port's font families: a Mac font name to the font file its text is drawn with. The exe
-   kept a list of GDI fonts per family and size (CreateFontA; win 0x004bc3e0-0x004bc75d); the files are
-   opened here and drawn by engine/text/fontraster.cpp. Notes: Research/notes/fontcache.md */
+/* fontcache.cpp -- the port's font families: a Mac font name to the font file its text is drawn with
+   (win 0x004bc3e0-0x004bc75d); drawn by engine/text/fontraster.cpp. Notes: Research/notes/fontcache.md */
 
 #include <climits>
 #include <string.h>
@@ -87,8 +86,7 @@ static void AddGameFont(const char *path, void *ctx)
     gGameFontsEnd = &entry->next;
 }
 
-/* The fonts beside the exe are the game's own: CE ships Geneva.ttf and Charcoal.ttf there and leaves them
-   to be installed by hand; not installed, every Mac font name got Windows' default font. */
+/* lists the font files beside the exe; registers ids 0-3 in this order */
 void InitFonts(void)
 {
     short scratch;
@@ -97,11 +95,11 @@ void InitFonts(void)
     LinkedListInit(&gFontFamilies);
     GetFNum(PascalLiteral("Charcoal").text, &scratch);    /* id 0: the dialogs' font */
     GetFNum(PascalLiteral("Times").text, &gTimesFont);
-    GetFNum(PascalLiteral("NewYork").text, &scratch);     /* unused: keeps Geneva at id 3, menuFontID's default */
+    GetFNum(PascalLiteral("NewYork").text, &scratch);     /* holds id 2: Geneva stays id 3, menuFontID's default */
     GetFNum(PascalLiteral("Geneva").text, &scratch);
 }
 
-/* the face for a Mac font with no file beside the exe or installed */
+/* a Mac font name and the face used in its place */
 typedef struct FontSubstitute {
     const char *macName;
     const char *face;
@@ -116,10 +114,10 @@ static const FontSubstitute kSubstitutes[] = {
     { "New York",  "Georgia" }
 };
 
-/* the last resort name: the font nearly all of the game's text is in */
+/* the family tried when the asked one has no file */
 #define kLastResort         "Geneva"
 
-/* the closest style beside the exe, the first on a tie; NULL name = any family */
+/* the closest style beside the exe, the first on a tie; NULL name = any family; NULL if none */
 static RasterFont *ClosestGameFont(const char *name, int style)
 {
     GameFont *entry;
@@ -142,7 +140,7 @@ static RasterFont *ClosestGameFont(const char *name, int style)
     return best;
 }
 
-/* the font file of that family name: from beside the exe, else installed */
+/* the font file of that family name: from beside the exe, else installed; NULL if none; *source: where, for the log */
 static RasterFont *FindFace(const char *name, int style, const char **source)
 {
     RasterFont *best;
@@ -241,8 +239,7 @@ FontFamily *GetFontFamily(short familyID)
     return family;
 }
 
-/* What text of this family, size and style is drawn with. 0 = no such font number, or no font file at
-   all, where the exe's GetFont (0x004bc670) answers NULL. */
+/* what text of this family, size and style is drawn with; 0 = no such font number or no font file */
 int GetFont(short familyID, short size, short style, FontSpec *spec)
 {
     FontFamily *family;
@@ -263,6 +260,7 @@ int GetFont(short familyID, short size, short style, FontSpec *spec)
     return 1;
 }
 
+/* 0 = the default size; negative = its magnitude */
 short FontSizeFromData(short size)
 {
     if (size == 0)
@@ -283,7 +281,7 @@ void GetFNum(const unsigned char *name, short *familyID)
     PStr2CStr(cname, name);
     node = gFontFamilies.head;
     while (node != NULL) {
-        if (AsciiCase::Same((char *)node->data, cname)) {  /* a case twin reuses the first spelling */
+        if (AsciiCase::Same((char *)node->data, cname)) {  /* same name in other case: the first one's id */
             *familyID = index;
             return;
         }
