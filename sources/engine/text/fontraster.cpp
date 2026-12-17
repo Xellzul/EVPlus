@@ -35,7 +35,7 @@ FT_Library Library()
         return error == 0 ? started : nullptr;
     }();
     if (library == nullptr)
-        throw FontError("FreeType could not start (error " + std::to_string(error) + ")", error);
+        throw FontError("FreeType could not start (error " + std::to_string(error) + ")");
     return library;
 }
 
@@ -90,12 +90,12 @@ void RasterFont::CloseFace::operator()(FT_FaceRec_ *open) const noexcept
 RasterFont::RasterFont(std::vector<uint8_t> bytes, const char *family) : file(std::move(bytes))
 {
     if (file.empty())
-        throw FontError("the file is empty or was not read", 0);
+        throw FontError("the file is empty or was not read");
     FT_Library library = Library();
     FT_Face opened = nullptr;
     FT_Error error = FT_New_Memory_Face(library, file.data(), (FT_Long)file.size(), kFirstFace, &opened);
     if (error != 0)
-        throw FontError("not a font file (FreeType error " + std::to_string(error) + ")", error);
+        throw FontError("not a font file (FreeType error " + std::to_string(error) + ")");
     face.reset(opened);
     PickFamily(family);
     PickCharacterMap();

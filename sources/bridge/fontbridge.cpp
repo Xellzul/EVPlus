@@ -1,12 +1,12 @@
 #include <utility>
 #include "bridge/fontbridge.hpp"
 #include "engine/text/fonterror.hpp"
-#include "engine/text/fontraster.hpp"
 
-RasterFont *OpenFont(std::vector<uint8_t> bytes, const char *family, std::string &why) noexcept
+FontLibrary *MakeFontLibrary(std::vector<FontFile> files, const std::string &fallback, FontLibrary::Installed installed,
+                             FontLibrary::LogSink log, std::string &why) noexcept
 {
     try {
-        return new RasterFont(std::move(bytes), family);
+        return new FontLibrary(std::move(files), fallback, installed, log);
     } catch (const FontError &error) {
         why = error.what();
         return nullptr;

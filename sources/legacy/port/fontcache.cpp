@@ -1,8 +1,8 @@
-/* fontcache.cpp -- the port's font families: a Mac font name to the font file its text is drawn with
-   (win 0x004bc3e0-0x004bc75d); drawn by engine/text/fontraster.cpp. Notes: Research/notes/fontcache.md */
+/* fontcache.cpp -- the port's font families: a Mac font name to the font its text is drawn with
+   (win 0x004bc3e0-0x004bc75d); looked up by engine/text/fontlibrary.cpp, drawn by engine/text/fontraster.cpp.
+   Notes: Research/notes/fontcache.md */
 
 #include <climits>
-#include <string.h>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -13,29 +13,14 @@
 #include "burger.h"
 #include "platform.h"
 #include "bridge/fontbridge.hpp"
-#include "engine/core/asciicase.hpp"
+#include "engine/text/fontlibrary.hpp"
 #include "engine/text/fontraster.hpp"
 #include "text.h"
 #include "crashlog.h"
 
-#define kStyleCount     2               /* plain, bold: kFontBold */
-
-typedef struct FontFamily {
-    char name[0x100];           /* +0x000 the Mac name the game asked for; GetFNum compares it */
-    RasterFont *faces[kStyleCount];     /* the font file each style is drawn with */
-    char looked[kStyleCount];           /* that style has been looked up (it may have found nothing) */
-} FontFamily;
-
-/* a font file from beside the exe */
-typedef struct GameFont {
-    struct GameFont *next;
-    RasterFont *font;
-} GameFont;
-
-ListRec gFontFamilies;
-static GameFont *gGameFonts;                /* in file name order: the first wins ties */
-static GameFont **gGameFontsEnd = &gGameFonts;  /* where the next file is linked */
-static std::vector<std::string> gLogLines;  /* debug log lines, written by GetFont once the log is open */
+static FontLibrary *gFonts;                 /* made by InitFonts */
+/* log lines queued by the library; LogLines writes them once the debug log is open */
+static std::vector<std::string> gLogLines;
 
 #define kAntiAliasedMinSize     13      /* smaller fonts are not smoothed */
 
@@ -43,20 +28,14 @@ static std::vector<std::string> gLogLines;  /* debug log lines, written by GetFo
 
 #define kFontPattern    "*.ttf"
 
-static FontFamily *AddFontFamily(const char *name);
+/* the family that draws a name without a font of its own */
+#define kLastResort     "Geneva"
 
-/* the bytes opened as a font; one that does not open gets a debug log line under `name' */
-static RasterFont *OpenNamed(std::vector<uint8_t> bytes, const char *family, const char *name)
+static void QueueLine(const std::string &line)
 {
-    std::string why;
-    RasterFont *font = OpenFont(std::move(bytes), family, why);
-
-    if (font == NULL)
-        gLogLines.push_back(std::string("font: \"") + name + "\" not opened: " + why);
-    return font;
+    gLogLines.push_back(line);
 }
 
-/* the waiting lines into the debug log, once it is open */
 static void LogLines(void)
 {
     if (!crashlog_isactive())
@@ -66,155 +45,56 @@ static void LogLines(void)
     gLogLines.clear();
 }
 
-static void AddGameFont(const char *path, void *ctx)
+static std::vector<uint8_t> SystemFont(const std::string &family, bool bold, bool lookAlike)
 {
-    GameFont *entry;
-    RasterFont *font;
     std::vector<uint8_t> bytes;
-    std::string_view name(path);
 
-    (void)ctx;
-    PlatLoadFile(path, bytes);                  /* a file that is not read leaves no bytes */
-    name.remove_prefix(name.find_last_of("/\\") + 1);   /* the file name only */
-    font = OpenNamed(std::move(bytes), NULL, name.data());
-    if (font == NULL)
-        return;
-    entry = (GameFont *)PlatCallocOrDie(1, sizeof(GameFont));
-    entry->font = font;
-    *gGameFontsEnd = entry;
-    gGameFontsEnd = &entry->next;
+    PlatSystemFont(family.c_str(), bold, lookAlike, bytes);
+    return bytes;
 }
 
-/* lists the font files beside the exe; the GetFNum call order fixes the ids: Charcoal 0, Geneva 1 */
+/* ctx: the std::vector<FontFile> the file is added to, under its file name */
+static void AddFontFile(const char *path, void *ctx)
+{
+    FontFile file;
+    std::string_view name(path);
+
+    PlatLoadFile(path, file.bytes);             /* a file that is not read leaves no bytes */
+    name.remove_prefix(name.find_last_of("/\\") + 1);
+    file.label = name;
+    ((std::vector<FontFile> *)ctx)->push_back(std::move(file));
+}
+
+/* opens the font files beside the exe; no font for kLastResort: an alert with the queued lines, then quits.
+   the GetFNum call order fixes the ids: Charcoal 0, Geneva 1 */
 void InitFonts(void)
 {
+    std::vector<FontFile> files;
+    std::string why;
     short scratch;
 
-    PlatListFiles(PlatExeFolder(), kFontPattern, AddGameFont, NULL);
-    LinkedListInit(&gFontFamilies);
+    PlatListFiles(PlatExeFolder(), kFontPattern, AddFontFile, &files);
+    gFonts = MakeFontLibrary(std::move(files), kLastResort, SystemFont, QueueLine, why);
+    if (gFonts == NULL) {
+        std::string message = "The default font " kLastResort " was not found: put " kLastResort ".ttf beside the "
+                              "game.\n\n" + why;
+
+        for (const std::string &line : gLogLines)
+            message += "\n" + line;
+        PlatAlert("EV Nova", message.c_str());
+        ExitToShell();
+    }
     GetFNum(PascalLiteral("Charcoal").text, &scratch);
     GetFNum(PascalLiteral("Geneva").text, &scratch);
 }
 
-/* the family tried when the asked one is not found */
-#define kLastResort         "Geneva"
-
-/* the closest style beside the exe, the first on a tie; NULL if none */
-static RasterFont *ClosestGameFont(const char *name, int style)
-{
-    GameFont *entry;
-    RasterFont *best;
-    int miss;
-    int bestMiss;
-
-    best = NULL;
-    bestMiss = 0;
-    for (entry = gGameFonts; entry != NULL; entry = entry->next) {
-        if (!AsciiCase::Same(entry->font->Family(), name))
-            continue;
-        miss = (entry->font->IsBold() != ((style & kFontBold) != 0))
-               + 2 * entry->font->IsItalic();   /* an italic costs more than a wrong weight */
-        if (best == NULL || miss < bestMiss) {
-            best = entry->font;
-            bestMiss = miss;
-        }
-    }
-    return best;
-}
-
-/* the font file of that family name: from beside the exe, else installed; NULL if none; *source: where, for the log */
-static RasterFont *FindFace(const char *name, int style, const char **source)
-{
-    RasterFont *best;
-
-    if (name[0] == '\0')                        /* no name: nothing to look up */
-        return NULL;
-    best = ClosestGameFont(name, style);
-    if (best != NULL) {
-        *source = "beside the game";
-        return best;
-    }
-    *source = "installed";
-    std::vector<uint8_t> bytes;
-    if (!PlatSystemFont(name, (style & kFontBold) != 0, 0, bytes))
-        return NULL;
-    return OpenNamed(std::move(bytes), name, name);
-}
-
-/* the family's font file for a style, looked up once */
-static RasterFont *FamilyFace(FontFamily *family, int style)
-{
-    const char *source;
-    RasterFont *font;
-
-    style &= kFontBold;
-    if (family->looked[style])
-        return family->faces[style];
-    family->looked[style] = 1;
-    source = "";
-    font = FindFace(family->name, style, &source);
-    if (font == NULL && !AsciiCase::Same(family->name, kLastResort))   /* Geneva itself: already tried */
-        font = FindFace(kLastResort, style, &source);
-    if (font == NULL) {
-        /* no Geneva either: the installed look-alike of Geneva */
-        std::vector<uint8_t> bytes;
-
-        if (PlatSystemFont(kLastResort, (style & kFontBold) != 0, 1, bytes))
-            font = OpenNamed(std::move(bytes), NULL, family->name);
-        source = "installed look-alike";
-    }
-    family->faces[style] = font;
-    if (style == 0) {                           /* the debug log: what each family is drawn with */
-        std::string line = std::string("font: asked for \"") + family->name + "\", ";
-
-        if (font != NULL)
-            line += std::string("drawn with \"") + font->Family() + "\" (" + source + ")";
-        else
-            line += "no font";
-        gLogLines.push_back(std::move(line));
-    }
-    return font;
-}
-
-// FUNCTION: EVNOVA 0x004bc5c0
-static FontFamily *AddFontFamily(const char *name)
-{
-    FontFamily *family;
-
-    family = (FontFamily *)AllocAPointer(sizeof(FontFamily));
-    strcpy(family->name, name);
-    LinkedListAddNewEntryEnd(&gFontFamilies, family);
-    return family;
-}
-
-// FUNCTION: EVNOVA 0x004bc640
-FontFamily *GetFontFamily(short familyID)
-{
-    ListNode *node;
-    FontFamily *family;
-
-    node = (ListNode *)LinkedListGetEntryData(&gFontFamilies, familyID);
-    if (node == NULL)
-        family = NULL;
-    else
-        family = (FontFamily *)node->data;
-    return family;
-}
-
-/* what text of this family, size and style is drawn with; 0 = no such font number or no font file */
+/* what text of this family, size and style is drawn with; 0 = no such font number */
 int GetFont(short familyID, short size, short style, FontSpec *spec)
 {
-    FontFamily *family;
-
-    family = GetFontFamily(familyID);
-    if (family == NULL)
+    if (familyID < 0 || familyID >= gFonts->FamilyCount())
         return 0;
-    FamilyFace(family, 0);                      /* the plain face writes the family's debug log line */
+    spec->font = &gFonts->Font(familyID, (style & kFontBold) != 0);
     LogLines();
-    spec->font = FamilyFace(family, style);
-    LogLines();
-    if (spec->font == NULL)
-        return 0;
     spec->pixelSize = size;
     spec->flags = spec->pixelSize >= kAntiAliasedMinSize ? RasterFlag::Smooth : 0;
     if ((style & kFontBold) != 0 && !spec->font->IsBold())
@@ -235,21 +115,8 @@ short FontSizeFromData(short size)
 // FUNCTION: EVNOVA 0x004bc6e0
 void GetFNum(const unsigned char *name, short *familyID)
 {
-    ListNode *node;
-    int index;
     char cname[256];
 
-    index = 0;
     PStr2CStr(cname, name);
-    node = gFontFamilies.head;
-    while (node != NULL) {
-        if (AsciiCase::Same((char *)node->data, cname)) {  /* same name in other case: the first one's id */
-            *familyID = index;
-            return;
-        }
-        node = node->next;
-        index = index + 1;
-    }
-    if (AddFontFamily(cname) != NULL)
-        *familyID = (gFontFamilies.count - 1);
+    *familyID = (short)gFonts->FamilyId(cname);     /* same name in other case: the first one's id */
 }
