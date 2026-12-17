@@ -19,6 +19,7 @@
 #include "endianswap.h"
 #include "gamepaths.h"
 #include "text.h"
+#include "engine/core/log.hpp"
 
 #define kPrefStringMax 0x100
 
@@ -102,7 +103,7 @@ void OpenDataFiles(void)
         }
     }
 
-    if (crashlog_isactive()) {
+    if (LogIsOpen()) {
         h = GetResource(kStringListType, kGameStrList);
         if (h != NULL) {
             count = SwapEndianShort(&ResRec(StringListRec, h)->count);
@@ -216,7 +217,7 @@ static void LoadStellars(unsigned char *name)
             ResourcePurge(stellarFileHand);
             ReleaseResource(stellarFileHand);
             if (SpobCanLand(&stellarData[i]) && !SpobIsHyperOrWorm(&stellarData[i]) &&
-                crashlog_isactive()) {
+                LogIsOpen()) {
                 if (stellarData[i].customPict >= kFirstResourceID) {
                     if (!ResourceExists(kPictType, stellarData[i].customPict)) {
                         crashlog_print("warning: ");
@@ -519,7 +520,7 @@ static void LoadSystems(unsigned char *name)
     }
 
     /* orphan stellars: every prepared spob must appear in some navDefault */
-    if (crashlog_isactive()) {
+    if (LogIsOpen()) {
         for (i = 0; i < kMaxStellars; i++)
             used[i] = 0;
         for (i = 0; i < kMaxSystems; i++) {
@@ -621,7 +622,7 @@ static void LoadOutfits(unsigned char *name)
             lcPluralOutfitName[i] = FromField(res->lcPlural, sizeof res->lcPlural);
             ResourcePurge(outfitSystemFileHand);
             ReleaseResource(outfitSystemFileHand);
-            if (outfitSystem[i].buyRandom > 0 && crashlog_isactive()) {
+            if (outfitSystem[i].buyRandom > 0 && LogIsOpen()) {
                 if (!ResourceExists(kPictType, i + 6000)) {
                     crashlog_print("warning: ");
                     crashlog_print_pstr(outfitSystem[i].name);
@@ -826,7 +827,7 @@ static void LoadWeapons(unsigned char *name)
         IterateInGameEventLoop(10);
 
     /* ammo-source sanity warnings */
-    if (crashlog_isactive()) {
+    if (LogIsOpen()) {
         for (i = 0; i < kMaxWeapTypes; i++) {
             if (weaponStats[i].guidance != kResAbsent) {
                 short ammo = weaponStats[i].ammoType;
@@ -1152,7 +1153,7 @@ static void LoadShipClasses(unsigned char *name)
                         tradeEst = tradeEst +
                             (AdjustedItemCost(&outfitSystem[shipClass[i].defOutfID[k]], &shipClass[i]) *
                              shipClass[i].defOutfCount[k]) * 0.5;
-                    if (crashlog_isactive()) {
+                    if (LogIsOpen()) {
                         for (j = 0; j < kOutfMods; j++) {
                             if (outfitSystem[shipClass[i].defOutfID[k]].modType[j] == OutfMod::GunSlots)
                                 maxGuns += outfitSystem[shipClass[i].defOutfID[k]].modVal[j];
@@ -1190,7 +1191,7 @@ static void LoadShipClasses(unsigned char *name)
             shipMovieFilenames[i] = FromField(res->movieName, sizeof res->movieName);
             CopyCField(shipClass[i].subtitle, res->subtitle);
             CtoPstr((char *)shipClass[i].subtitle);
-            if (crashlog_isactive()) {
+            if (LogIsOpen()) {
                 if (maxGuns < 0) {
                     crashlog_print("warning: ");
                     crashlog_print_pstr(shipClass[i].name);
@@ -1251,7 +1252,7 @@ static void LoadShipClasses(unsigned char *name)
             }
             ResourcePurge(shipClassFileHand);
             ReleaseResource(shipClassFileHand);
-            if (crashlog_isactive()) {
+            if (LogIsOpen()) {
                 if (shipClass[i].buyRandom != 0) {
                     if (!ResourceExists(kDescType, i + 13000)) {
                         crashlog_print("warning: ");
@@ -1455,7 +1456,7 @@ static void LoadGovernments(unsigned char *name)
     }
 
     /* allies/enemies consistency check over all pairs */
-    if (crashlog_isactive()) {
+    if (LogIsOpen()) {
         for (i = 0; i < kMaxGovts; i++) {
             if (govtData[i].loaded) {
                 for (n = i + 1; n < kMaxGovts; n++) {

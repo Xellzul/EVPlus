@@ -2,17 +2,42 @@
 
 namespace {
 
-LogWriter gWriter = nullptr;
+std::FILE *gFile = nullptr;
 
 } // namespace
 
-void Log(const std::string &line) noexcept
+void StartLog(std::FILE *file) noexcept
 {
-    if (gWriter != nullptr)
-        gWriter(line);
+    EndLog();
+    gFile = file;
 }
 
-void SetLogWriter(LogWriter writer) noexcept
+void EndLog() noexcept
 {
-    gWriter = writer;
+    if (gFile != nullptr) {
+        std::fclose(gFile);
+        gFile = nullptr;
+    }
+}
+
+bool LogIsOpen() noexcept
+{
+    return gFile != nullptr;
+}
+
+void LogText(std::string_view text) noexcept
+{
+    if (gFile == nullptr)
+        return;
+    std::fwrite(text.data(), 1, text.size(), gFile);
+    std::fflush(gFile);
+}
+
+void Log(std::string_view line) noexcept
+{
+    if (gFile == nullptr)
+        return;
+    std::fwrite(line.data(), 1, line.size(), gFile);
+    std::fputc('\n', gFile);
+    std::fflush(gFile);
 }

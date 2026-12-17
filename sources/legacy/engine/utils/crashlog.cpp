@@ -1,55 +1,42 @@
 /* crashlog.cpp -- debug logging. Notes: Research/notes/crashlog.md */
 
+#include <string>
 #include "crashlog.h"
 #include "platform.h"
 #include "buildversion.h"
-
-// GLOBAL: EVNOVA 0x007cdab0
-static FILE *logfile;
+#include "engine/core/log.hpp"
 
 // FUNCTION: EVNOVA 0x00470000
 // MAC: _crashlog_open i386 0x000a4778 ppc 0x000b02bc
 void crashlog_open(const char *name)
 {
     DateTimeRec dtr;
+    char when[96];
+    FILE *file;
+    int hour;
 
-    logfile = PlatFileOpen(name, "r");
-    if (logfile == NULL)
+    file = PlatFileOpen(name, "r");
+    if (file == NULL)
         return;
-    fclose(logfile);
-    logfile = PlatFileOpen(name, "w");
-    if (logfile) {
-        fprintf(logfile, "EV Plus %s debug log\n\n", BuildVersion());
-        GetTime(&dtr);
-        fprintf(logfile, "Output on %i/%i/%i at ", dtr.month, dtr.day, dtr.year);
-        if (dtr.hour < 12)
-            fprintf(logfile, "%i:%02i AM", dtr.hour, dtr.minute);
-        else if (dtr.hour == 12)
-            fprintf(logfile, "%i:%02i PM", dtr.hour, dtr.minute);
-        else
-            fprintf(logfile, "%i:%02i PM", dtr.hour - 12, dtr.minute);
-        fprintf(logfile, "\n\n");
-    }
-}
-
-// FUNCTION: EVNOVA 0x00470100
-// MAC: _crashlog_close i386 0x000a48a9 ppc 0x000b03c8
-void crashlog_close(void)
-{
-    if (logfile) {
-        fclose(logfile);
-        logfile = NULL;
-    }
+    fclose(file);
+    StartLog(PlatFileOpen(name, "w"));
+    if (!LogIsOpen())
+        return;
+    GetTime(&dtr);
+    hour = dtr.hour > 12 ? dtr.hour - 12 : dtr.hour;
+    snprintf(when, sizeof when, "Output on %i/%i/%i at %i:%02i %s", dtr.month, dtr.day, dtr.year, hour, dtr.minute,
+             dtr.hour < 12 ? "AM" : "PM");
+    Log(std::string("EV Plus ") + BuildVersion() + " debug log\n");
+    Log(std::string(when) + "\n");
 }
 
 // FUNCTION: EVNOVA 0x00470120
 // MAC: _crashlog_print i386 0x000a48cc ppc 0x000b040c
 void crashlog_print(const char *str)
 {
-    if (logfile) {
-        fprintf(logfile, "%s", str);
-        fflush(logfile);
-    }
+    if (!LogIsOpen())
+        return;
+    LogText(str);
 }
 
 
@@ -59,32 +46,35 @@ void crashlog_print_pstr(StringPtr pstr)
 {
     char buf[256];
 
-    if (logfile) {
-        strncpy(buf, (char *)pstr, 255);
-        PtoCstr((unsigned char *)buf);
-        fprintf(logfile, "%s", buf);
-        fflush(logfile);
-    }
+    if (!LogIsOpen())
+        return;
+    strncpy(buf, (char *)pstr, 255);
+    PtoCstr((unsigned char *)buf);
+    LogText(buf);
 }
 
 // FUNCTION: EVNOVA 0x004701b0
 // MAC: _crashlog_print_mdy i386 0x000a4923 ppc 0x000b049c
 void crashlog_print_mdy(DateTimeRec *dtr)
 {
-    if (logfile) {
-        fprintf(logfile, "%02i/%02i/%i", dtr->month, dtr->day, dtr->year);
-        fflush(logfile);
-    }
+    char buf[48];
+
+    if (!LogIsOpen())
+        return;
+    snprintf(buf, sizeof buf, "%02i/%02i/%i", dtr->month, dtr->day, dtr->year);
+    LogText(buf);
 }
 
 // FUNCTION: EVNOVA 0x004701f0
 // MAC: _crashlog_print_num i386 0x000a496d ppc 0x000b050c
 void crashlog_print_num(int num)
 {
-    if (logfile) {
-        fprintf(logfile, "%i", num);
-        fflush(logfile);
-    }
+    char buf[16];
+
+    if (!LogIsOpen())
+        return;
+    snprintf(buf, sizeof buf, "%i", num);
+    LogText(buf);
 }
 
 // FUNCTION: EVNOVA 0x00470220
@@ -92,52 +82,39 @@ void crashlog_print_num(int num)
 void crashlog_mission_bit_set(char *str, char *pstr, short num, short num2, char *setString)
 {
     char buf[256];
+    std::string line;
 
-    if (logfile && setString) {
-        if (strlen(setString))
-            fprintf(logfile, "evaluating ncb set string '%s'", setString);
-        if (str) {
-            if (strlen(str)) {
-                if (*setString)
-                    fprintf(logfile, " (%s", str);
-                else
-                    fprintf(logfile, "%s", str);
-                if (pstr != NULL) {
-                    if (strlen(pstr)) {
-                        strcpy(buf, pstr);
-                        if (num)
-                            PtoCstr((unsigned char *)buf);
-                        fprintf(logfile, " %s", buf);
-                        if (num2 > 0)
-                            fprintf(logfile, " (%i)", num2);
-                    }
-                }
-                else {
-                    if (num)
-                        fprintf(logfile, " %i", num);
-                }
-                if (*setString)
-                    fprintf(logfile, ")");
+    if (!LogIsOpen() || !setString)
+        return;
+    if (*setString)
+        line = std::string("evaluating ncb set string '") + setString + "'";
+    if (str && *str) {
+        line += *setString ? " (" : "";
+        line += str;
+        if (pstr != NULL) {
+            if (*pstr) {
+                strcpy(buf, pstr);
+                if (num)
+                    PtoCstr((unsigned char *)buf);
+                line += std::string(" ") + buf;
+                if (num2 > 0)
+                    line += " (" + std::to_string(num2) + ")";
             }
         }
-        fprintf(logfile, "\n");
-        fflush(logfile);
+        else if (num)
+            line += " " + std::to_string(num);
+        if (*setString)
+            line += ")";
     }
+    Log(line);
 }
 
 // FUNCTION: EVNOVA 0x00470390
 // MAC: _crashlog i386 0x000a49e2 ppc 0x000b05cc
 void crashlog(const char *str)
 {
-    if (logfile) {
-        fprintf(logfile, "%s\n", str);
-        fflush(logfile);
-    }
+    if (!LogIsOpen())
+        return;
+    Log(str);
 }
 
-// FUNCTION: EVNOVA 0x004703c0
-// MAC: _crashlog_isactive i386 0x000a4a18 ppc 0x000b062c
-Boolean crashlog_isactive(void)
-{
-    return logfile ? 1 : 0;
-}

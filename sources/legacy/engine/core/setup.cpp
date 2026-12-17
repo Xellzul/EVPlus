@@ -23,6 +23,7 @@
 #include "painter.h"
 #include "uiart.h"
 #include "gamerules.h"
+#include "engine/core/log.hpp"
 
 /* the floating map's and escort menu's frames and places, for the view's size and the UI scale */
 static void CreateOverlayFrames(void)
@@ -549,7 +550,7 @@ void Bye(void)
     crashlog("clean exit");
 
     crashlog("\n\n- end of log -");
-    crashlog_close();
+    EndLog();
     ExitToShell();
 }
 

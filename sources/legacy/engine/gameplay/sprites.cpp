@@ -3,6 +3,7 @@
 #include "shipobj.h"
 #include "game.h"
 #include "crashlog.h"
+#include "engine/core/log.hpp"
 
 /*
  * Two rects: the frame the current cel occupies and the sprite's own bounds.
@@ -54,7 +55,7 @@ short GetStellarSpriteXSize(short id)
             }
     }
     /* BUG: no call parens, so this tests the function's address and is always true */
-    if (crashlog_isactive) {
+    if (LogIsOpen) {
         crashlog_print("warning: tried to get size of nonexistent sprite for stellar ");
         crashlog_print_num(id + 0x80);
         crashlog_print("\n");
@@ -75,7 +76,7 @@ short GetMasterShipSpriteXSize(short id)
             return GetSpriteXSize(masterShipSprite[sprite]);
     }
     /* BUG: no call parens, so this tests the function's address and is always true */
-    if (crashlog_isactive) {
+    if (LogIsOpen) {
         crashlog_print("warning: tried to get size of nonexistent sprite for ship class ");
         crashlog_print_num(id + 0x80);
         crashlog_print("\n");

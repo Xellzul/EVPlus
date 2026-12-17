@@ -15,6 +15,7 @@
 #include "gamedialog.h"
 #include "text.h"
 #include "gamerules.h"
+#include "engine/core/log.hpp"
 
 #define kDudeResName "d\x9f" "de"
 #define kSpobResName "sp\x9a" "b"
@@ -193,7 +194,7 @@ void MissionPostLoadValidCheck(void)
 {
     short i;
 
-    if (crashlog_isactive() != 0) {
+    if (LogIsOpen()) {
         for (i = 0; i < kMaxMissions; i++) {
             if (missionAvailData[i].sourceStellar == kRandomStellarA
                     || missionAvailData[i].sourceStellar == kRandomStellarB

@@ -6,6 +6,7 @@
 #include "gameutil.h"
 #include "player.h"
 #include "sound.h"
+#include "engine/core/log.hpp"
 
 /* the shan resource type name, as printed in log lines */
 #define kShanTypeName "sh\x8an"
@@ -41,7 +42,7 @@ void LoadShipSprites(void)
             } else {
                 shipClass[shipType].targetPictID = spriteIndex = shipClass[shipType].spriteIndex;
                 if (shipType != kMaxShipTypes - 1) {
-                    if (crashlog_isactive()) {
+                    if (LogIsOpen()) {
                         if (targetInfoPic[shipClass[shipType].targetPictID] == 0) {
                             crashlog_print("warning: ");
                             crashlog_print_pstr(shipClass[shipType].name);
@@ -57,7 +58,7 @@ void LoadShipSprites(void)
                 shipClass[shipType].shipyardPictID = shipType + 5000;
             } else {
                 shipClass[shipType].shipyardPictID = shipClass[shipType].spriteIndex + 5000;
-                if (crashlog_isactive()) {
+                if (LogIsOpen()) {
                     if (shipClass[shipType].buyRandom != 0 || shipClass[shipType].hireRandom != 0) {
                         if (!ResourceExists(kPictType, shipClass[shipType].spriteIndex + 5000)) {
                             crashlog_print("warning: ");

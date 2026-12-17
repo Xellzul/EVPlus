@@ -1,12 +1,16 @@
-// log lines from engine code
+// debug log for engine code
 #pragma once
 
-#include <string>
+#include <cstdio>
+#include <string_view>
 
-/// where Log sends each line
-using LogWriter = void (*)(const std::string &line) noexcept;
-
-/// sends `line` to the writer; does nothing when there is none
-void Log(const std::string &line) noexcept;
-/// `writer` gets every later line; nullptr stops logging
-void SetLogWriter(LogWriter writer) noexcept;
+/// closes any earlier file, then writes to `file` until EndLog closes it; nullptr = no log
+void StartLog(std::FILE *file) noexcept;
+/// closes the file; later calls write nothing
+void EndLog() noexcept;
+/// true while a file is set
+bool LogIsOpen() noexcept;
+/// writes `text` as is; no-op when closed
+void LogText(std::string_view text) noexcept;
+/// writes `line` and a newline; no-op when closed
+void Log(std::string_view line) noexcept;
