@@ -18,9 +18,9 @@ enum class Style : unsigned char {
     StatusLarge,    /* the status bar's font at its second size */
     Menu,           /* the main menu's font */
     Button,         /* the picture buttons' labels */
-    Title,          /* Times 18 */
-    System,         /* font 0 at 12 */
-    Comm,           /* font 0 at the comm strip's size */
+    Title,          /* the dialogs' font at 18: spaceport, ship and mission titles */
+    System,         /* the dialogs' font at 12 */
+    Comm,           /* the dialogs' font at the comm strip's size */
     Version,        /* Small's font at 9 */
 };
 

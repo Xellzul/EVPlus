@@ -32,7 +32,6 @@ typedef struct GameFont {
     RasterFont *font;
 } GameFont;
 
-short gTimesFont;
 ListRec gFontFamilies;
 static GameFont *gGameFonts;                /* in file name order: the first wins ties */
 static GameFont **gGameFontsEnd = &gGameFonts;  /* where the next file is linked */
@@ -86,16 +85,14 @@ static void AddGameFont(const char *path, void *ctx)
     gGameFontsEnd = &entry->next;
 }
 
-/* lists the font files beside the exe; registers ids 0-3 in this order */
+/* lists the font files beside the exe; the lookup order fixes the ids: Charcoal 0, Geneva 1 */
 void InitFonts(void)
 {
     short scratch;
 
     PlatListFiles(PlatExeFolder(), kFontPattern, AddGameFont, NULL);
     LinkedListInit(&gFontFamilies);
-    GetFNum(PascalLiteral("Charcoal").text, &scratch);    /* id 0: the dialogs' font */
-    GetFNum(PascalLiteral("Times").text, &gTimesFont);
-    GetFNum(PascalLiteral("NewYork").text, &scratch);     /* holds id 2: Geneva stays id 3, menuFontID's default */
+    GetFNum(PascalLiteral("Charcoal").text, &scratch);
     GetFNum(PascalLiteral("Geneva").text, &scratch);
 }
 
@@ -106,7 +103,6 @@ typedef struct FontSubstitute {
 } FontSubstitute;
 
 static const FontSubstitute kSubstitutes[] = {
-    { "Times",     "Times New Roman" },
     { "Geneva",    "Arial" },
     { "Charcoal",  "Arial" },
     { "Helvetica", "Arial" },

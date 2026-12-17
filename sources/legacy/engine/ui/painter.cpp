@@ -18,6 +18,7 @@ namespace UI {
 
 namespace {
 
+constexpr short kDialogFont = 0;    /* Charcoal: the first font registered */
 constexpr short kBoldFace = 1;
 constexpr short kTitleSize = 18;
 constexpr short kSystemSize = 12;
@@ -38,11 +39,11 @@ TextLayout::Font Lookup(Style style)
     case Style::Button:
         return { buttonFontID, buttonFontSize, 0 };
     case Style::Title:
-        return { gTimesFont, kTitleSize, 0 };
+        return { kDialogFont, kTitleSize, 0 };
     case Style::System:
-        return { 0, kSystemSize, 0 };
+        return { kDialogFont, kSystemSize, 0 };
     case Style::Comm:
-        return { 0, kCommTextSize, 0 };
+        return { kDialogFont, kCommTextSize, 0 };
     case Style::Version:
         return { smallTextFont, kVersionSize, 0 };
     }

@@ -57,12 +57,11 @@ short GridCellAt(Point where, const Rect &grid);   /* the cell under where, -1 w
 ShopGrid OutfitGrid(void);
 ShopGrid ShipyardGrid(void);
 
-/* dialog drawing, the stock alerts and small input dialogs, the shared text colours and title font */
+/* dialog drawing, the stock alerts and small input dialogs, the shared text colours */
 extern std::string textInputString;
 extern RGBColor redRGB;
 extern const RGBColor betterRGB;    /* green: a better or raised value */
 extern const RGBColor worseRGB;     /* red: a worse or lowered value */
-extern short gTimesFont;
 void DrawDialog(DialogPtr dlg);
 Point DialogMouse(DialogPtr dlg); /* the mouse in dlg's logical coordinates, read through its drawn pixels */
 void DrawDialogBackground(UI::Painter &p, PicHandle pics[3], const Rect &box, bool onePicture);

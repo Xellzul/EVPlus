@@ -388,7 +388,7 @@ void InitObjects(void)
     menuTextColor[1] = { 0x84, 0, 0 };
     statusFontID = 0;
     statusFontSize[0] = 11;
-    menuFontID = 3;
+    GetFNum(PascalLiteral("Geneva").text, &menuFontID);
     menuTextSize = 9;
     playerIsLanded = 0;
     ignoreKeys = 0;
