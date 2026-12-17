@@ -16,7 +16,6 @@ constexpr int kItalicCost = 2;              // an italic is further off than a w
 // where a font came from, in the log
 constexpr const char *kFromFile = "font file";
 constexpr const char *kFromInstalled = "installed";
-constexpr const char *kFromLookAlike = "installed look-alike";
 
 } // namespace
 
@@ -34,15 +33,9 @@ FontLibrary::FontLibrary(std::vector<FontFile> fontFiles, const std::string &fal
 
         fallbackSources[style] = "";
         fallbackFaces[style] = Named(fallback, bold, &fallbackSources[style]);
-        if (fallbackFaces[style] == nullptr) {
-            fallbackSources[style] = kFromLookAlike;
-            std::vector<uint8_t> bytes = installed(fallback, bold, true);
-            if (!bytes.empty())
-                fallbackFaces[style] = Open(std::move(bytes), nullptr, fallback);
-        }
     }
     if (fallbackFaces[kPlain] == nullptr) {
-        throw FontError("no font of the family \"" + fallback + "\": no font file, none installed and no look-alike");
+        throw FontError("no font of the family \"" + fallback + "\": no font file and none installed");
     }
     if (fallbackFaces[kBold] == nullptr) {
         fallbackFaces[kBold] = fallbackFaces[kPlain];
@@ -121,13 +114,13 @@ RasterFont *FontLibrary::Named(const std::string &name, bool bold, const char **
         return font;
     }
     *source = kFromInstalled;
-    std::vector<uint8_t> bytes = installed(name, bold, false);
+    std::vector<uint8_t> bytes = installed(name, bold);
     if (bytes.empty())
         return nullptr;
     return Open(std::move(bytes), name.c_str(), name);
 }
 
-// the family's own font, else the fallback's; only the plain face logs, and not when it is the family's own font file
+// the family's font, else the fallback's; logs the plain face unless it is the family's own file
 void FontLibrary::Resolve(Family &family, int style)
 {
     const char *source = "";

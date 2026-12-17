@@ -55,9 +55,9 @@ sudo apt install cmake ninja-build clang make xz-utils pkg-config libfontconfig-
 
 ## Run
 
-You need the files of the Windows (Community Edition) version of EV Nova: `Nova.rez`, `Nova Files` and
-`Nova Plug-ins`. Copy the program and its libraries into that folder and start it there. On macOS the game folder is
-the one that holds the app.
+You need the files of the Windows (Community Edition) version of EV Nova: `Nova.rez`, `Nova Files`,
+`Nova Plug-ins` and the fonts `Geneva.ttf` and `Charcoal.ttf`. Copy the program
+and its libraries into that folder and start it there. On macOS the game folder is the one that holds the app.
 
 ## Docs
 

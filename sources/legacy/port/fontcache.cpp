@@ -29,11 +29,11 @@ static FontLibrary *gFonts;                 /* made by InitFonts */
 /* the family that draws a name without a font of its own */
 #define kLastResort     "Geneva"
 
-static std::vector<uint8_t> SystemFont(const std::string &family, bool bold, bool lookAlike)
+static std::vector<uint8_t> SystemFont(const std::string &family, bool bold)
 {
     std::vector<uint8_t> bytes;
 
-    PlatSystemFont(family.c_str(), bold, lookAlike, bytes);
+    PlatSystemFont(family.c_str(), bold, bytes);
     return bytes;
 }
 
@@ -60,8 +60,9 @@ void InitFonts(void)
     PlatListFiles(PlatExeFolder(), kFontPattern, AddFontFile, &files);
     gFonts = MakeFontLibrary(std::move(files), kLastResort, SystemFont, why);
     if (gFonts == NULL) {
-        std::string message = "The default font " kLastResort " was not found: put " kLastResort ".ttf beside the "
-                              "game.\n\n" + why;
+        std::string message = "The default font " kLastResort " was not found: copy " kLastResort ".ttf from the "
+                              "Windows (Community Edition) version of EV Nova into " + std::string(PlatExeFolder()) +
+                              "\n\n" + why;
 
         Log(message);
         PlatAlert("EV Nova", message.c_str());

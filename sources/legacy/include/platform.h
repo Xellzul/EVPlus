@@ -238,8 +238,8 @@ extern int PlatListFiles(const char *folder, const char *pattern, void (*found)(
 /* at most this many bytes: a font must fit FreeType's FT_Long on every platform */
 #define kPlatMaxFileBytes   0x7FFFFFFF
 extern bool PlatLoadFile(const char *path, std::vector<uint8_t> &bytes);    /* false = not read, bytes empty */
-extern bool PlatSystemFont(const char *family, int bold, int lookAlike, std::vector<uint8_t> &bytes);
-                                                           /* false = none; lookAlike: any font will do */
+extern bool PlatSystemFont(const char *family, int bold, std::vector<uint8_t> &bytes);
+                                                           /* false = none; only a font of that family counts */
 
 /* -- clocks, random numbers, log -- */
 extern uint64_t PlatMicroseconds(void);                   /* monotonic */

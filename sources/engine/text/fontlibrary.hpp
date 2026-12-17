@@ -18,8 +18,8 @@ struct FontFile {
 /// owns every font it opens; none moves or is freed while it lives; main thread only
 class FontLibrary {
 public:
-    /// installed bytes of `family`, its bold face when `bold`; `lookAlike`: the system's stand-in; empty = none
-    using Installed = std::vector<uint8_t> (*)(const std::string &family, bool bold, bool lookAlike);
+    /// installed bytes of `family`, its bold face when `bold`; empty = none
+    using Installed = std::vector<uint8_t> (*)(const std::string &family, bool bold);
 
     /// throws FontError when `fallbackFamily` has no plain face; files that do not open are logged and skipped
     FontLibrary(std::vector<FontFile> fontFiles, const std::string &fallbackFamily, Installed installedFont) EV_THROWS;

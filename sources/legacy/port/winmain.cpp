@@ -26,8 +26,8 @@ int GameMain(void)
         char message[kPlatPathMax + 256];
 
         snprintf(message, sizeof message, "Nova.rez was not found in %s\n\nEV Nova Plus needs the files of the "
-                 "Windows (Community Edition) version of EV Nova in that folder: Nova.rez, Nova Files and "
-                 "Nova Plug-ins.", PlatExeFolder());
+                 "Windows (Community Edition) version of EV Nova in that folder: Nova.rez, Nova Files, "
+                 "Nova Plug-ins and Geneva.ttf.", PlatExeFolder());
         Log(message);
         PlatAlert("EV Nova", message);
         ExitToShell();

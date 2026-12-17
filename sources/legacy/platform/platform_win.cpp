@@ -101,7 +101,7 @@ void PlatRegisterFileType(const char *programName, const char *extension, const 
 #define kWholeFile  0
 #define kProbeSize  12
 
-bool PlatSystemFont(const char *family, int bold, int lookAlike, std::vector<uint8_t> &bytes)
+bool PlatSystemFont(const char *family, int bold, std::vector<uint8_t> &bytes)
 {
     char got[LF_FACESIZE];
     HDC dc;
@@ -118,8 +118,8 @@ bool PlatSystemFont(const char *family, int bold, int lookAlike, std::vector<uin
         old = SelectObject(dc, font);
         got[0] = 0;
         GetTextFaceA(dc, sizeof got, got);
-        /* Windows answers any name with some font: only the one asked for counts, unless any will do */
-        if (lookAlike || lstrcmpiA(got, family) == 0) {
+        /* Windows answers any name with some font: only a font of that family counts */
+        if (lstrcmpiA(got, family) == 0) {
             table = kTtcTag;
             length = GetFontData(dc, table, 0, NULL, 0);
             if (length == GDI_ERROR) {
