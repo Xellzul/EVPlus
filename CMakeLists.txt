@@ -278,7 +278,7 @@ endif()
 set(COMMON_FLAGS -O2 -ffunction-sections -fdata-sections)
 # warnings that are errors in both trees
 set(COMMON_ERRORS -Werror=pointer-to-int-cast -Werror=int-to-pointer-cast -Werror=void-pointer-to-int-cast
-    -Werror=int-to-void-pointer-cast -Werror=format -Werror=non-pod-varargs)
+    -Werror=int-to-void-pointer-cast -Werror=format -Werror=non-pod-varargs -Werror=unused-result)
 # legacy: signed plain char (as MW), its FP evaluation in double; the decompile's pointer/aliasing habits;
 # no warnings but those errors (-Wno-everything goes before them, else it turns them off)
 set(EVNOVA_FLAGS ${COMMON_FLAGS} -fsigned-char -fno-strict-aliasing

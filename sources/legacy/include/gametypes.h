@@ -161,6 +161,7 @@ typedef struct Rect {
     short                  right;
 } Rect;
 #pragma pack(pop)
+static_assert(sizeof(Rect) == 8, "Rect is part of resource records");
 
 typedef struct ShortPoint {
     short                  h;

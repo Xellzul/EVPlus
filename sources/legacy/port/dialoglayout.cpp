@@ -1,6 +1,7 @@
 /* dialoglayout.cpp -- DLOG and DITL resources read into a DialogLayout */
 #include "dialoglayout.h"
 #include "endianswap.h"
+#include "macrect.h"
 #include "text.h"
 
 namespace {
@@ -73,7 +74,7 @@ void ReadDitl(const unsigned char *ditl, size_t size, DialogLayout &layout)
         if (size - offset - kDitlEntryHead < length)
             return;
         LayoutItem item;
-        item.box = BigEndianRect(entry + kDitlEntryBox);
+        item.box = FromMac(BigEndianRect(entry + kDitlEntryBox));
         item.disabled = (entry[kDitlEntryKind] & kItemDisabledBit) != 0;
         item.kind = KindFromByte(entry[kDitlEntryKind]);
         if (IsTextKind(item.kind)) {

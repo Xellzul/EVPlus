@@ -47,7 +47,7 @@ public:
     {
         LayoutItem item;
         item.kind = kind;
-        SetRect(&item.box, left, top, right, bottom);
+        item.box = Geom::Rect{ left, top, right, bottom };
         if (IsTextKind(kind))
             item.text = text != nullptr ? text : "";
         else if (IsResourceKind(kind))

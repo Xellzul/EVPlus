@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include <string>
 #include <vector>
+#include "engine/core/geometry.hpp"
 #include "macport.h"
 
 /* a DITL kind byte: the kind in the low bits, the disabled flag in the high bit */
@@ -23,7 +24,7 @@ bool IsResourceKind(ItemKind kind);
 struct LayoutItem {
     ItemKind kind = ItemKind::User;
     bool disabled = false;      /* the DITL's high bit; read, not used */
-    Rect box = {};
+    Geom::Rect box;
     std::string text;           /* button, check box, radio, static and edit text, to the first NUL */
     short resID = 0;            /* control (CNTL), icon (cicn), picture (PICT) */
     bool hasResID = true;       /* false: the entry's data holds no id, so nothing is loaded */

@@ -9,6 +9,7 @@
 #include "dialogs.h"
 #include "dialogitems.h"
 #include "endianswap.h"
+#include "macrect.h"
 #include "painter.h"
 #include "canvas.h"
 #include "text.h"
@@ -341,7 +342,7 @@ ControlRecord *MakeItem(DialogPtr dlg, const LayoutItem &entry)
     item->value = startValue;
     item->minValue = 0;
     item->maxValue = maxValue;
-    item->box = entry.box;
+    item->box = ToMac(entry.box);
     item->owner = dlg;
     if (IsTextKind(entry.kind)) {
         item->text = entry.text;
