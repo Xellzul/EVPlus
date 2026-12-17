@@ -10,16 +10,15 @@ namespace TextLayout {
 
 namespace {
 
-constexpr short kFallbackFont = 0;      /* the system font's number */
 constexpr Unit kCapital = { 'H', 'H' };      /* the letter a capital's height is read from */
 
-/* the font at its size times scale, font 0 when the font cache has no such face; a scaled font never takes a
-   bitmap strike, so its glyphs are the same outlines at every scale */
+/* the font at its size times scale; false = no such font number. A scaled font never takes a bitmap strike,
+   so its glyphs are the same outlines at every scale */
 bool FontAt(const Font &font, double scale, FontSpec *spec)
 {
     short size = DeviceSize(font.size, scale);
 
-    if (!GetFont(font.id, size, font.face, spec) && !GetFont(kFallbackFont, size, font.face, spec))
+    if (!GetFont(font.id, size, font.face, spec))
         return false;
     if (scale != 1.0)
         spec->flags |= RasterFlag::NoStrike;

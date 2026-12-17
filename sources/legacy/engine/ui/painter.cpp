@@ -5,7 +5,6 @@
 #include <vector>
 #include "canvas.h"
 #include "dialogs.h"
-#include "engine/text/fontraster.hpp"
 #include "game.h"
 #include "gameconst.h"
 #include "render.h"
@@ -50,16 +49,12 @@ TextLayout::Font Lookup(Style style)
     return { smallTextFont, smallTextSize, 0 };
 }
 
-/* the style's font as the layout takes it: its own, Small's when the font cache has no such font */
+/* the style's font and size with the bold or plain face */
 TextLayout::Font FontOf(Style style, bool bold)
 {
-    short face = bold ? kBoldFace : 0;
     TextLayout::Font font = Lookup(style);
-    FontSpec found;
 
-    if (!GetFont(font.id, font.size, face, &found))
-        font = Lookup(Style::Small);
-    font.face = face;
+    font.face = bold ? kBoldFace : 0;
     return font;
 }
 

@@ -95,7 +95,7 @@ struct Font {
     short face;                         /* 1 = bold */
 };
 
-/* what Draw takes to draw in font on pix; false when neither the font nor font 0 has that face */
+/* what Draw takes to draw in font on pix; false = no such font number */
 bool SetupFor(const Font &font, const PixMap &pix, Setup *setup);
 
 /* the width of text up to its NUL, measured as ANSI text with '&' a mark */
