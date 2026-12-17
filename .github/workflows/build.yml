@@ -167,6 +167,10 @@ jobs:
       - name: Build
         run: cmake --build build/${{ matrix.preset }}
 
+      - name: Fortify check
+        if: matrix.preset == 'linux'
+        run: sh .github/fortify-check.sh build/linux
+
       - name: Show the logs of the library builds
         if: failure()
         run: cat build/${{ matrix.preset }}/*-build.log 2>/dev/null || true
