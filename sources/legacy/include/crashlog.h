@@ -10,14 +10,14 @@
 
 #include "macport.h"
 
-extern void crashlog_open(char *name);                                    /* 0x00470000 */
+extern void crashlog_open(const char *name);                              /* 0x00470000 */
 extern void crashlog_close(void);                                         /* 0x00470100 */
 extern void crashlog_print(const char *str);                              /* 0x00470120 */
 extern void crashlog_print_pstr(StringPtr pstr);                          /* 0x00470150 */
 extern void crashlog_print_mdy(DateTimeRec *dtr);                         /* 0x004701b0 */
 extern void crashlog_print_num(int num);                                  /* 0x004701f0 */
 extern void crashlog_mission_bit_set(char *str, char *pstr, short num, short num2, char *setString); /* 0x00470220 */
-extern void crashlog(char *str);                                          /* 0x00470390 */
+extern void crashlog(const char *str);                                    /* 0x00470390 */
 extern Boolean crashlog_isactive(void);                                      /* 0x004703c0 */
 
 #endif /* CRASHLOG_H */

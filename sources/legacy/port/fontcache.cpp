@@ -19,8 +19,6 @@
 #include "crashlog.h"
 
 static FontLibrary *gFonts;                 /* made by InitFonts */
-/* log lines queued by the library; LogLines writes them once the debug log is open */
-static std::vector<std::string> gLogLines;
 
 #define kAntiAliasedMinSize     13      /* smaller fonts are not smoothed */
 
@@ -30,20 +28,6 @@ static std::vector<std::string> gLogLines;
 
 /* the family that draws a name without a font of its own */
 #define kLastResort     "Geneva"
-
-static void QueueLine(const std::string &line)
-{
-    gLogLines.push_back(line);
-}
-
-static void LogLines(void)
-{
-    if (!crashlog_isactive())
-        return;
-    for (std::string &line : gLogLines)
-        crashlog(line.data());
-    gLogLines.clear();
-}
 
 static std::vector<uint8_t> SystemFont(const std::string &family, bool bold, bool lookAlike)
 {
@@ -65,7 +49,7 @@ static void AddFontFile(const char *path, void *ctx)
     ((std::vector<FontFile> *)ctx)->push_back(std::move(file));
 }
 
-/* opens the font files beside the exe; no font for kLastResort: an alert with the queued lines, then quits.
+/* opens the font files beside the exe; no font for kLastResort: a log line and an alert, then quits.
    the GetFNum call order fixes the ids: Charcoal 0, Geneva 1 */
 void InitFonts(void)
 {
@@ -74,13 +58,12 @@ void InitFonts(void)
     short scratch;
 
     PlatListFiles(PlatExeFolder(), kFontPattern, AddFontFile, &files);
-    gFonts = MakeFontLibrary(std::move(files), kLastResort, SystemFont, QueueLine, why);
+    gFonts = MakeFontLibrary(std::move(files), kLastResort, SystemFont, why);
     if (gFonts == NULL) {
         std::string message = "The default font " kLastResort " was not found: put " kLastResort ".ttf beside the "
                               "game.\n\n" + why;
 
-        for (const std::string &line : gLogLines)
-            message += "\n" + line;
+        crashlog(message.c_str());
         PlatAlert("EV Nova", message.c_str());
         ExitToShell();
     }
@@ -94,7 +77,6 @@ int GetFont(short familyID, short size, short style, FontSpec *spec)
     if (familyID < 0 || familyID >= gFonts->FamilyCount())
         return 0;
     spec->font = &gFonts->Font(familyID, (style & kFontBold) != 0);
-    LogLines();
     spec->pixelSize = size;
     spec->flags = spec->pixelSize >= kAntiAliasedMinSize ? RasterFlag::Smooth : 0;
     if ((style & kFontBold) != 0 && !spec->font->IsBold())

@@ -9,7 +9,7 @@ static FILE *logfile;
 
 // FUNCTION: EVNOVA 0x00470000
 // MAC: _crashlog_open i386 0x000a4778 ppc 0x000b02bc
-void crashlog_open(char *name)
+void crashlog_open(const char *name)
 {
     DateTimeRec dtr;
 
@@ -127,7 +127,7 @@ void crashlog_mission_bit_set(char *str, char *pstr, short num, short num2, char
 
 // FUNCTION: EVNOVA 0x00470390
 // MAC: _crashlog i386 0x000a49e2 ppc 0x000b05cc
-void crashlog(char *str)
+void crashlog(const char *str)
 {
     if (logfile) {
         fprintf(logfile, "%s\n", str);

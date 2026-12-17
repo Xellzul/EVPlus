@@ -20,12 +20,9 @@ class FontLibrary {
 public:
     /// installed bytes of `family`, its bold face when `bold`; `lookAlike`: the system's stand-in; empty = none
     using Installed = std::vector<uint8_t> (*)(const std::string &family, bool bold, bool lookAlike);
-    using LogSink = void (*)(const std::string &line);
 
-    /// throws FontError when `fallbackFamily` has no plain face anywhere; files that do not open are logged and
-    /// skipped
-    FontLibrary(std::vector<FontFile> fontFiles, const std::string &fallbackFamily, Installed installedFont,
-                LogSink logSink) EV_THROWS;
+    /// throws FontError when `fallbackFamily` has no plain face; files that do not open are logged and skipped
+    FontLibrary(std::vector<FontFile> fontFiles, const std::string &fallbackFamily, Installed installedFont) EV_THROWS;
     ~FontLibrary();
     FontLibrary(const FontLibrary &) = delete;
     FontLibrary &operator=(const FontLibrary &) = delete;
@@ -49,7 +46,6 @@ private:
 
     std::string fallback;
     Installed installed;
-    LogSink log;
     std::vector<std::unique_ptr<RasterFont>> fonts;     ///< every font opened
     std::vector<RasterFont *> files;                    ///< opened files, in the caller's order
     RasterFont *fallbackFaces[kStyleCount];             ///< never null after construction

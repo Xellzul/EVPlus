@@ -1,6 +1,7 @@
 #include <cstddef>
 #include <utility>
 #include "engine/core/asciicase.hpp"
+#include "engine/core/log.hpp"
 #include "engine/text/fonterror.hpp"
 #include "engine/text/fontlibrary.hpp"
 #include "engine/text/fontraster.hpp"
@@ -19,9 +20,8 @@ constexpr const char *kFromLookAlike = "installed look-alike";
 
 } // namespace
 
-FontLibrary::FontLibrary(std::vector<FontFile> fontFiles, const std::string &fallbackFamily, Installed installedFont,
-                         LogSink logSink)
-    : fallback(fallbackFamily), installed(installedFont), log(logSink)
+FontLibrary::FontLibrary(std::vector<FontFile> fontFiles, const std::string &fallbackFamily, Installed installedFont)
+    : fallback(fallbackFamily), installed(installedFont)
 {
     for (FontFile &file : fontFiles) {
         RasterFont *font = Open(std::move(file.bytes), nullptr, file.label);
@@ -87,7 +87,7 @@ RasterFont *FontLibrary::Open(std::vector<uint8_t> bytes, const char *family, co
         fonts.push_back(std::make_unique<RasterFont>(std::move(bytes), family));
         return fonts.back().get();
     } catch (const FontError &error) {
-        log("font: \"" + label + "\" not opened: " + error.what());
+        Log("font: \"" + label + "\" not opened: " + error.what());
         return nullptr;
     }
 }
@@ -143,5 +143,5 @@ void FontLibrary::Resolve(Family &family, int style)
     }
     family.faces[style] = font;
     if (style == kPlain && !(own && source == kFromFile))
-        log("font: asked for \"" + family.name + "\", drawn with \"" + font->Family() + "\" (" + source + ")");
+        Log("font: asked for \"" + family.name + "\", drawn with \"" + font->Family() + "\" (" + source + ")");
 }

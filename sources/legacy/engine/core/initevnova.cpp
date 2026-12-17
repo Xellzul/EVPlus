@@ -322,7 +322,6 @@ void InitEVNova(void)
     RandSeedFromClock();
     KeyboardInit();
 
-    crashlog_open("debuglog.txt");
     crashlog_print("game engine was compiled ");
     crashlog_print(__DATE__);
     crashlog_print("\n");
