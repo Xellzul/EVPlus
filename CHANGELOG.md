@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.5.1](https://github.com/Xellzul/EVPlus/compare/v0.5.0...v0.5.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* a cut-off pilot file is refused instead of loading with junk data ([06eedb3](https://github.com/Xellzul/EVPlus/commit/06eedb398e929007f05ba4bdcc38f08a2dcdb20d))
+* a missing Geneva font is reported at start instead of replaced by a system font ([46c6819](https://github.com/Xellzul/EVPlus/commit/46c6819896e420f5352030379d1f6d2a792cd169))
+* an upright font file is chosen over an italic one ([70f71f2](https://github.com/Xellzul/EVPlus/commit/70f71f2fcc2f118e9774bc84d0d1af1b16098988))
+* crash on missing Geneva.ttf ([edef4d5](https://github.com/Xellzul/EVPlus/commit/edef4d563cd5d72cf93295c89b69ba08ce03130a))
+* font files beside the game are chosen in file-name order ([c5a5574](https://github.com/Xellzul/EVPlus/commit/c5a557482dca29ea135a1bb10dc129c66b6be05e))
+* no font line is lost from the debug log ([ec906e9](https://github.com/Xellzul/EVPlus/commit/ec906e9b91606f43613ff0c0f4bb0b3ccd1aeb88))
+* small text is drawn at 9 px again, as in the original game ([130807c](https://github.com/Xellzul/EVPlus/commit/130807cb02c02ae0e6765264cef2e262b355218e))
+* the menu font defaults to Geneva again when the game data names none ([786c136](https://github.com/Xellzul/EVPlus/commit/786c13623f1105ae0567f3d939e4653a055a1c14))
+* titles use a real Times font where one is installed ([b49a641](https://github.com/Xellzul/EVPlus/commit/b49a641e2c12e5aaa95b9ad2751f0a9355423132))
+* titles use Charcoal on every system ([57ed7b3](https://github.com/Xellzul/EVPlus/commit/57ed7b3370b8dab79ac07ea603225e4919cf396b))
+* unknown font names get Geneva's stand-in when Geneva is missing ([7f87334](https://github.com/Xellzul/EVPlus/commit/7f87334d28d79fc6b5ead126971607975e3de196))
+
 ## [0.5.0](https://github.com/Xellzul/EVPlus/compare/v0.4.0...v0.5.0) (2026-12-15)
 
 
