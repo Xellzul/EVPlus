@@ -85,7 +85,7 @@ static void AddGameFont(const char *path, void *ctx)
     gGameFontsEnd = &entry->next;
 }
 
-/* lists the font files beside the exe; the lookup order fixes the ids: Charcoal 0, Geneva 1 */
+/* lists the font files beside the exe; the GetFNum call order fixes the ids: Charcoal 0, Geneva 1 */
 void InitFonts(void)
 {
     short scratch;
@@ -96,24 +96,10 @@ void InitFonts(void)
     GetFNum(PascalLiteral("Geneva").text, &scratch);
 }
 
-/* a Mac font name and the face used in its place */
-typedef struct FontSubstitute {
-    const char *macName;
-    const char *face;
-} FontSubstitute;
-
-static const FontSubstitute kSubstitutes[] = {
-    { "Geneva",    "Arial" },
-    { "Charcoal",  "Arial" },
-    { "Helvetica", "Arial" },
-    { "Courier",   "Courier New" },
-    { "New York",  "Georgia" }
-};
-
-/* the family tried when the asked one has no file */
+/* the family tried when the asked one is not found */
 #define kLastResort         "Geneva"
 
-/* the closest style beside the exe, the first on a tie; NULL name = any family; NULL if none */
+/* the closest style beside the exe, the first on a tie; NULL if none */
 static RasterFont *ClosestGameFont(const char *name, int style)
 {
     GameFont *entry;
@@ -124,7 +110,7 @@ static RasterFont *ClosestGameFont(const char *name, int style)
     best = NULL;
     bestMiss = 0;
     for (entry = gGameFonts; entry != NULL; entry = entry->next) {
-        if (name != NULL && !AsciiCase::Same(entry->font->Family(), name))
+        if (!AsciiCase::Same(entry->font->Family(), name))
             continue;
         miss = (entry->font->IsBold() != ((style & kFontBold) != 0))
                + 2 * entry->font->IsItalic();   /* an italic costs more than a wrong weight */
@@ -155,21 +141,6 @@ static RasterFont *FindFace(const char *name, int style, const char **source)
     return OpenNamed(std::move(bytes), name, name);
 }
 
-/* the font of that name, else of its substitute row */
-static RasterFont *NamedFace(const char *name, int style, const char **source)
-{
-    RasterFont *font;
-    unsigned i;
-
-    font = FindFace(name, style, source);
-    for (i = 0; i < sizeof(kSubstitutes) / sizeof(kSubstitutes[0]) && font == NULL; i++) {
-        if (!AsciiCase::Same(name, kSubstitutes[i].macName))
-            continue;
-        font = FindFace(kSubstitutes[i].face, style, source);
-    }
-    return font;
-}
-
 /* the family's font file for a style, looked up once */
 static RasterFont *FamilyFace(FontFamily *family, int style)
 {
@@ -181,19 +152,14 @@ static RasterFont *FamilyFace(FontFamily *family, int style)
         return family->faces[style];
     family->looked[style] = 1;
     source = "";
-    font = NamedFace(family->name, style, &source);
+    font = FindFace(family->name, style, &source);
     if (font == NULL && !AsciiCase::Same(family->name, kLastResort))   /* Geneva itself: already tried */
-        font = NamedFace(kLastResort, style, &source);
+        font = FindFace(kLastResort, style, &source);
     if (font == NULL) {
-        font = ClosestGameFont(NULL, style);
-        if (font != NULL)
-            source = "beside the game";
-    }
-    if (font == NULL) {
-        /* no font file of any of these names: what the system draws the family with */
+        /* no Geneva either: the installed look-alike of Geneva */
         std::vector<uint8_t> bytes;
 
-        if (PlatSystemFont(family->name, (style & kFontBold) != 0, 1, bytes))
+        if (PlatSystemFont(kLastResort, (style & kFontBold) != 0, 1, bytes))
             font = OpenNamed(std::move(bytes), NULL, family->name);
         source = "installed look-alike";
     }
