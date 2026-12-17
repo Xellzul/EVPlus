@@ -21,13 +21,14 @@ void fwritestr(const char *s, FILE *stream)
     fwrite(s, 1, strlen(s) + 1, stream);
 }
 
-/* fgetlong (BurgerLib fgetlong). */
+/* 0 on a short read (end of file or error). */
 // FUNCTION: EVNOVA 0x004f2310
 int32_t fgetlong(FILE *stream)
 {
     int32_t value;
 
-    fread(&value, 1, 4, stream);
+    if (fread(&value, 1, sizeof(value), stream) != sizeof(value))
+        return 0;
     return value;
 }
 

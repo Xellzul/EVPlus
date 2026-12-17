@@ -3007,7 +3007,10 @@ short LoadPilotData(const char *path)
     if (len > 0) {
         playerFileHand = (PilotRec **)AllocAHandle2(len, 0);
         LockAHandle((Handle)playerFileHand);
-        fread(*playerFileHand, len, 1, f);
+        if (fread(*playerFileHand, len, 1, f) != 1) {
+            DeallocAHandle(playerFileHand);
+            playerFileHand = NULL;
+        }
     }
     if (playerFileHand != NULL) {
         LockAHandle((Handle)playerFileHand);
@@ -3207,7 +3210,10 @@ short LoadPilotData(const char *path)
     if (len > 0) {
         altPlayerFileHand = (PilotRec2 **)AllocAHandle2(len, 0);
         LockAHandle((Handle)altPlayerFileHand);
-        fread(*altPlayerFileHand, len, 1, f);
+        if (fread(*altPlayerFileHand, len, 1, f) != 1) {
+            DeallocAHandle(altPlayerFileHand);
+            altPlayerFileHand = NULL;
+        }
     }
     if (altPlayerFileHand != NULL) {
         LockAHandle((Handle)altPlayerFileHand);

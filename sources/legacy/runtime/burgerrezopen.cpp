@@ -318,8 +318,8 @@ int32_t ResourceInit(RezFile *rez, const char *path, ULong start)
             if (file != 0) {
                 if (start != 0)
                     fseek(file, start, SEEK_SET);
-                fread(&header, 1, kRezHeaderSize, file);
-                if (memcmp(header.sig, "BRGR", sizeof(header.sig)) == 0) {
+                if (fread(&header, 1, kRezHeaderSize, file) == kRezHeaderSize
+                    && memcmp(header.sig, "BRGR", sizeof(header.sig)) == 0) {
                     flags = 0;
                     if (header.rest[3] < kOldVersion) {
                         flags = kFlagOldFormat;
