@@ -228,15 +228,12 @@ short SelectMissionStellar(short sel, short loc, short avoid, short mission)
                     break;
             }
             if (count <= 0) {
-                crashlog_print("warning: mission ");
-                crashlog_print_num(mission + kFirstResourceID);
-                crashlog_print(" failed to find a valid nontransient random stellar");
-                if (loc != kStellarNone) {
-                    crashlog_print(", using ");
-                    crashlog_print_pstr(stellarData[loc].name);
-                    crashlog_print(" instead");
-                }
-                crashlog_print("\n");
+                if (loc != kStellarNone)
+                    crashlog("warning: mission %i failed to find a valid nontransient random stellar, using %s instead",
+                             mission + kFirstResourceID, LogPstr(stellarData[loc].name).c_str());
+                else
+                    crashlog("warning: mission %i failed to find a valid nontransient random stellar",
+                             mission + kFirstResourceID);
                 return loc;
             } else {
                 /* BUG: the distance term tests the scan's leftover i, not the rolled stellar */
@@ -266,15 +263,12 @@ short SelectMissionStellar(short sel, short loc, short avoid, short mission)
                     break;
             }
             if (count <= 0) {
-                crashlog_print("warning: mission ");
-                crashlog_print_num(mission + kFirstResourceID);
-                crashlog_print(" failed to find a valid nontransient random uninhabited stellar");
-                if (loc != kStellarNone) {
-                    crashlog_print(", using ");
-                    crashlog_print_pstr(stellarData[loc].name);
-                    crashlog_print(" instead");
-                }
-                crashlog_print("\n");
+                if (loc != kStellarNone)
+                    crashlog("warning: mission %i failed to find a valid nontransient random uninhabited stellar,"
+                             " using %s instead", mission + kFirstResourceID, LogPstr(stellarData[loc].name).c_str());
+                else
+                    crashlog("warning: mission %i failed to find a valid nontransient random uninhabited stellar",
+                             mission + kFirstResourceID);
                 return loc;
             } else {
                 do {
@@ -289,11 +283,7 @@ short SelectMissionStellar(short sel, short loc, short avoid, short mission)
             }
         }
         if (sel > 0 && sel < kFirstResourceID) {
-            crashlog_print("warning: mission ");
-            crashlog_print_num(mission + kFirstResourceID);
-            crashlog_print(" failed to find stellar with ID of ");
-            crashlog_print_num(sel);
-            crashlog_print("\n");
+            crashlog("warning: mission %i failed to find stellar with ID of %i", mission + kFirstResourceID, sel);
             return loc;
         }
         if (sel >= kFirstResourceID && sel < kFirstResourceID + kMaxStellars) {
@@ -320,16 +310,13 @@ short SelectMissionStellar(short sel, short loc, short avoid, short mission)
                     break;
             }
             if (count <= 0) {
-                crashlog_print("warning: mission ");
-                crashlog_print_num(mission + kFirstResourceID);
-                crashlog_print(" failed to find a valid nontransient random stellar of govt ");
-                crashlog_print_num(sel - kStellarGovt + kFirstResourceID);
-                if (loc != kStellarNone) {
-                    crashlog_print(", using ");
-                    crashlog_print_pstr(stellarData[loc].name);
-                    crashlog_print(" instead");
-                }
-                crashlog_print("\n");
+                if (loc != kStellarNone)
+                    crashlog("warning: mission %i failed to find a valid nontransient random stellar of govt %i,"
+                             " using %s instead", mission + kFirstResourceID, sel - kStellarGovt + kFirstResourceID,
+                             LogPstr(stellarData[loc].name).c_str());
+                else
+                    crashlog("warning: mission %i failed to find a valid nontransient random stellar of govt %i",
+                             mission + kFirstResourceID, sel - kStellarGovt + kFirstResourceID);
                 return loc;
             } else {
                 do {
@@ -366,16 +353,13 @@ short SelectMissionStellar(short sel, short loc, short avoid, short mission)
                     break;
             }
             if (count <= 0) {
-                crashlog_print("warning: mission ");
-                crashlog_print_num(mission + kFirstResourceID);
-                crashlog_print(" failed to find a valid nontransient random stellar allied with govt ");
-                crashlog_print_num(sel - kStellarAllied + kFirstResourceID);
-                if (loc != kStellarNone) {
-                    crashlog_print(", using ");
-                    crashlog_print_pstr(stellarData[loc].name);
-                    crashlog_print(" instead");
-                }
-                crashlog_print("\n");
+                if (loc != kStellarNone)
+                    crashlog("warning: mission %i failed to find a valid nontransient random stellar allied with govt"
+                             " %i, using %s instead", mission + kFirstResourceID,
+                             sel - kStellarAllied + kFirstResourceID, LogPstr(stellarData[loc].name).c_str());
+                else
+                    crashlog("warning: mission %i failed to find a valid nontransient random stellar allied with govt"
+                             " %i", mission + kFirstResourceID, sel - kStellarAllied + kFirstResourceID);
                 return loc;
             } else {
                 do {
@@ -412,16 +396,13 @@ short SelectMissionStellar(short sel, short loc, short avoid, short mission)
                     break;
             }
             if (count <= 0) {
-                crashlog_print("warning: mission ");
-                crashlog_print_num(mission + kFirstResourceID);
-                crashlog_print(" failed to find a valid nontransient random stellar not of govt ");
-                crashlog_print_num(sel - kStellarNotGovt + kFirstResourceID);
-                if (loc != kStellarNone) {
-                    crashlog_print(", using ");
-                    crashlog_print_pstr(stellarData[loc].name);
-                    crashlog_print(" instead");
-                }
-                crashlog_print("\n");
+                if (loc != kStellarNone)
+                    crashlog("warning: mission %i failed to find a valid nontransient random stellar not of govt %i,"
+                             " using %s instead", mission + kFirstResourceID,
+                             sel - kStellarNotGovt + kFirstResourceID, LogPstr(stellarData[loc].name).c_str());
+                else
+                    crashlog("warning: mission %i failed to find a valid nontransient random stellar not of govt %i",
+                             mission + kFirstResourceID, sel - kStellarNotGovt + kFirstResourceID);
                 return loc;
             }
             do {
@@ -455,16 +436,13 @@ short SelectMissionStellar(short sel, short loc, short avoid, short mission)
                     break;
             }
             if (count <= 0) {
-                crashlog_print("warning: mission ");
-                crashlog_print_num(mission + kFirstResourceID);
-                crashlog_print(" failed to find a valid nontransient random stellar that is enemy of govt ");
-                crashlog_print_num(sel - kStellarEnemy + kFirstResourceID);
-                if (loc != kStellarNone) {
-                    crashlog_print(", using ");
-                    crashlog_print_pstr(stellarData[loc].name);
-                    crashlog_print(" instead");
-                }
-                crashlog_print("\n");
+                if (loc != kStellarNone)
+                    crashlog("warning: mission %i failed to find a valid nontransient random stellar that is enemy of"
+                             " govt %i, using %s instead", mission + kFirstResourceID,
+                             sel - kStellarEnemy + kFirstResourceID, LogPstr(stellarData[loc].name).c_str());
+                else
+                    crashlog("warning: mission %i failed to find a valid nontransient random stellar that is enemy of"
+                             " govt %i", mission + kFirstResourceID, sel - kStellarEnemy + kFirstResourceID);
                 return loc;
             } else {
                 do {
@@ -506,17 +484,13 @@ short SelectMissionStellar(short sel, short loc, short avoid, short mission)
                     break;
             }
             if (count <= 0) {
-                crashlog_print("warning: mission ");
-                crashlog_print_num(mission + kFirstResourceID);
-                crashlog_print(" failed to find a valid nontransient random stellar of govt ");
-                crashlog_print_num(sel - kStellarClass + kFirstResourceID);
-                crashlog_print(" or a govt of same class");
-                if (loc != kStellarNone) {
-                    crashlog_print(", using ");
-                    crashlog_print_pstr(stellarData[loc].name);
-                    crashlog_print(" instead");
-                }
-                crashlog_print("\n");
+                if (loc != kStellarNone)
+                    crashlog("warning: mission %i failed to find a valid nontransient random stellar of govt %i or a"
+                             " govt of same class, using %s instead", mission + kFirstResourceID,
+                             sel - kStellarClass + kFirstResourceID, LogPstr(stellarData[loc].name).c_str());
+                else
+                    crashlog("warning: mission %i failed to find a valid nontransient random stellar of govt %i or a"
+                             " govt of same class", mission + kFirstResourceID, sel - kStellarClass + kFirstResourceID);
                 return loc;
             } else {
                 do {
@@ -557,17 +531,14 @@ short SelectMissionStellar(short sel, short loc, short avoid, short mission)
                     break;
             }
             if (count <= 0) {
-                crashlog_print("warning: mission ");
-                crashlog_print_num(mission + kFirstResourceID);
-                crashlog_print(" failed to find a valid nontransient random stellar not of govt ");
-                crashlog_print_num(sel - kStellarNotClass + kFirstResourceID);
-                crashlog_print(" or a govt of same class");
-                if (loc != kStellarNone) {
-                    crashlog_print(", using ");
-                    crashlog_print_pstr(stellarData[loc].name);
-                    crashlog_print(" instead");
-                }
-                crashlog_print("\n");
+                if (loc != kStellarNone)
+                    crashlog("warning: mission %i failed to find a valid nontransient random stellar not of govt %i"
+                             " or a govt of same class, using %s instead", mission + kFirstResourceID,
+                             sel - kStellarNotClass + kFirstResourceID, LogPstr(stellarData[loc].name).c_str());
+                else
+                    crashlog("warning: mission %i failed to find a valid nontransient random stellar not of govt %i"
+                             " or a govt of same class", mission + kFirstResourceID,
+                             sel - kStellarNotClass + kFirstResourceID);
                 return loc;
             }
             do {

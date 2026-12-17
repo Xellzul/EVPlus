@@ -1,9 +1,11 @@
 /* crashlog.cpp -- debug logging. Notes: Research/notes/crashlog.md */
 
+#include <stdarg.h>
 #include <string>
 #include "crashlog.h"
 #include "platform.h"
 #include "buildversion.h"
+#include "text.h"
 #include "engine/core/log.hpp"
 
 // FUNCTION: EVNOVA 0x00470000
@@ -109,12 +111,21 @@ void crashlog_mission_bit_set(char *str, char *pstr, short num, short num2, char
     Log(line);
 }
 
-// FUNCTION: EVNOVA 0x00470390
-// MAC: _crashlog i386 0x000a49e2 ppc 0x000b05cc
-void crashlog(const char *str)
+void crashlog(const char *fmt, ...)
 {
+    va_list args;
+
     if (!LogIsOpen())
         return;
-    Log(str);
+    va_start(args, fmt);
+    Log(TextV(fmt, args));
+    va_end(args);
+}
+
+std::string LogPstr(const void *pstr)
+{
+    if (!LogIsOpen())
+        return "";
+    return FromPascalToNul((const unsigned char *)pstr);
 }
 

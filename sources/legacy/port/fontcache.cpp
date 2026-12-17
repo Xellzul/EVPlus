@@ -16,7 +16,7 @@
 #include "engine/text/fontlibrary.hpp"
 #include "engine/text/fontraster.hpp"
 #include "text.h"
-#include "crashlog.h"
+#include "engine/core/log.hpp"
 
 static FontLibrary *gFonts;                 /* made by InitFonts */
 
@@ -63,7 +63,7 @@ void InitFonts(void)
         std::string message = "The default font " kLastResort " was not found: put " kLastResort ".ttf beside the "
                               "game.\n\n" + why;
 
-        crashlog(message.c_str());
+        Log(message);
         PlatAlert("EV Nova", message.c_str());
         ExitToShell();
     }

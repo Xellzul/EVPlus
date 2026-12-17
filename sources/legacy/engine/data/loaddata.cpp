@@ -77,9 +77,7 @@ void OpenDataFiles(void)
         ExitToShell();
     }
 
-    crashlog_print("opening files in ");
-    crashlog_print("Nova Files");
-    crashlog_print(" folder:\n");
+    crashlog("opening files in Nova Files folder:");
 
     if (OpenEVPlugins(paths.data.c_str(), ".rez", NULL) != 0) {
         FadeScreenIn();
@@ -89,9 +87,7 @@ void OpenDataFiles(void)
 
     {
         if (pluginCount > 0) {
-            crashlog_print("opening files in ");
-            crashlog_print(PathTail(paths.plugins.c_str()));
-            crashlog_print(" folder:\n");
+            crashlog("opening files in %s folder:", PathTail(paths.plugins.c_str()));
         }
         if (OpenEVPlugins(paths.plugins.c_str(), ".rez", NULL) != 0) {
             PlatMakeFolder(paths.plugins.c_str());
@@ -109,11 +105,7 @@ void OpenDataFiles(void)
             count = SwapEndianShort(&ResRec(StringListRec, h)->count);
             ReleaseResource(h);
             if (count != 0x18c) {
-                crashlog_print("warning: STR# resource ");
-                crashlog_print_num(kGameStrList);
-                crashlog_print(" is missing strings (");
-                crashlog_print_num(0x18c - count);
-                crashlog_print(")\n");
+                crashlog("warning: STR# resource %i is missing strings (%i)", kGameStrList, 0x18c - count);
             }
         }
     }
@@ -220,35 +212,23 @@ static void LoadStellars(unsigned char *name)
                 LogIsOpen()) {
                 if (stellarData[i].customPict >= kFirstResourceID) {
                     if (!ResourceExists(kPictType, stellarData[i].customPict)) {
-                        crashlog_print("warning: ");
-                        crashlog_print_pstr(stellarData[i].name);
-                        crashlog_print(" (");
-                        crashlog_print_num(i + kFirstResourceID);
-                        crashlog_print(") custom landing picture not found\n");
+                        crashlog("warning: %s (%i) custom landing picture not found",
+                                 LogPstr(stellarData[i].name).c_str(), i + kFirstResourceID);
                     }
                 } else {
                     if (!ResourceExists(kPictType, stellarData[i].type + 10000)) {
-                        crashlog_print("warning: ");
-                        crashlog_print_pstr(stellarData[i].name);
-                        crashlog_print(" (");
-                        crashlog_print_num(i + kFirstResourceID);
-                        crashlog_print(") lacks landing picture for stellar type\n");
+                        crashlog("warning: %s (%i) lacks landing picture for stellar type",
+                                 LogPstr(stellarData[i].name).c_str(), i + kFirstResourceID);
                     }
                 }
                 if (!ResourceExists(kDescType, i + kFirstResourceID)) {
-                    crashlog_print("warning: ");
-                    crashlog_print_pstr(stellarData[i].name);
-                    crashlog_print(" (");
-                    crashlog_print_num(i + kFirstResourceID);
-                    crashlog_print(") lacks landing description\n");
+                    crashlog("warning: %s (%i) lacks landing description", LogPstr(stellarData[i].name).c_str(),
+                             i + kFirstResourceID);
                 }
                 if (SpobHasBar(&stellarData[i]) &&
                     !ResourceExists(kDescType, i + 10000)) {
-                    crashlog_print("warning: ");
-                    crashlog_print_pstr(stellarData[i].name);
-                    crashlog_print(" (");
-                    crashlog_print_num(i + kFirstResourceID);
-                    crashlog_print(") has a bar but no bar description\n");
+                    crashlog("warning: %s (%i) has a bar but no bar description",
+                             LogPstr(stellarData[i].name).c_str(), i + kFirstResourceID);
                 }
             }
             LoadingIntroMusic();
@@ -363,13 +343,9 @@ static void LoadSystems(unsigned char *name)
                 if (target >= kFirstResourceID && target < kFirstResourceID + kMaxStellars) {
                     systemData[i].navDefault[j] = target - kFirstResourceID;
                     if (!stellarData[systemData[i].navDefault[j]].prepared) {
-                        crashlog_print("warning: ignoring reference to nonexistent stellar ID ");
-                        crashlog_print_num(systemData[i].navDefault[j] + kFirstResourceID);
-                        crashlog_print(" in system ");
-                        crashlog_print_pstr(systemData[i].name);
-                        crashlog_print(" (");
-                        crashlog_print_num(i + kFirstResourceID);
-                        crashlog_print(")\n");
+                        crashlog("warning: ignoring reference to nonexistent stellar ID %i in system %s (%i)",
+                                 systemData[i].navDefault[j] + kFirstResourceID, LogPstr(systemData[i].name).c_str(),
+                                 i + kFirstResourceID);
                         systemData[i].navDefault[j] = -1;
                     }
                 } else {
@@ -443,13 +419,8 @@ static void LoadSystems(unsigned char *name)
                 link = systemData[i].links[j];
                 if (systemData[i].links[j] != -1 && !systemData[systemData[i].links[j]].prepared) {
                     systemData[i].links[j] = -1;
-                    crashlog_print("warning: ignoring link from ");
-                    crashlog_print_pstr(systemData[i].name);
-                    crashlog_print(" (");
-                    crashlog_print_num(i + kFirstResourceID);
-                    crashlog_print(") to nonexistent system ");
-                    crashlog_print_num(link + kFirstResourceID);
-                    crashlog_print("\n");
+                    crashlog("warning: ignoring link from %s (%i) to nonexistent system %i",
+                             LogPstr(systemData[i].name).c_str(), i + kFirstResourceID, link + kFirstResourceID);
                 }
             }
         }
@@ -497,15 +468,9 @@ static void LoadSystems(unsigned char *name)
                             }
                         }
                         if (!haveBack) {
-                            crashlog_print("warning: assuming implicit reciprocal link from ");
-                            crashlog_print_pstr(systemData[i].name);
-                            crashlog_print(" (");
-                            crashlog_print_num(i + kFirstResourceID);
-                            crashlog_print(") to ");
-                            crashlog_print_pstr(systemData[link].name);
-                            crashlog_print(" (");
-                            crashlog_print_num(link + kFirstResourceID);
-                            crashlog_print(")\n");
+                            crashlog("warning: assuming implicit reciprocal link from %s (%i) to %s (%i)",
+                                     LogPstr(systemData[i].name).c_str(), i + kFirstResourceID,
+                                     LogPstr(systemData[link].name).c_str(), link + kFirstResourceID);
                             for (n = 0; n < kMaxSystemLinks; n++) {
                                 if (systemData[link].links[n] == -1) {
                                     systemData[link].links[n] = FindFirstCoLocatedSystem(i);
@@ -533,14 +498,11 @@ static void LoadSystems(unsigned char *name)
             if (stellarData[i].prepared && !used[i]) {
                 stellarData[i].loaded = 0;
                 stellarData[i].prepared = 0;
-                crashlog_print("warning: stellar ");
                 if (stellarData[i].name[0] == 0)
-                    crashlog_print("\"\"");
+                    crashlog("warning: stellar \"\" (%i) does not exist in any system", i + kFirstResourceID);
                 else
-                    crashlog_print_pstr(stellarData[i].name);
-                crashlog_print(" (");
-                crashlog_print_num(i + kFirstResourceID);
-                crashlog_print(") does not exist in any system\n");
+                    crashlog("warning: stellar %s (%i) does not exist in any system",
+                             LogPstr(stellarData[i].name).c_str(), i + kFirstResourceID);
             }
         }
     }
@@ -624,18 +586,12 @@ static void LoadOutfits(unsigned char *name)
             ReleaseResource(outfitSystemFileHand);
             if (outfitSystem[i].buyRandom > 0 && LogIsOpen()) {
                 if (!ResourceExists(kPictType, i + 6000)) {
-                    crashlog_print("warning: ");
-                    crashlog_print_pstr(outfitSystem[i].name);
-                    crashlog_print(" (");
-                    crashlog_print_num(i + kFirstResourceID);
-                    crashlog_print(") lacks outfit picture\n");
+                    crashlog("warning: %s (%i) lacks outfit picture", LogPstr(outfitSystem[i].name).c_str(),
+                             i + kFirstResourceID);
                 }
                 if (!ResourceExists(kDescType, i + 3000)) {
-                    crashlog_print("warning: ");
-                    crashlog_print_pstr(outfitSystem[i].name);
-                    crashlog_print(" (");
-                    crashlog_print_num(i + kFirstResourceID);
-                    crashlog_print(") lacks description\n");
+                    crashlog("warning: %s (%i) lacks description", LogPstr(outfitSystem[i].name).c_str(),
+                             i + kFirstResourceID);
                 }
             }
             LoadingIntroMusic();
@@ -835,11 +791,8 @@ static void LoadWeapons(unsigned char *name)
                     weaponStats[i].guidance != kGuidanceBay &&
                     (ammo != weaponStats[ammo].ammoType ||
                      weaponStats[ammo].guidance == kGuidanceBay)) {
-                    crashlog_print("warning: weapon ");
-                    crashlog_print_num(i + kFirstResourceID);
-                    crashlog_print(" probably shouldn't draw ammo from weapon ");
-                    crashlog_print_num(ammo + kFirstResourceID);
-                    crashlog_print("\n");
+                    crashlog("warning: weapon %i probably shouldn't draw ammo from weapon %i", i + kFirstResourceID,
+                             ammo + kFirstResourceID);
                 }
             }
         }
@@ -851,20 +804,13 @@ static void LoadWeapons(unsigned char *name)
                         g = weaponStats[j].guidance;
                         if (g != kResAbsent) {
                             if (g != kGuidanceBay && j != weaponStats[j].ammoType) {
-                                crashlog_print("warning: outfit item ");
-                                crashlog_print_num(i + kFirstResourceID);
-                                crashlog_print(" grants ammo to weapon ");
-                                crashlog_print_num(j + kFirstResourceID);
-                                if (weaponStats[j].ammoType >= 0 &&
-                                    weaponStats[j].ammoType < kMaxWeapTypes)
-                                    crashlog_print(", which doesn't use its own ammo\n");
-                                else
-                                    crashlog_print(", which doesn't use ammo\n");
+                                crashlog("warning: outfit item %i grants ammo to weapon %i, which doesn't use %s",
+                                         i + kFirstResourceID, j + kFirstResourceID,
+                                         weaponStats[j].ammoType >= 0 && weaponStats[j].ammoType < kMaxWeapTypes
+                                             ? "its own ammo" : "ammo");
                             }
                         } else {
-                            crashlog_print("warning: outfit item ");
-                            crashlog_print_num(i + kFirstResourceID);
-                            crashlog_print(" grants ammo to nonexisent weapon\n");
+                            crashlog("warning: outfit item %i grants ammo to nonexisent weapon", i + kFirstResourceID);
                         }
                     }
                 }
@@ -1193,73 +1139,35 @@ static void LoadShipClasses(unsigned char *name)
             CtoPstr((char *)shipClass[i].subtitle);
             if (LogIsOpen()) {
                 if (maxGuns < 0) {
-                    crashlog_print("warning: ");
-                    crashlog_print_pstr(shipClass[i].name);
-                    crashlog_print(" (");
-                    crashlog_print_num(i + kFirstResourceID);
-                    crashlog_print(") has a maximum gun count of ");
-                    crashlog_print_num(maxGuns);
-                    crashlog_print("\n");
+                    crashlog("warning: %s (%i) has a maximum gun count of %i", LogPstr(shipClass[i].name).c_str(),
+                             i + kFirstResourceID, maxGuns);
                 }
                 if (maxTurrets < 0) {
-                    crashlog_print("warning: ");
-                    crashlog_print_pstr(shipClass[i].name);
-                    crashlog_print(" (");
-                    crashlog_print_num(i + kFirstResourceID);
-                    crashlog_print(") has a maximum turret count of ");
-                    crashlog_print_num(maxTurrets);
-                    crashlog_print("\n");
+                    crashlog("warning: %s (%i) has a maximum turret count of %i", LogPstr(shipClass[i].name).c_str(),
+                             i + kFirstResourceID, maxTurrets);
                 }
                 if (gunTally > maxGuns) {
-                    crashlog_print("warning: ");
-                    crashlog_print_pstr(shipClass[i].name);
-                    crashlog_print(" (");
-                    crashlog_print_num(i + kFirstResourceID);
-                    crashlog_print(") has ");
-                    crashlog_print_num(gunTally);
-                    crashlog_print(" gun-type weapon");
-                    if (gunTally > 1)
-                        crashlog_print("s");
-                    crashlog_print(" but its maximum is ");
-                    crashlog_print_num(maxGuns);
-                    crashlog_print("\n");
+                    crashlog("warning: %s (%i) has %i gun-type weapon%s but its maximum is %i",
+                             LogPstr(shipClass[i].name).c_str(), i + kFirstResourceID, gunTally,
+                             gunTally > 1 ? "s" : "", maxGuns);
                 }
                 if (turretTally > maxTurrets) {
-                    crashlog_print("warning: ");
-                    crashlog_print_pstr(shipClass[i].name);
-                    crashlog_print(" (");
-                    crashlog_print_num(i + kFirstResourceID);
-                    crashlog_print(") has ");
-                    crashlog_print_num(turretTally);
-                    crashlog_print(" turreted weapon");
-                    if (turretTally > 1)
-                        crashlog_print("s");
-                    crashlog_print(" but its maximum is ");
-                    crashlog_print_num(maxTurrets);
-                    crashlog_print("\n");
+                    crashlog("warning: %s (%i) has %i turreted weapon%s but its maximum is %i",
+                             LogPstr(shipClass[i].name).c_str(), i + kFirstResourceID, turretTally,
+                             turretTally > 1 ? "s" : "", maxTurrets);
                 }
             }
             if (tradeEst > shipClass[i].cost && shipClass[i].buyRandom != 0) {
-                crashlog_print("warning: ");
-                crashlog_print_pstr(shipClass[i].name);
-                crashlog_print(" (");
-                crashlog_print_num(i + kFirstResourceID);
-                crashlog_print(") has a trade-in value of ");
-                crashlog_print_num(tradeEst);
-                crashlog_print(" but costs only ");
-                crashlog_print_num(shipClass[i].cost);
-                crashlog_print("\n");
+                crashlog("warning: %s (%i) has a trade-in value of %i but costs only %i",
+                         LogPstr(shipClass[i].name).c_str(), i + kFirstResourceID, tradeEst, shipClass[i].cost);
             }
             ResourcePurge(shipClassFileHand);
             ReleaseResource(shipClassFileHand);
             if (LogIsOpen()) {
                 if (shipClass[i].buyRandom != 0) {
                     if (!ResourceExists(kDescType, i + 13000)) {
-                        crashlog_print("warning: ");
-                        crashlog_print_pstr(shipClass[i].name);
-                        crashlog_print(" (");
-                        crashlog_print_num(i + kFirstResourceID);
-                        crashlog_print(") lacks purchase description\n");
+                        crashlog("warning: %s (%i) lacks purchase description", LogPstr(shipClass[i].name).c_str(),
+                                 i + kFirstResourceID);
                     }
                     for (count = 0; count < kMaxWeapTypes; count++) {
                         if (shipClass[i].weapCount[count] > 0) {
@@ -1277,22 +1185,16 @@ static void LoadShipClasses(unsigned char *name)
                                     break;
                             }
                             if (granted == 0) {
-                                crashlog_print("warning: weapon ID ");
-                                crashlog_print_num(count + kFirstResourceID);
-                                crashlog_print(" on ship type ");
-                                crashlog_print_num(i + kFirstResourceID);
-                                crashlog_print(" lacks corresponding " kOutfResName " resource\n");
+                                crashlog("warning: weapon ID %i on ship type %i lacks corresponding " kOutfResName
+                                         " resource", count + kFirstResourceID, i + kFirstResourceID);
                             }
                         }
                     }
                 }
                 if (shipClass[i].hireRandom != 0 &&
                     !ResourceExists(kDescType, i + 14000)) {
-                    crashlog_print("warning: ");
-                    crashlog_print_pstr(shipClass[i].name);
-                    crashlog_print(" (");
-                    crashlog_print_num(i + kFirstResourceID);
-                    crashlog_print(") lacks hiring description\n");
+                    crashlog("warning: %s (%i) lacks hiring description", LogPstr(shipClass[i].name).c_str(),
+                             i + kFirstResourceID);
                 }
             }
             LoadingIntroMusic();
@@ -1340,11 +1242,8 @@ static void LoadDudes(void)
                 if (dudeData[i].shipTypes[j] >= kFirstResourceID && dudeData[i].shipTypes[j] < kFirstResourceID + kMaxShipTypes) {
                     dudeData[i].shipTypes[j] -= kFirstResourceID;
                     if (shipClass[dudeData[i].shipTypes[j]].techLevel == kResAbsent) {
-                        crashlog_print("warning: " kDudeResName " resource ");
-                        crashlog_print_num(i + kFirstResourceID);
-                        crashlog_print(" refers to nonexistent ship type ");
-                        crashlog_print_num(dudeData[i].shipTypes[j] + kFirstResourceID);
-                        crashlog_print("\n");
+                        crashlog("warning: " kDudeResName " resource %i refers to nonexistent ship type %i",
+                                 i + kFirstResourceID, dudeData[i].shipTypes[j] + kFirstResourceID);
                         dudeData[i].shipTypes[j] = -1;
                     }
                 } else {
@@ -1462,11 +1361,8 @@ static void LoadGovernments(unsigned char *name)
                 for (n = i + 1; n < kMaxGovts; n++) {
                     if (govtData[n].loaded &&
                         GovtEnemies(i, n) && GovtAllies(i, n)) {
-                        crashlog_print("warning: govts ");
-                        crashlog_print_num(i + kFirstResourceID);
-                        crashlog_print(" and ");
-                        crashlog_print_num(n + kFirstResourceID);
-                        crashlog_print(" are simultaneously allies and enemies\n");
+                        crashlog("warning: govts %i and %i are simultaneously allies and enemies",
+                                 i + kFirstResourceID, n + kFirstResourceID);
                     }
                 }
             }
@@ -1509,11 +1405,8 @@ static void LoadPersons(unsigned char *name)
             if (personData[i].shipType >= kFirstResourceID && personData[i].shipType < kFirstResourceID + kMaxShipTypes) {
                 personData[i].shipType -= kFirstResourceID;
                 if (shipClass[personData[i].shipType].techLevel == kResAbsent) {
-                    crashlog_print("warning: p\x91" "rs resource ");
-                    crashlog_print_num(i + kFirstResourceID);
-                    crashlog_print(" refers to nonexistent ship type ");
-                    crashlog_print_num(personData[i].shipType + kFirstResourceID);
-                    crashlog_print("\n");
+                    crashlog("warning: p\x91" "rs resource %i refers to nonexistent ship type %i", i + kFirstResourceID,
+                             personData[i].shipType + kFirstResourceID);
                     personData[i].shipType = -1;
                 }
             } else {
@@ -1621,11 +1514,8 @@ static void LoadPersons(unsigned char *name)
         if (systemData[j].prepared) {
             for (n = 0; n < 8; n++) {
                 if (systemData[j].dudeTypes[n] != -1 && !dudeData[systemData[j].dudeTypes[n]].loaded) {
-                    crashlog_print("warning: system ");
-                    crashlog_print_num(j + kFirstResourceID);
-                    crashlog_print(" makes reference to nonexistent " kDudeResName " resource ");
-                    crashlog_print_num(systemData[j].dudeTypes[n] + kFirstResourceID);
-                    crashlog_print("\n");
+                    crashlog("warning: system %i makes reference to nonexistent " kDudeResName " resource %i",
+                             j + kFirstResourceID, systemData[j].dudeTypes[n] + kFirstResourceID);
                     systemData[j].dudeTypes[n] = -1;
                 }
             }
@@ -1633,11 +1523,8 @@ static void LoadPersons(unsigned char *name)
                 if (systemData[j].persons[n] != -1) {
                     i = systemData[j].persons[n];
                     if (!personData[i].prepared) {
-                        crashlog_print("warning: system ");
-                        crashlog_print_num(j + kFirstResourceID);
-                        crashlog_print(" makes reference to nonexistent " kPersResName " resource ");
-                        crashlog_print_num(systemData[j].persons[n] + kFirstResourceID);
-                        crashlog_print("\n");
+                        crashlog("warning: system %i makes reference to nonexistent " kPersResName " resource %i",
+                                 j + kFirstResourceID, systemData[j].persons[n] + kFirstResourceID);
                         systemData[j].persons[n] = -1;
                     }
                 }
@@ -1831,9 +1718,7 @@ static void LoadJunks(unsigned char *name)
             junkData[i].flags = res.flags;
             junkData[i].scanMask = res.scanMask;
             if (junkData[i].basePrice < 0) {
-                crashlog_print("warning: junk type ");
-                crashlog_print_num(i + kFirstResourceID);
-                crashlog_print(" has invalid base price\n");
+                crashlog("warning: junk type %i has invalid base price", i + kFirstResourceID);
                 junkData[i].basePrice = 0;
             }
             for (j = 0; j < 8; j++) {
@@ -1874,11 +1759,8 @@ static void LoadJunks(unsigned char *name)
                 }
             }
             if (n == 0) {
-                crashlog_print("warning: ");
-                crashlog_print_pstr(stellarData[i].name);
-                crashlog_print(" (");
-                crashlog_print_num(i + kFirstResourceID);
-                crashlog_print(") has a trade center but trades no goods\n");
+                crashlog("warning: %s (%i) has a trade center but trades no goods",
+                         LogPstr(stellarData[i].name).c_str(), i + kFirstResourceID);
                 stellarData[i].flags = stellarData[i].flags & ~kSpobTradeCenter;
             }
         }
@@ -3196,9 +3078,7 @@ short LoadPilotData(const char *path)
                 shipSystems[i] = (*playerFileHand)->outfits[i];
                 if (shipSystems[i] > 0 && outfitSystem[i].techLevel == kOutfTechAbsent) {
                     junk = 1;
-                    crashlog_print("warning: pilot file has invalid outfit item ID ");
-                    crashlog_print_num(i + kFirstResourceID);
-                    crashlog_print("\n");
+                    crashlog("warning: pilot file has invalid outfit item ID %i", i + kFirstResourceID);
                     shipSystems[i] = 0;
                 }
             }
@@ -3220,16 +3100,12 @@ short LoadPilotData(const char *path)
                 shipData[0].weap[i].ammo = (*playerFileHand)->weapAmmo[i];
                 if (shipData[0].weap[i].count > 0 && weaponStats[i].guidance == kResAbsent) {
                     junk = 1;
-                    crashlog_print("warning: pilot file has invalid weapon ID ");
-                    crashlog_print_num(i + kFirstResourceID);
-                    crashlog_print("\n");
+                    crashlog("warning: pilot file has invalid weapon ID %i", i + kFirstResourceID);
                     shipData[0].weap[i].count = 0;
                 }
                 if (shipData[0].weap[i].ammo > 0 && weaponStats[i].guidance == kResAbsent) {
                     junk = 1;
-                    crashlog_print("warning: pilot file has invalid weapon ammo ID ");
-                    crashlog_print_num(i + kFirstResourceID);
-                    crashlog_print("\n");
+                    crashlog("warning: pilot file has invalid weapon ammo ID %i", i + kFirstResourceID);
                     shipData[0].weap[i].ammo = 0;
                 }
             }

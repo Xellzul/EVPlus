@@ -93,9 +93,7 @@ void InitMissions(void)
             missionAvailData[i].cargoQty = MisnFileRec->cargoQty;
             missionAvailData[i].cargoType = MisnFileRec->cargoType;
             if (missionAvailData[i].cargoType >= kMaxCargo && missionAvailData[i].cargoType != kRandomCargoType) {
-                crashlog_print("warning: mission ");
-                crashlog_print_num(i + kFirstResourceID);
-                crashlog_print(" has invalid CargoType value\n");
+                crashlog("warning: mission %i has invalid CargoType value", i + kFirstResourceID);
             }
             missionAvailData[i].sourceStellar = MisnFileRec->travelStel;
             missionAvailData[i].destStellar = MisnFileRec->returnStel;
@@ -108,61 +106,41 @@ void InitMissions(void)
             missionAvailData[i].payment = MisnFileRec->payVal;
             missionAvailData[i].dispWeight = MisnFileRec->dispWeight;
             if (missionAvailData[i].availStel < -1) {
-                crashlog_print("warning: mission ");
-                crashlog_print_num(i + kFirstResourceID);
-                crashlog_print(" has invalid AvailStel value\n");
+                crashlog("warning: mission %i has invalid AvailStel value", i + kFirstResourceID);
                 missionAvailData[i].availStel = -1;
             }
             if (((MisnRes *)*missionFileHand)->shipDude >= kFirstResourceID
                     && ((MisnRes *)*missionFileHand)->shipDude < kFirstResourceID + kMaxDudes) {
                 if (dudeData[((MisnRes *)*missionFileHand)->shipDude - kFirstResourceID].loaded == 0) {
-                    crashlog_print("warning: mission ");
-                    crashlog_print_num(i + kFirstResourceID);
-                    crashlog_print(" makes reference to nonexistent " kDudeResName " resource ");
-                    crashlog_print_num(((MisnRes *)*missionFileHand)->shipDude);
-                    crashlog_print("\n");
+                    crashlog("warning: mission %i makes reference to nonexistent " kDudeResName " resource %i",
+                             i + kFirstResourceID, ((MisnRes *)*missionFileHand)->shipDude);
                 }
             } else if (((MisnRes *)*missionFileHand)->shipCount > 0) {
-                crashlog_print("warning: mission ");
-                crashlog_print_num(i + kFirstResourceID);
-                crashlog_print(" makes reference to nonexistent " kDudeResName " resource ");
-                crashlog_print_num(((MisnRes *)*missionFileHand)->shipDude);
-                crashlog_print("\n");
+                crashlog("warning: mission %i makes reference to nonexistent " kDudeResName " resource %i",
+                         i + kFirstResourceID, ((MisnRes *)*missionFileHand)->shipDude);
             }
             if (((MisnRes *)*missionFileHand)->auxShipDude >= kFirstResourceID
                     && ((MisnRes *)*missionFileHand)->auxShipDude < kFirstResourceID + kMaxDudes) {
                 if (dudeData[((MisnRes *)*missionFileHand)->auxShipDude - kFirstResourceID].loaded == 0) {
-                    crashlog_print("warning: mission ");
-                    crashlog_print_num(i + kFirstResourceID);
-                    crashlog_print(" makes reference to nonexistent " kDudeResName " resource ");
-                    crashlog_print_num(((MisnRes *)*missionFileHand)->auxShipDude);
-                    crashlog_print("\n");
+                    crashlog("warning: mission %i makes reference to nonexistent " kDudeResName " resource %i",
+                             i + kFirstResourceID, ((MisnRes *)*missionFileHand)->auxShipDude);
                 }
             } else if (*(short *)(*missionFileHand + 0x48) > 0) {
-                crashlog_print("warning: mission ");
-                crashlog_print_num(i + kFirstResourceID);
-                crashlog_print(" makes reference to nonexistent " kDudeResName " resource ");
-                crashlog_print_num(((MisnRes *)*missionFileHand)->auxShipDude);
-                crashlog_print("\n");
+                crashlog("warning: mission %i makes reference to nonexistent " kDudeResName " resource %i",
+                         i + kFirstResourceID, ((MisnRes *)*missionFileHand)->auxShipDude);
             }
             if (((MisnRes *)*missionFileHand)->travelStel >= kFirstResourceID
                     && ((MisnRes *)*missionFileHand)->travelStel < kFirstResourceID + kMaxStellars) {
                 if (stellarData[((MisnRes *)*missionFileHand)->travelStel - kFirstResourceID].prepared == 0) {
-                    crashlog_print("warning: mission ");
-                    crashlog_print_num(i + kFirstResourceID);
-                    crashlog_print(" makes reference to nonexistent " kSpobResName " resource ");
-                    crashlog_print_num(((MisnRes *)*missionFileHand)->travelStel);
-                    crashlog_print("\n");
+                    crashlog("warning: mission %i makes reference to nonexistent " kSpobResName " resource %i",
+                             i + kFirstResourceID, ((MisnRes *)*missionFileHand)->travelStel);
                 }
             }
             if (((MisnRes *)*missionFileHand)->returnStel >= kFirstResourceID
                     && ((MisnRes *)*missionFileHand)->returnStel < kFirstResourceID + kMaxStellars) {
                 if (stellarData[((MisnRes *)*missionFileHand)->returnStel - kFirstResourceID].prepared == 0) {
-                    crashlog_print("warning: mission ");
-                    crashlog_print_num(i + kFirstResourceID);
-                    crashlog_print(" makes reference to nonexistent " kSpobResName " resource ");
-                    crashlog_print_num(((MisnRes *)*missionFileHand)->returnStel);
-                    crashlog_print("\n");
+                    crashlog("warning: mission %i makes reference to nonexistent " kSpobResName " resource %i",
+                             i + kFirstResourceID, ((MisnRes *)*missionFileHand)->returnStel);
                 }
             }
             CopyCField(missionAvailData[i].availBits, ((MisnRes *)*missionFileHand)->availBits);
@@ -322,9 +300,8 @@ Boolean DoMissionAccept(short mission)
                         list[n] = dockedPortMissions[missionsOutside][i];
                         n++;
                     } else {
-                        crashlog_print("suppressing previously available mission ");
-                        crashlog_print_num(dockedPortMissions[missionsOutside][i] + kFirstResourceID);
-                        crashlog_print("\n");
+                        crashlog("suppressing previously available mission %i",
+                                 dockedPortMissions[missionsOutside][i] + kFirstResourceID);
                     }
                 }
             }
@@ -469,9 +446,8 @@ void LoadCurrentMissionData(short mission, short slot)
                     stellarData[briefMissionInfo[mission].returnStellar].system;
             } else {
                 currentMissions[slot].shipSyst = -1;
-                crashlog_print("warning: mission ");
-                crashlog_print_num(mission + kFirstResourceID);
-                crashlog_print(" failed to find a suitable system for special ships (TravelStel doesn't exist!)\n");
+                crashlog("warning: mission %i failed to find a suitable system for special ships (TravelStel doesn't"
+                         " exist!)", mission + kFirstResourceID);
             }
         } else if (n == -4) {
             if (briefMissionInfo[mission].returnStellar >= 0
@@ -480,9 +456,8 @@ void LoadCurrentMissionData(short mission, short slot)
                     stellarData[briefMissionInfo[mission].returnStellar].system;
             } else {
                 currentMissions[slot].shipSyst = -1;
-                crashlog_print("warning: mission ");
-                crashlog_print_num(mission + kFirstResourceID);
-                crashlog_print(" failed to find a suitable system for special ships (ReturnStel doesn't exist!)\n");
+                crashlog("warning: mission %i failed to find a suitable system for special ships (ReturnStel doesn't"
+                         " exist!)", mission + kFirstResourceID);
             }
         } else if (n == -6) {
             currentMissions[slot].shipSyst = -6;
@@ -492,9 +467,8 @@ void LoadCurrentMissionData(short mission, short slot)
             currentMissions[slot].shipSyst = n - kFirstResourceID;
         } else {
             if (currentMissions[slot].shipCount > 0) {
-                crashlog_print("warning: mission ");
-                crashlog_print_num(mission + kFirstResourceID);
-                crashlog_print(" contained invalid special ship system reference\n");
+                crashlog("warning: mission %i contained invalid special ship system reference",
+                         mission + kFirstResourceID);
             }
             currentMissions[slot].shipSyst = -1;
         }
@@ -597,12 +571,9 @@ void DoMissionSuccess(short mission)
                              currentMissions[mission].succSetString);
     EvalCurrentMissionBitSetString(currentMissions[mission].succSetString, mission);
     if (currentMissions[mission].datePostIncrement > 0) {
-        crashlog_print_mdy(&gameTime);
-        crashlog_print(": incrementing date ");
-        crashlog_print_num(currentMissions[mission].datePostIncrement);
-        crashlog_print(" days for mission ");
-        crashlog_print_num(currentMissions[mission].misnIndex + kFirstResourceID);
-        crashlog_print(" completion post increment\n");
+        crashlog("%02i/%02i/%i: incrementing date %i days for mission %i completion post increment", gameTime.month,
+                 gameTime.day, gameTime.year, currentMissions[mission].datePostIncrement,
+                 currentMissions[mission].misnIndex + kFirstResourceID);
         for (i = 0; i < currentMissions[mission].datePostIncrement; i++)
             IncrementGameTime();
     }
@@ -1331,12 +1302,9 @@ void AutoAbortMission(short mission)
     EvalCurrentMissionBitSetString(currentMissions[mission].abortSetString, mission);
     missionAborting[mission] = 0;
     if (currentMissions[mission].datePostIncrement > 0) {
-        crashlog_print_mdy(&gameTime);
-        crashlog_print(": incrementing date ");
-        crashlog_print_num(currentMissions[mission].datePostIncrement);
-        crashlog_print(" days for mission ");
-        crashlog_print_num(currentMissions[mission].misnIndex + kFirstResourceID);
-        crashlog_print(" auto-abort post increment\n");
+        crashlog("%02i/%02i/%i: incrementing date %i days for mission %i auto-abort post increment", gameTime.month,
+                 gameTime.day, gameTime.year, currentMissions[mission].datePostIncrement,
+                 currentMissions[mission].misnIndex + kFirstResourceID);
         for (i = 0; i < currentMissions[mission].datePostIncrement; i++)
             IncrementGameTime();
     }

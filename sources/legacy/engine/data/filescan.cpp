@@ -21,21 +21,18 @@ static bool Wanted(const PluginScan *scan, const char *name, int isFolder, uint6
 static void OpenFound(const char *name, int isFolder, uint64_t size, void *ctx)
 {
     PluginScan *scan = (PluginScan *)ctx;
+    bool failed;
 
     if (!Wanted(scan, name, isFolder, size))
         return;
-    crashlog_print("  ");
-    crashlog_print(name);
     if (scan->log != NULL) {
         fprintf(scan->log, "  %s", name);
         fflush(scan->log);
     }
-    if (EVOpenResourceFile(JoinPath(scan->folder, name).c_str()) == -1) {
-        crashlog_print(" - failed or has no resource fork");
-        if (scan->log != NULL)
-            fprintf(scan->log, " - failed or has no resource fork");
-    }
-    crashlog_print("\n");
+    failed = EVOpenResourceFile(JoinPath(scan->folder, name).c_str()) == -1;
+    if (failed && scan->log != NULL)
+        fprintf(scan->log, " - failed or has no resource fork");
+    crashlog("  %s%s", name, failed ? " - failed or has no resource fork" : "");
     if (scan->log != NULL) {
         fprintf(scan->log, "\n");
         fflush(scan->log);

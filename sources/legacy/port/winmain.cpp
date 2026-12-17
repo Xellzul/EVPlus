@@ -5,6 +5,7 @@
 #include "platform.h"
 #include "gamepaths.h"
 #include "crashlog.h"
+#include "engine/core/log.hpp"
 
 /* .nplay files: a .nplay's folder is the game's folder, with its own Nova Plug-Ins, Pilots and maybe Nova Files */
 static void Startup(void)
@@ -27,7 +28,7 @@ int GameMain(void)
         snprintf(message, sizeof message, "Nova.rez was not found in %s\n\nEV Nova Plus needs the files of the "
                  "Windows (Community Edition) version of EV Nova in that folder: Nova.rez, Nova Files and "
                  "Nova Plug-ins.", PlatExeFolder());
-        crashlog(message);
+        Log(message);
         PlatAlert("EV Nova", message);
         ExitToShell();
     }

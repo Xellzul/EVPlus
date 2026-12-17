@@ -275,9 +275,5 @@ void EnterSystem(Arrival kind, short viaStellar)
     AfterShips(player, kind, rules, viaStellar);
 
     sys = FindFirstCoLocatedSystem(player->curSystem);
-    crashlog_print("entering system ");
-    crashlog_print_num(sys + kFirstResourceID);
-    crashlog_print(" (");
-    crashlog_print_pstr(systemData[sys].name);
-    crashlog_print(")\n");
+    crashlog("entering system %i (%s)", sys + kFirstResourceID, LogPstr(systemData[sys].name).c_str());
 }

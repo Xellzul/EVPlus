@@ -92,11 +92,8 @@ void PropagateMissionBitEffects(void)
             navDest = FindFirstCoLocatedSystem(shipData[0].curSystem);
             if (navDest == -1)
                 navDest = shipData[0].curSystem;
-            crashlog_print("warning: player is in inactive system ");
-            crashlog_print_num(shipData[0].curSystem + 128);
-            crashlog_print(" and no active equivalent could be found - reactivating system ");
-            crashlog_print_num(navDest + 128);
-            crashlog_print(" instead\n");
+            crashlog("warning: player is in inactive system %i and no active equivalent could be found - reactivating"
+                     " system %i instead", shipData[0].curSystem + 128, navDest + 128);
             systemData[navDest].loaded = 1;
         }
         if (navDest != -1) {

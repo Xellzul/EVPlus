@@ -143,15 +143,7 @@ void SetupWind(void)
     left = mainWindRect.left;
     bottom = mainWindRect.bottom;
     right = mainWindRect.right;
-    crashlog_print("main window rect: (");
-    crashlog_print_num(left);
-    crashlog_print(", ");
-    crashlog_print_num(top);
-    crashlog_print(", ");
-    crashlog_print_num(right);
-    crashlog_print(", ");
-    crashlog_print_num(bottom);
-    crashlog_print(")\n");
+    crashlog("main window rect: (%i, %i, %i, %i)", left, top, right, bottom);
     BlackScreen();
     if (settings.windowed == 0) {
         mBarHidden = 1;

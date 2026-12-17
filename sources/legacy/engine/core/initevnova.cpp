@@ -24,6 +24,7 @@
 #include "text.h"
 #include "painter.h"
 #include "buildversion.h"
+#include "engine/core/log.hpp"
 
 #define kEventLoopTicks     10
 
@@ -322,13 +323,9 @@ void InitEVNova(void)
     RandSeedFromClock();
     KeyboardInit();
 
-    crashlog_print("game engine was compiled ");
-    crashlog_print(__DATE__);
-    crashlog_print("\n");
-    crashlog_print("game engine version is ");
-    crashlog_print(BuildVersion());
-    crashlog_print(kPlatformName);
-    crashlog_print("\n\n");
+    crashlog("game engine was compiled %s", __DATE__);
+    crashlog("game engine version is %s%s", BuildVersion(), kPlatformName);
+    Log("");
 
     crashlog("opening data files & loading prefs");
     InitDataFiles();
@@ -1431,9 +1428,8 @@ void SetupShipsInSystem(short sys, unsigned char arriving)
                             if (currentMissions[m].shipStart == kMissionShipCloaked)
                                 shipData[slot].DoCloak();
                         } else {
-                            crashlog_print("warning: couldn't create ship for mission ID ");
-                            crashlog_print_num(currentMissions[m].misnIndex + kFirstResourceID);
-                            crashlog_print("\n");
+                            crashlog("warning: couldn't create ship for mission ID %i",
+                                     currentMissions[m].misnIndex + kFirstResourceID);
                         }
                     }
                     if ((currentMissions[m].flags & kMissionAutoAbort) != 0)
@@ -3310,12 +3306,8 @@ void DoEscortLand(void)
             total = numSold + numUpgraded;
             days = total / 2;
             if (days > 0) {
-                crashlog_print_mdy(&gameTime);
-                crashlog_print(": incrementing date ");
-                crashlog_print_num(days);
-                crashlog_print(" days for upgrade/sale of ");
-                crashlog_print_num(total);
-                crashlog_print(" escorts\n");
+                crashlog("%02i/%02i/%i: incrementing date %i days for upgrade/sale of %i escorts", gameTime.month,
+                         gameTime.day, gameTime.year, days, total);
                 for (i = 0; i < days; i++)
                     IncrementGameTime();
             }
@@ -4532,9 +4524,7 @@ void ActivateRank(char *rankp)
     short i;
 
     if (rank->active == 0) {
-        crashlog_print("activating rank ");
-        crashlog_print(rank->name);
-        crashlog_print("\n");
+        crashlog("activating rank %s", rank->name);
         rank->active = 1;
         if ((rank->flags & kRankGrantDropsSameGovt) != 0) {
             for (i = 0; i < kMaxRanks; i++) {
@@ -4575,9 +4565,7 @@ void DeactivateRank(char *rankp)
     short i;
 
     if (rank->active != 0) {
-        crashlog_print("deactivating rank ");
-        crashlog_print(rank->name);
-        crashlog_print("\n");
+        crashlog("deactivating rank %s", rank->name);
         rank->active = 0;
         if ((rank->flags & kRankDropsSameGovt) != 0) {
             for (i = 0; i < kMaxRanks; i++) {

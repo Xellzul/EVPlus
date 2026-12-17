@@ -44,11 +44,8 @@ void LoadShipSprites(void)
                 if (shipType != kMaxShipTypes - 1) {
                     if (LogIsOpen()) {
                         if (targetInfoPic[shipClass[shipType].targetPictID] == 0) {
-                            crashlog_print("warning: ");
-                            crashlog_print_pstr(shipClass[shipType].name);
-                            crashlog_print(" (");
-                            crashlog_print_num(shipType + kFirstResourceID);
-                            crashlog_print(") lacks target picture\n");
+                            crashlog("warning: %s (%i) lacks target picture",
+                                     LogPstr(shipClass[shipType].name).c_str(), shipType + kFirstResourceID);
                         }
                     }
                 }
@@ -61,11 +58,8 @@ void LoadShipSprites(void)
                 if (LogIsOpen()) {
                     if (shipClass[shipType].buyRandom != 0 || shipClass[shipType].hireRandom != 0) {
                         if (!ResourceExists(kPictType, shipClass[shipType].spriteIndex + 5000)) {
-                            crashlog_print("warning: ");
-                            crashlog_print_pstr(shipClass[shipType].name);
-                            crashlog_print(" (");
-                            crashlog_print_num(shipType + kFirstResourceID);
-                            crashlog_print(") lacks shipyard picture\n");
+                            crashlog("warning: %s (%i) lacks shipyard picture",
+                                     LogPstr(shipClass[shipType].name).c_str(), shipType + kFirstResourceID);
                         }
                     }
                 }

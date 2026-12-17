@@ -83,12 +83,8 @@ short SingleMissionDialog::Run(short offered)
     else
         canRefuseMission = 1;
 
-    crashlog_print("offering mission ");
-    crashlog_print_pstr(missionName[mission]);
-    crashlog_print(" (");
     missionResID = mission + kFirstResourceID;
-    crashlog_print_num(missionResID);
-    crashlog_print(")\n");
+    crashlog("offering mission %s (%i)", LogPstr(missionName[mission]).c_str(), missionResID);
 
     strncpy(briefingTextPtr, "", 3);
     LoadDescription(briefingTextPtr, mission + kMissionDescBase);

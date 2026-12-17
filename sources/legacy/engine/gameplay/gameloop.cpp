@@ -2599,11 +2599,7 @@ void HandleStellarSystemVisibility(void)
             continue;
         if (stellarSprite[i]->frameArray == NULL || stellarSprite[i]->rleDataH == NULL) {
             if (stellarSprite[i]->userData >= 0 && stellarSprite[i]->userData < kMaxStellars) {
-                crashlog_print("warning: stellar sprite ");
-                crashlog_print_num(i);
-                crashlog_print(" (spob ID ");
-                crashlog_print_num(stellarSprite[i]->userData + 128);
-                crashlog_print(") had no data\n");
+                crashlog("warning: stellar sprite %i (spob ID %i) had no data", i, stellarSprite[i]->userData + 128);
             }
             if (masterStellarSprite[0] == NULL)
                 LoadMasterStellarSprite(0);
@@ -2730,58 +2726,34 @@ void HandleShip(ShipObj *ship)
     }
     if (ship->type < 0 || ship->type >= kMaxShipTypes) {
         ship->type = 0;
-        crashlog_print("warning: ship index ");
-        crashlog_print_num(ship->index);
-        crashlog_print(" had bad type, setting to 0\n");
+        crashlog("warning: ship index %i had bad type, setting to 0", ship->index);
     }
     if (ship->govt < -1 || ship->govt >= kMaxGovts) {
         ship->govt = -1;
-        crashlog_print("warning: ship index ");
-        crashlog_print_num(ship->index);
-        crashlog_print(" (type ");
-        crashlog_print_num(ship->type + 128);
-        crashlog_print(") had bad govt, setting to -1\n");
+        crashlog("warning: ship index %i (type %i) had bad govt, setting to -1", ship->index, ship->type + 128);
     }
     if (ship->dude < -1 || ship->dude >= kMaxDudes) {
         ship->dude = -1;
-        crashlog_print("warning: ship index ");
-        crashlog_print_num(ship->index);
-        crashlog_print(" (type ");
-        crashlog_print_num(ship->type + 128);
-        crashlog_print(") had bad dude class, setting to -1\n");
+        crashlog("warning: ship index %i (type %i) had bad dude class, setting to -1", ship->index, ship->type + 128);
     }
     if (ship->persType < -1 || ship->persType >= kMaxPersons) {
         ship->persType = -1;
-        crashlog_print("warning: ship index ");
-        crashlog_print_num(ship->index);
-        crashlog_print(" (type ");
-        crashlog_print_num(ship->type + 128);
-        crashlog_print(") had bad person class, setting to -1\n");
+        crashlog("warning: ship index %i (type %i) had bad person class, setting to -1", ship->index, ship->type + 128);
     }
     if (ship->parentShip < -1 || ship->parentShip >= kMaxShips) {
         ship->parentShip = -1;
-        crashlog_print("warning: ship index ");
-        crashlog_print_num(ship->index);
-        crashlog_print(" (type ");
-        crashlog_print_num(ship->type + 128);
-        crashlog_print(") had bad parent, setting to -1\n");
+        crashlog("warning: ship index %i (type %i) had bad parent, setting to -1", ship->index, ship->type + 128);
     }
     /* BUG: range-checks defenseStellar but resets parentShip */
     if (ship->defenseStellar < -1 || ship->defenseStellar >= kMaxStellars) {
         ship->parentShip = -1;
-        crashlog_print("warning: ship index ");
-        crashlog_print_num(ship->index);
-        crashlog_print(" (type ");
-        crashlog_print_num(ship->type + 128);
-        crashlog_print(") had bad defensive index, setting to -1\n");
+        crashlog("warning: ship index %i (type %i) had bad defensive index, setting to -1", ship->index,
+                 ship->type + 128);
     }
     if (ship->specialMission < -1 || ship->specialMission >= kMaxActiveMissions) {
         ship->specialMission = -1;
-        crashlog_print("warning: ship index ");
-        crashlog_print_num(ship->index);
-        crashlog_print(" (type ");
-        crashlog_print_num(ship->type + 128);
-        crashlog_print(") was linked to invalid mission index, setting to -1\n");
+        crashlog("warning: ship index %i (type %i) was linked to invalid mission index, setting to -1", ship->index,
+                 ship->type + 128);
     }
     if (ship->targetShip < -1 || ship->targetShip >= kMaxShips)
         ship->targetShip = -1;
@@ -4346,11 +4318,7 @@ void CronEventHandler(void)
         cronEvent[i].active = 1;
         cronEvent[i].daysLeft = cronEvent[i].duration;
         if (cronEvent[i].preHoldoff > 0) {
-            crashlog_print("preparing to activate cron ");
-            crashlog_print_num(i + kFirstResourceID);
-            crashlog_print(" in ");
-            crashlog_print_num(cronEvent[i].preHoldoff);
-            crashlog_print(" days\n");
+            crashlog("preparing to activate cron %i in %i days", i + kFirstResourceID, cronEvent[i].preHoldoff);
             cronEvent[i].holdoffLeft = cronEvent[i].preHoldoff;
             continue;
         }
@@ -4386,14 +4354,7 @@ void ActivateCron(short index)
                 break;
             }
         }
-        crashlog_print("cron ");
-        crashlog_print_num(index + kFirstResourceID);
-        crashlog_print(" iterated ");
-        crashlog_print_num(count);
-        crashlog_print(" time");
-        if (count != 1)
-            crashlog_print("s");
-        crashlog_print(" on activation\n");
+        crashlog("cron %i iterated %i time%s on activation", index + kFirstResourceID, count, count != 1 ? "s" : "");
     } else {
         crashlog_mission_bit_set("activating cron", 0,
                                  (index + kFirstResourceID), -1,
@@ -4423,14 +4384,7 @@ void TerminateCron(short index)
                 break;
             }
         }
-        crashlog_print("cron ");
-        crashlog_print_num(index + kFirstResourceID);
-        crashlog_print(" iterated ");
-        crashlog_print_num(count);
-        crashlog_print(" time");
-        if (count != 1)
-            crashlog_print("s");
-        crashlog_print(" on termination\n");
+        crashlog("cron %i iterated %i time%s on termination", index + kFirstResourceID, count, count != 1 ? "s" : "");
     } else {
         crashlog_mission_bit_set("terminating cron", 0,
                                  (index + kFirstResourceID), -1,

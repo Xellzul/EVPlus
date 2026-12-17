@@ -205,11 +205,8 @@ short PlayerEnterHypergate(void)
             hyperRoute.Clear();
             PlaySound(warpOutSnd, 0x32, gSoundVolume, gSoundVolume);
             DisplayComm(msg, 0x168);
-            crashlog_print("travelled through hypergate to system ");
-            crashlog_print_num(shipData->curSystem + kFirstResourceID);
-            crashlog_print(" (");
-            crashlog_print_pstr(systemData[shipData->curSystem].name);
-            crashlog_print(")\n");
+            crashlog("travelled through hypergate to system %i (%s)", shipData->curSystem + kFirstResourceID,
+                     LogPstr(systemData[shipData->curSystem].name).c_str());
             shipData->navTargetKind = -1;
             shipData->targetStellar = -1;
             hyperRoute.Clear();
@@ -463,11 +460,8 @@ void HandlePlayerDockRequest(void)
                 }
                 qtStellar = -1;
                 commResult = -1;
-                crashlog_print("landing on spob ");
-                crashlog_print_num(ship->targetStellar + kFirstResourceID);
-                crashlog_print(" (");
-                crashlog_print_pstr(stellarData[ship->targetStellar].name);
-                crashlog_print(")\n");
+                crashlog("landing on spob %i (%s)", ship->targetStellar + kFirstResourceID,
+                         LogPstr(stellarData[ship->targetStellar].name).c_str());
                 FlushEvents(1, 0); /* BUG: event kinds passed as masks: the Mac flushes no key events */
                 FlushEvents(2, 0);
                 FlushEvents(3, 0);

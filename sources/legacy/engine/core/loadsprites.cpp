@@ -180,9 +180,7 @@ void LoadSprites(void)
             err = SWCreateSpriteFromRLEResource(&menuRolloverSprite, NULL, spriteID, xTiles * yTiles, 0);
             if ((int32_t)err != 0) {
                 menuRolloverSprite = NULL;
-                crashlog_print("error loading sprite from RLE, " kSpinTypeName " ID ");
-                crashlog_print_num(607);
-                crashlog_print("\n");
+                crashlog("error loading sprite from RLE, " kSpinTypeName " ID %i", 607);
             }
         } else {
             err = SWCreateSpriteFromSinglePictXY(gSpriteWorld, &menuRolloverSprite, NULL, spriteID,
@@ -190,15 +188,11 @@ void LoadSprites(void)
             /* without the sprite the game runs on, as when its RLE fails */
             if ((int32_t)err != 0) {
                 menuRolloverSprite = NULL;
-                crashlog_print("error loading sprite from PICT, " kSpinTypeName " ID ");
-                crashlog_print_num(607);
-                crashlog_print("\n");
+                crashlog("error loading sprite from PICT, " kSpinTypeName " ID %i", 607);
             } else {
                 err = ConvertSpriteToRLE(menuRolloverSprite);
                 if ((int32_t)err != 0) {
-                    crashlog_print("error converting sprite to RLE, " kSpinTypeName " ID ");
-                    crashlog_print_num(607);
-                    crashlog_print("\n");
+                    crashlog("error converting sprite to RLE, " kSpinTypeName " ID %i", 607);
                 }
                 menuRolloverSprite->numFrames = xTiles * yTiles;
             }
@@ -212,9 +206,7 @@ void LoadSprites(void)
         menuRolloverSprite = NULL;
         // BUG: i is kMainButtons here, so this never runs
         if (i == 0) {
-            crashlog_print("resource not found, " kSpinTypeName " ID ");
-            crashlog_print_num(607);
-            crashlog_print("\n");
+            crashlog("resource not found, " kSpinTypeName " ID %i", 607);
         }
     }
 
@@ -223,9 +215,7 @@ void LoadSprites(void)
             err = SWCreateSpriteFromRLEResource(&cursorSprite, NULL, spriteID, xTiles * yTiles, 0);
             if ((int32_t)err != 0) {
                 cursorSprite = NULL;
-                crashlog_print("error loading sprite from RLE, " kSpinTypeName " ID ");
-                crashlog_print_num(650);
-                crashlog_print("\n");
+                crashlog("error loading sprite from RLE, " kSpinTypeName " ID %i", 650);
             }
         } else {
             err = SWCreateSpriteFromSinglePictXY(gSpriteWorld, &cursorSprite, NULL, spriteID,
@@ -233,15 +223,11 @@ void LoadSprites(void)
             /* without the sprite the game runs on, as when its RLE fails */
             if ((int32_t)err != 0) {
                 cursorSprite = NULL;
-                crashlog_print("error loading sprite from PICT, " kSpinTypeName " ID ");
-                crashlog_print_num(650);
-                crashlog_print("\n");
+                crashlog("error loading sprite from PICT, " kSpinTypeName " ID %i", 650);
             } else {
                 err = ConvertSpriteToRLE(cursorSprite);
                 if ((int32_t)err != 0) {
-                    crashlog_print("error converting sprite to RLE, " kSpinTypeName " ID ");
-                    crashlog_print_num(650);
-                    crashlog_print("\n");
+                    crashlog("error converting sprite to RLE, " kSpinTypeName " ID %i", 650);
                 }
                 cursorSprite->numFrames = xTiles * yTiles;
             }
@@ -255,9 +241,7 @@ void LoadSprites(void)
         cursorSprite = NULL;
         // BUG: i is kMainButtons here, so this never runs
         if (i == 0) {
-            crashlog_print("resource not found, " kSpinTypeName " ID ");
-            crashlog_print_num(650);
-            crashlog_print("\n");
+            crashlog("resource not found, " kSpinTypeName " ID %i", 650);
         }
     }
 
@@ -762,9 +746,7 @@ static void ReportSpriteLoadError(short label, short value, short special)
 /* logs prefix and logNum, then shows the sprite load error alert */
 void SpriteLoadFailed(const char *prefix, int logNum, short label, short value, short err)
 {
-    crashlog_print(prefix);
-    crashlog_print_num(logNum);
-    crashlog_print("\n");
+    crashlog("%s%i", prefix, logNum);
     ReportSpriteLoadError(label, value, err);
 }
 

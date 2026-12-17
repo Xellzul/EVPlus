@@ -56,9 +56,7 @@ short GetStellarSpriteXSize(short id)
     }
     /* BUG: no call parens, so this tests the function's address and is always true */
     if (LogIsOpen) {
-        crashlog_print("warning: tried to get size of nonexistent sprite for stellar ");
-        crashlog_print_num(id + 0x80);
-        crashlog_print("\n");
+        crashlog("warning: tried to get size of nonexistent sprite for stellar %i", id + 0x80);
     }
     return 150;
 }
@@ -77,9 +75,7 @@ short GetMasterShipSpriteXSize(short id)
     }
     /* BUG: no call parens, so this tests the function's address and is always true */
     if (LogIsOpen) {
-        crashlog_print("warning: tried to get size of nonexistent sprite for ship class ");
-        crashlog_print_num(id + 0x80);
-        crashlog_print("\n");
+        crashlog("warning: tried to get size of nonexistent sprite for ship class %i", id + 0x80);
     }
     return 75;
 }

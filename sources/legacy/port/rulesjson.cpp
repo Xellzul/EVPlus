@@ -10,7 +10,7 @@
 #include <SDL3/SDL_log.h>
 #include "yyjson.h"
 #include "burger.h"
-#include "crashlog.h"
+#include "engine/core/log.hpp"
 #include "gameconst.h"
 #include "gamepaths.h"
 #include "gamerules.h"
@@ -154,7 +154,7 @@ static void RulesWarn(const std::string &key, const char *what)
         snprintf(line, sizeof(line), "%s: %s", gRulesFile, what);
     else
         snprintf(line, sizeof(line), "%s: %s: %s", gRulesFile, key.c_str(), what);
-    crashlog(line);
+    Log(line);
     SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "%s", line);
 }
 

@@ -4,7 +4,7 @@
 #include "burger.h"
 #include "macport.h"
 #include "platform.h"
-#include "crashlog.h"
+#include "engine/core/log.hpp"
 
 #define kFatalExitCode 0x37
 
@@ -44,8 +44,8 @@ void NonFatal(const char *fmt, ...)
         vsprintf(ErrorMsg, fmt, args);
         va_end(args);
         length = strlen(ErrorMsg);
-        crashlog_print(ErrorMsg);
-        if (length == 0 || ErrorMsg[length - 1] != '\n')
-            crashlog_print("\n");
+        if (length != 0 && ErrorMsg[length - 1] == '\n')
+            length--;
+        Log({ErrorMsg, length});
     }
 }

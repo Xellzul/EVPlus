@@ -8,7 +8,6 @@
 
 
 #include "burger.h"
-#include "crashlog.h"
 #include "platform.h"
 
 /* A Handle is the address of one of these, so its first field is the master pointer. The record stays where
@@ -21,16 +20,6 @@ typedef struct MyHandle {
 /* AllocAPointer's block: the size in front, the caller's memory 16 bytes in (the exe's header size, which
    also keeps the memory 16-byte aligned on every system). */
 #define kPointerHeader  0x10
-
-/* logs the request and stops the game */
-[[noreturn]] static void OutOfMemory(size_t size)
-{
-    char line[64];
-
-    snprintf(line, sizeof line, "Out of memory, %lu bytes\n", (unsigned long)size);
-    crashlog_print(line);
-    PlatOutOfMemory(size);
-}
 
 /* a zeroed handle, NULL when the heap has no room */
 static void **NewHandle(Word32 MemSize)
@@ -68,7 +57,7 @@ void **AllocAHandle2(Word32 MemSize, Word Flag)
         return 0;
     void **h = NewHandle(MemSize);
     if (h == 0)
-        OutOfMemory(MemSize);
+        PlatOutOfMemory(MemSize);
     return h;
 }
 
@@ -80,30 +69,24 @@ void *AllocAPointer(Word32 size)
         return 0;
     void *mem = NewPointer(size);
     if (mem == 0)
-        OutOfMemory(size);
+        PlatOutOfMemory(size);
     return mem;
 }
 
-/* AllocAHandle2 for a size read from a file: NULL, logged, when the heap has no room */
+/* AllocAHandle2 for a size read from a file: NULL when the heap has no room */
 void **TryAllocAHandle(Word32 size)
 {
     if (size == 0)
         return 0;
-    void **h = NewHandle(size);
-    if (h == 0)
-        NonFatal("Out of memory, I need %ld bytes\n", (long)size);
-    return h;
+    return NewHandle(size);
 }
 
-/* AllocAPointer for a size read from a file: NULL, logged, when the heap has no room */
+/* AllocAPointer for a size read from a file: NULL when the heap has no room */
 void *TryAllocAPointer(Word32 size)
 {
     if (size == 0)
         return 0;
-    void *mem = NewPointer(size);
-    if (mem == 0)
-        NonFatal("Out of memory, I need %ld bytes\n", (long)size);
-    return mem;
+    return NewPointer(size);
 }
 
 /* DeallocAHandle (BurgerLib MMMemoryManager). */
@@ -146,7 +129,7 @@ void *ResizeAPointer(void *mem, uint32_t size)
     old = *(Word32 *)block;
     grown = (char *)realloc(block, kPointerHeader + (size_t)size);
     if (grown == 0)
-        OutOfMemory(size);
+        PlatOutOfMemory(size);
     if (size > old)
         memset(grown + kPointerHeader + old, 0, size - old);
     *(Word32 *)grown = size;
@@ -172,7 +155,7 @@ Handle ResizeAHandle(Handle h, uint32_t size)
         return h;
     grown = (char *)realloc(hand->MemPtr, size);
     if (grown == 0)
-        OutOfMemory(size);
+        PlatOutOfMemory(size);
     if (size > hand->Length)
         memset(grown + hand->Length, 0, size - hand->Length);
     hand->MemPtr = grown;
